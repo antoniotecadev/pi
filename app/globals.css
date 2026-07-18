@@ -1,26 +1,271 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@plugin "@tailwindcss/typography";
 
-@theme inline {
+@theme {
+  /* Modo Escuro baseado em Classe */
+  --variant-dark: .dark &;
+
+  /* Content Container */
+  --breakpoint-container: 100%;
+  --padding-container: 1rem;
+
+  /* Cores Baseadas nas suas Variáveis CSS */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Border Radius */
+  --radius-default: var(--radius);
+  --radius-sm: calc(var(--radius) - 0.25rem);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 0.25rem);
+  --radius-xl: calc(var(--radius) + 0.5rem);
+  --radius-2xl: calc(var(--radius) + 1rem);
+
+  /* Fontes */
+  --font-sans: var(--font-sans), sans-serif;
+  --font-display: var(--font-sans), sans-serif;
+
+  /* Sombras Customizadas */
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+  --shadow-card-hover: 0 8px 32px rgba(27,58,107,0.12);
+  --shadow-modal: 0 24px 64px rgba(0,0,0,0.16);
+  --shadow-float: 0 4px 24px rgba(0,0,0,0.12);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --background: #F8F9FC;
+  --foreground: #0F172A;
+  --primary: #1B3A6B;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E8EDF5;
+  --secondary-foreground: #1B3A6B;
+  --accent: #4FC3F7;
+  --accent-foreground: #0C2340;
+  --muted: #F1F4F9;
+  --muted-foreground: #64748B;
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+  --border: #E2E8F0;
+  --input: #E2E8F0;
+  --ring: #1B3A6B;
+  --radius: 0.75rem;
+  --font-sans: 'Plus Jakarta Sans', sans-serif;
+
+  /* Concurso theme colors */
+  --concurso-minint: #B91C1C;
+  --concurso-minsa: #15803D;
+  --concurso-med: #1D4ED8;
+  --concurso-agt: #B45309;
+  --concurso-inss: #6D28D9;
+  --concurso-bna: #0E7490;
+  --concurso-tribunal: #1B3A6B;
+  --concurso-inefop: #065F46;
+}
+
+.dark {
+  --background: #0A0F1E;
+  --foreground: #F1F5F9;
+  --primary: #4FC3F7;
+  --primary-foreground: #0C2340;
+  --secondary: #1E2A3B;
+  --secondary-foreground: #CBD5E1;
+  --accent: #38BDF8;
+  --accent-foreground: #0C2340;
+  --muted: #1E293B;
+  --muted-foreground: #94A3B8;
+  --card: #111827;
+  --card-foreground: #F1F5F9;
+  --border: #1E293B;
+  --input: #1E293B;
+  --ring: #4FC3F7;
+}
+
+.theme-sepia {
+  --background: #F5ECD7;
+  --foreground: #3B2A1A;
+  --card: #FAF3E4;
+  --border: #D4C4A0;
+  --muted: #EDE0C4;
+  --muted-foreground: #7A6248;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, h5, h6, p {
+    margin: 0;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer utilities {
+  .font-dyslexic {
+    font-family: 'OpenDyslexic', 'Comic Sans MS', cursive;
+    letter-spacing: 0.05em;
+    word-spacing: 0.1em;
+    line-height: 1.8;
+  }
+
+  .font-serif-reading {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    line-height: 1.85;
+    letter-spacing: 0.01em;
+  }
+
+  .watermark-overlay {
+    position: relative;
+  }
+
+  .watermark-overlay::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 80px,
+      rgba(27, 58, 107, 0.04) 80px,
+      rgba(27, 58, 107, 0.04) 160px
+    );
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .reader-content {
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+  }
+
+  .tab-active {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  .concurso-card-hover {
+    transition: all 200ms ease;
+  }
+
+  .concurso-card-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 32px rgba(27, 58, 107, 0.15);
+  }
+
+  .progress-ring {
+    transform: rotate(-90deg);
+    transform-origin: center;
+  }
+
+  .animate-fade-in {
+    animation: fadeIn 300ms ease forwards;
+  }
+
+  .animate-slide-up {
+    animation: slideUp 350ms ease forwards;
+  }
+
+  .animate-scale-in {
+    animation: scaleIn 200ms ease forwards;
+  }
+
+  .animate-correct {
+    animation: correctPulse 400ms ease forwards;
+  }
+
+  .animate-wrong {
+    animation: wrongShake 400ms ease forwards;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes correctPulse {
+    0% { background-color: transparent; }
+    30% { background-color: #DCFCE7; transform: scale(1.02); }
+    100% { background-color: #F0FDF4; transform: scale(1); }
+  }
+
+  @keyframes wrongShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  .drag-active {
+    border-color: var(--primary);
+    background-color: var(--secondary);
+  }
+
+  .copy-btn-flash {
+    animation: copyFlash 600ms ease;
+  }
+
+  @keyframes copyFlash {
+    0% { background-color: transparent; }
+    30% { background-color: #DCFCE7; }
+    100% { background-color: transparent; }
+  }
+
+  .text-hero-xl {
+    font-size: clamp(1.75rem, 4vw, 2.75rem);
+    line-height: 1.2;
+  }
+
+  .tts-wave {
+    animation: ttsWave 1.2s ease-in-out infinite;
+  }
+
+  @keyframes ttsWave {
+    0%, 100% { transform: scaleY(0.4); }
+    50% { transform: scaleY(1); }
+  }
 }
