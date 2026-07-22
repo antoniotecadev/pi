@@ -36,12 +36,12 @@ const AppLogo = memo(function AppLogo({
           alt="Logo" 
           width={size}
           height={size}
-          className="flex-shrink-0"
+          className="shrink-0"
           priority={true}
           unoptimized={src.endsWith('.svg')}
         />
       ) : (
-        <AppIcon name={iconName} size={size} className="flex-shrink-0" />
+        <AppIcon name={iconName} size={size} className="shrink-0" />
       )}
     </div>
   );

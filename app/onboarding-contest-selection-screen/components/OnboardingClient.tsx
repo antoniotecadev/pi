@@ -237,7 +237,7 @@ export default function OnboardingClient() {
       <header className="sticky top-0 z-30 bg-card border-b border-border px-4 sm:px-8 py-3 flex items-center justify-between shadow-card">
         <div className="flex items-center gap-2">
           <AppLogo size={36} />
-          <span className="font-display text-lg font-700 text-primary hidden sm:block">
+          <span className="font-display text-xs sm:text-lg font-700 text-primary">
             Preparação Inteligente
           </span>
         </div>
@@ -251,23 +251,37 @@ export default function OnboardingClient() {
             <span className="hidden sm:inline">Meu Painel</span>
           </button>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Zap size={14} className="text-accent" />
+            <Zap size={14} className="text-accent hidden sm:inline" />
             <span className="hidden sm:inline">Mais de 145.000 candidatos preparando-se</span>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 max-w-screen-xl mx-auto w-full px-4 sm:px-8 xl:px-12 py-8 sm:py-12">
+      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-8 xl:px-12 py-8 sm:py-12">
         {/* Hero */}
         {step === 0 && (
           <div className="text-center mb-10 animate-fade-in">
+            {/* Badge Superior */}
             <div className="inline-flex items-center gap-2 bg-secondary text-primary text-xs font-600 px-3 py-1.5 rounded-full mb-4 border border-border">
               <Star size={12} />
               <span>Plataforma #1 de preparação em Angola</span>
             </div>
-            <h1 className="text-hero-xl font-800 text-foreground mb-3">
-              Para qual concurso<br className="hidden sm:block" /> está a preparar-se?
+
+            {/* Título - Convertido para usar bloco max-w em vez de <br /> para evitar bugs de SSR */}
+            <h1 className="text-hero-xl font-800 text-foreground mb-3 max-w-2xl mx-auto balance">
+              Para qual concurso está a preparar-se?
             </h1>
+
+            {/* Div com supressão ativa para ignorar diferenças de renderização de ícones */}
+            <div
+              suppressHydrationWarning
+              className="flex items-center justify-center gap-2 mb-3 text-sm text-muted-foreground"
+            >
+              <Zap size={14} className="text-accent" />
+              <span>Mais de 145.000 candidatos preparando-se</span>
+            </div>
+
+            {/* Descrição */}
             <p className="text-muted-foreground text-base sm:text-lg max-w-xl mx-auto leading-relaxed">
               Selecione o seu concurso público para aceder ao conteúdo personalizado,
               exercícios e simulados específicos para a sua área.
@@ -281,29 +295,26 @@ export default function OnboardingClient() {
             <React.Fragment key={`step-${i}`}>
               <div className="flex items-center gap-1.5">
                 <div
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-700 transition-all duration-300 ${
-                    i < step
-                      ? 'bg-primary text-primary-foreground'
-                      : i === step
+                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-700 transition-all duration-300 ${i < step
+                    ? 'bg-primary text-primary-foreground'
+                    : i === step
                       ? 'bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2'
                       : 'bg-muted text-muted-foreground'
-                  }`}
+                    }`}
                 >
                   {i < step ? <CheckCircle2 size={14} /> : i + 1}
                 </div>
                 <span
-                  className={`text-xs font-500 hidden sm:block ${
-                    i === step ? 'text-foreground' : 'text-muted-foreground'
-                  }`}
+                  className={`text-xs font-500 hidden sm:block ${i === step ? 'text-foreground' : 'text-muted-foreground'
+                    }`}
                 >
                   {label}
                 </span>
               </div>
               {i < STEPS.length - 1 && (
                 <div
-                  className={`h-px w-8 sm:w-16 transition-all duration-500 ${
-                    i < step ? 'bg-primary' : 'bg-border'
-                  }`}
+                  className={`h-px w-8 sm:w-16 transition-all duration-500 ${i < step ? 'bg-primary' : 'bg-border'
+                    }`}
                 />
               )}
             </React.Fragment>
@@ -464,7 +475,7 @@ export default function OnboardingClient() {
                     </div>
                     <ChevronRight
                       size={18}
-                      className="text-muted-foreground group-hover:text-primary transition-colors flex-shrink-0"
+                      className="text-muted-foreground group-hover:text-primary transition-colors shrink-0"
                     />
                   </div>
                 </button>
@@ -530,7 +541,7 @@ export default function OnboardingClient() {
                   'Assistente IA para dúvidas',
                 ].map((feature, i) => (
                   <div key={`feature-confirm-${i}`} className="flex items-center gap-2.5">
-                    <CheckCircle2 size={15} style={{ color: selected.color }} className="flex-shrink-0" />
+                    <CheckCircle2 size={15} style={{ color: selected.color }} className="shrink-0" />
                     <span className="text-sm text-foreground">{feature}</span>
                   </div>
                 ))}

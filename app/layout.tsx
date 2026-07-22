@@ -109,7 +109,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt" className={plusJakartaSans.variable} suppressHydrationWarning>
+    <html lang="pt" className={plusJakartaSans.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script
           type="application/ld+json"
@@ -120,9 +120,6 @@ export default function RootLayout({
         <OfflineManager />
         {children}
         <Toaster position="bottom-right" richColors closeButton />
-
-        <script type="module" async src="https://static.rocket.new/rocket-web.js?_cfg=https%3A%2F%2Fpreparacao3570back.builtwithrocket.new&_be=https%3A%2F%2Fappanalytics.rocket.new&_v=0.1.19"></script>
-        <script type="module" defer src="https://static.rocket.new/rocket-shot.js?v=0.0.2"></script>
       </body>
     </html>
   );
