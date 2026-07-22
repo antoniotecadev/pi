@@ -18,12 +18,12 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
   const [selectedArea, setSelectedArea] = useState<Area | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const filtered = listaConcursos.filter(
+  const filtered = listaConcursos?.filter(
     (c) =>
-      c.sigla.toLowerCase().includes(search.toLowerCase()) ||
-      c.nome.toLowerCase().includes(search.toLowerCase()) ||
-      c.ministerio.toLowerCase().includes(search.toLowerCase())
-  );
+      c.sigla?.toLowerCase().includes(search.toLowerCase()) ||
+      c.nome?.toLowerCase().includes(search.toLowerCase()) ||
+      c.ministerio?.toLowerCase().includes(search.toLowerCase())
+  ) || [];
 
   function handleSelectConcurso(c: Concurso) {
     setSelected(c);
@@ -67,7 +67,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
           <ThemeToggle />
           <button
             onClick={() => router.push('/student-hub')}
-            className="flex items-center gap-1.5 text-sm font-600 text-primary border border-primary/30 bg-primary/5 hover:bg-primary/10 px-3 py-1.5 rounded-lg transition-colors"
+            className="flex items-center gap-1.5 text-sm font-600 text-primary border border-primary/30 bg-primary/5 hover:bg-primary/10 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
           >
             <BookOpen size={14} />
             <span className="hidden sm:inline">Meu Painel</span>
@@ -176,7 +176,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                   <button
                     key={`concurso-${c.id}`}
                     onClick={() => handleSelectConcurso(c)}
-                    className="concurso-card-hover text-left bg-card border rounded-2xl p-5 shadow-card hover:shadow-card-hover focus:outline-none focus:ring-2 focus:ring-ring transition-all duration-200 group"
+                    className="concurso-card-hover text-left bg-card border rounded-2xl p-5 shadow-card hover:shadow-card-hover focus:outline-none focus:ring-2 focus:ring-ring transition-all duration-200 group cursor-pointer active:scale-95"
                     style={{ borderColor: c.borderColor }}
                   >
                     {c.destaque && (
