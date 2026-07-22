@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import { Upload, FileText, X, CheckCircle2, AlertCircle, Image } from 'lucide-react';
+import { Upload, FileText, X, CheckCircle2, AlertCircle, Image as ImageIcon } from 'lucide-react';
 
 interface PaymentUploadZoneProps {
   onUploadComplete: () => void;
@@ -13,24 +13,24 @@ interface UploadedFile {
   type: string;
 }
 
+const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+
 export default function PaymentUploadZone({ onUploadComplete }: PaymentUploadZoneProps) {
   const [isDragActive, setIsDragActive] = useState(false);
   const [file, setFile] = useState<UploadedFile | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
-  const MAX_SIZE = 10 * 1024 * 1024; // 10MB
-
-  function validateFile(f: File): string | null {
-    if (!ACCEPTED.includes(f.type)) {
+  const validateFile = useCallback((f: File): string | null => {
+    if (!ACCEPTED_TYPES.includes(f.type)) {
       return 'Formato não suportado. Use JPG, PNG, WebP ou PDF.';
     }
-    if (f.size > MAX_SIZE) {
+    if (f.size > MAX_FILE_SIZE) {
       return 'Ficheiro demasiado grande. Máximo 10 MB.';
     }
     return null;
-  }
+  }, []);
 
   function handleFile(f: File) {
     const err = validateFile(f);
@@ -47,8 +47,17 @@ export default function PaymentUploadZone({ onUploadComplete }: PaymentUploadZon
     e.preventDefault();
     setIsDragActive(false);
     const dropped = e.dataTransfer.files[0];
-    if (dropped) handleFile(dropped);
-  }, []);
+    if (dropped) {
+      const err = validateFile(dropped);
+      if (err) {
+        setError(err);
+        setFile(null);
+      } else {
+        setError(null);
+        setFile({ name: dropped.name, size: dropped.size, type: dropped.type });
+      }
+    }
+  }, [validateFile]);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const selected = e.target.files?.[0];
@@ -117,7 +126,7 @@ export default function PaymentUploadZone({ onUploadComplete }: PaymentUploadZon
                 isPdf ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'
               }`}
             >
-              {isPdf ? <FileText size={22} /> : <Image size={22} />}
+              {isPdf ? <FileText size={22} /> : <ImageIcon size={22} />}
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-600 text-foreground text-sm truncate">{file.name}</p>

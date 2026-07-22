@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, ChevronRight, ArrowLeft, CheckCircle2, Users, BookOpen, Star, Zap } from 'lucide-react';
 import AppLogo from '@/components/ui/AppLogo';
+import ThemeToggle from '@/components/ThemeToggle';
 
 interface Concurso {
   id: string;
@@ -241,6 +242,7 @@ export default function OnboardingClient() {
           </span>
         </div>
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           <button
             onClick={() => router.push('/student-hub')}
             className="flex items-center gap-1.5 text-sm font-600 text-primary border border-primary/30 bg-primary/5 hover:bg-primary/10 px-3 py-1.5 rounded-lg transition-colors"

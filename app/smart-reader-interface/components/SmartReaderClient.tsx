@@ -2,10 +2,13 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Menu, X, Sun, Moon, Coffee, VolumeX, Play, Pause, Bookmark, BookmarkCheck, CheckCircle2, AlertCircle, ZoomIn, ZoomOut, Settings2, Home, CreditCard, BookOpen, Clock, Target,  } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Menu, X, Sun, Moon, Coffee, VolumeX, Play, Pause, Bookmark, BookmarkCheck, CheckCircle2, AlertCircle, ZoomIn, ZoomOut, Settings2, Home, CreditCard, BookOpen, Clock, Target, Eye, EyeOff, Sparkles, Mic, MicOff, FileText, Trash2, Copy, Check, Save, Edit, RefreshCw, Printer } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import AppLogo from '@/components/ui/AppLogo';
+import ThemeToggle from '@/components/ThemeToggle';
 import ReaderQuiz from './ReaderQuiz';
 import ProgressRing from './ProgressRing';
+import ExportPdfModal from './ExportPdfModal';
 
 interface Chapter {
   id: string;
@@ -15,6 +18,14 @@ interface Chapter {
   concluido: boolean;
   atual?: boolean;
   bloqueado?: boolean;
+}
+
+interface StudyNote {
+  id: string;
+  capituloId: string;
+  capituloTitulo: string;
+  texto: string;
+  data: string;
 }
 
 const chapters: Chapter[] = [
@@ -76,6 +87,18 @@ A lei estabelece um regime de incompatibilidades destinado a garantir a imparcia
 - Os funcionários não podem participar em decisões que envolvam interesses próprios, dos seus familiares até ao terceiro grau ou de empresas em que detenham participação.
 `;
 
+interface ISpeechRecognition {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onstart: (() => void) | null;
+  onresult: ((event: { resultIndex: number; results: { length: number; [index: number]: { isFinal: boolean; [index: number]: { transcript: string } } } }) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
 export default function SmartReaderClient() {
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -88,10 +111,224 @@ export default function SmartReaderClient() {
   const [showAccessibility, setShowAccessibility] = useState(false);
   const [showQuiz, setShowQuiz] = useState(false);
   const [readingProgress, setReadingProgress] = useState(0);
+  const [focusMode, setFocusMode] = useState(false);
+  const [dimLevel, setDimLevel] = useState<'none' | 'soft' | 'deep'>('soft');
+  const [exportPdfOpen, setExportPdfOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [notes, setNotes] = useState<StudyNote[]>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('preparacao_study_notes');
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {
+          console.error(e);
+        }
+      }
+    }
+    return [
+      { id: 'note-1', capituloId: 'cap-04', capituloTitulo: 'Cap. 4 — Direitos e Deveres', texto: 'O funcionário público angolano tem direito à remuneração e à formação profissional.', data: '18/07/2026, 15:30' },
+      { id: 'note-2', capituloId: 'cap-04', capituloTitulo: 'Cap. 4 — Direitos e Deveres', texto: 'O dever de sigilo profissional permanece mesmo após cessarem as funções públicas.', data: '18/07/2026, 16:15' }
+    ];
+  });
+  const [currentNoteText, setCurrentNoteText] = useState('');
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingUnsupported, setRecordingUnsupported] = useState(false);
+  const [recordingError, setRecordingError] = useState<string | null>(null);
+  const [copiedNoteId, setCopiedNoteId] = useState<string | null>(null);
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [isSimulating, setIsSimulating] = useState(false);
+
+  const recognitionRef = useRef<ISpeechRecognition | null>(null);
+
+  // Sync notes to localStorage
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('preparacao_study_notes', JSON.stringify(notes));
+    }
+  }, [notes]);
+
+  const handleSaveNote = () => {
+    if (!currentNoteText.trim()) return;
+
+    if (editingNoteId) {
+      setNotes(prev => prev.map(n => n.id === editingNoteId ? {
+        ...n,
+        texto: currentNoteText,
+        data: new Date().toLocaleString('pt-PT')
+      } : n));
+      setEditingNoteId(null);
+    } else {
+      const newNote: StudyNote = {
+        id: `note-${Date.now()}`,
+        capituloId: 'cap-04',
+        capituloTitulo: 'Cap. 4 — Direitos e Deveres',
+        texto: currentNoteText,
+        data: new Date().toLocaleString('pt-PT')
+      };
+      setNotes(prev => [newNote, ...prev]);
+    }
+    setCurrentNoteText('');
+  };
+
+  const handleDeleteNote = (id: string) => {
+    setNotes(prev => prev.filter(n => n.id !== id));
+    if (editingNoteId === id) {
+      setEditingNoteId(null);
+      setCurrentNoteText('');
+    }
+  };
+
+  const handleEditNote = (note: StudyNote) => {
+    setEditingNoteId(note.id);
+    setCurrentNoteText(note.texto);
+    setNotesOpen(true);
+  };
+
+  const handleCopyToClipboard = (note: StudyNote) => {
+    if (typeof navigator !== 'undefined') {
+      navigator.clipboard.writeText(note.texto);
+      setCopiedNoteId(note.id);
+      setTimeout(() => setCopiedNoteId(null), 2000);
+    }
+  };
+
+  // Web Speech API initialization & toggle
+  const SpeechRecognitionAPI = typeof window !== 'undefined' 
+    ? ((window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition || 
+       (window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).webkitSpeechRecognition) as new () => ISpeechRecognition
+    : null;
+
+  const startRecording = () => {
+    setRecordingError(null);
+    setRecordingUnsupported(false);
+    
+    if (!SpeechRecognitionAPI) {
+      setRecordingUnsupported(true);
+      return;
+    }
+
+    try {
+      if (!recognitionRef.current) {
+        const recognition = new SpeechRecognitionAPI();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'pt-PT';
+
+        recognition.onstart = () => {
+          setIsRecording(true);
+        };
+
+        recognition.onresult = (event: { resultIndex: number; results: { length: number; [index: number]: { isFinal: boolean; [index: number]: { transcript: string } } } }) => {
+          let finalTranscript = '';
+
+          for (let i = event.resultIndex; i < event.results.length; ++i) {
+            if (event.results[i].isFinal) {
+              finalTranscript += event.results[i][0].transcript;
+            }
+          }
+
+          if (finalTranscript) {
+            setCurrentNoteText(prev => {
+              const separator = prev && !prev.endsWith(' ') ? ' ' : '';
+              return prev + separator + finalTranscript;
+            });
+          }
+        };
+
+        recognition.onerror = (event: { error: string }) => {
+          console.error('Speech recognition error', event);
+          if (event.error === 'not-allowed') {
+            setRecordingError('Permissão de microfone negada ou indisponível.');
+          } else {
+            setRecordingError(`Erro de voz: ${event.error}`);
+          }
+          setIsRecording(false);
+        };
+
+        recognition.onend = () => {
+          setIsRecording(false);
+        };
+
+        recognitionRef.current = recognition;
+      }
+
+      recognitionRef.current.start();
+    } catch (err) {
+      console.error('Error starting recognition', err);
+      setRecordingError('Não foi possível iniciar o serviço de voz.');
+      setIsRecording(false);
+    }
+  };
+
+  const stopRecording = () => {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    setIsRecording(false);
+  };
+
+  const toggleRecording = () => {
+    if (isRecording) {
+      if (isSimulating) {
+        setIsRecording(false);
+        setIsSimulating(false);
+      } else {
+        stopRecording();
+      }
+    } else {
+      startRecording();
+    }
+  };
+
+  const handleSimulateSpeech = (text: string) => {
+    if (isRecording || isSimulating) return;
+    setIsSimulating(true);
+    setIsRecording(true);
+    setRecordingError(null);
+    setRecordingUnsupported(false);
+    
+    let index = 0;
+    setCurrentNoteText(prev => prev ? prev + ' ' : '');
+    
+    const interval = setInterval(() => {
+      if (index < text.length) {
+        const nextChars = text.slice(index, index + 3);
+        setCurrentNoteText(prev => prev + nextChars);
+        index += 3;
+      } else {
+        clearInterval(interval);
+        setIsSimulating(false);
+        setIsRecording(false);
+      }
+    }, 45);
+  };
 
   const completedCount = chapters.filter((c) => c.concluido).length;
   const totalCount = chapters.length;
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('preparacao_theme');
+      if (saved === 'day' || saved === 'night' || saved === 'sepia') {
+        setTimeout(() => {
+          setTheme(saved as ThemeMode);
+        }, 0);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('preparacao_theme', theme);
+    }
+  }, [theme]);
 
   useEffect(() => {
     const el = contentRef.current;
@@ -105,6 +342,23 @@ export default function SmartReaderClient() {
     el.addEventListener('scroll', handleScroll);
     return () => el.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // Keyboard shortcut for Focus Mode (Esc / F)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const activeTag = (e.target as HTMLElement)?.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable) {
+        return;
+      }
+      if (e.key === 'Escape' && focusMode) {
+        setFocusMode(false);
+      } else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        setFocusMode((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [focusMode]);
 
   const themeClasses: Record<ThemeMode, string> = {
     day: 'bg-background text-foreground',
@@ -161,85 +415,259 @@ export default function SmartReaderClient() {
   }
 
   return (
-    <div className={`min-h-screen flex flex-col ${themeClasses[theme]} transition-colors duration-300`}>
+    <div className={`min-h-screen flex flex-col ${themeClasses[theme]} transition-colors duration-300 relative`}>
+      <AnimatePresence>
+        {focusMode && (
+          <>
+            {/* Screen Dimmer Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className={`fixed inset-0 pointer-events-none z-30 transition-all duration-500 ${
+                dimLevel === 'deep'
+                  ? 'bg-black/75 backdrop-blur-[2px]'
+                  : dimLevel === 'soft'
+                  ? 'bg-black/40 backdrop-blur-[1px]'
+                  : 'bg-transparent'
+              }`}
+            />
+
+            {/* Floating Focus Mode Bar */}
+            <motion.div
+              initial={{ y: -60, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -60, opacity: 0 }}
+              className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-card/95 backdrop-blur-md border border-border px-3 sm:px-4 py-2 rounded-full shadow-2xl flex items-center gap-2 sm:gap-3 max-w-[95vw] overflow-x-auto"
+            >
+              <div className="flex items-center gap-2 border-r border-border pr-2 sm:pr-3 flex-shrink-0">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-xs font-800 text-foreground uppercase tracking-wider hidden xs:inline">
+                  Modo Foco
+                </span>
+              </div>
+
+              {/* Minimalist reading progress */}
+              <div className="flex items-center gap-1.5 text-xs text-foreground font-600 flex-shrink-0">
+                <Clock size={12} className="text-primary" />
+                <span>{readingProgress}% lido</span>
+              </div>
+
+              {/* Screen Dimmer Level Selector */}
+              <div className="flex items-center gap-1 border-l border-r border-border px-1.5 sm:px-2 flex-shrink-0">
+                <span className="text-[10px] font-700 text-muted-foreground uppercase mr-1 hidden md:inline">
+                  Luz Foco:
+                </span>
+                <button
+                  onClick={() => setDimLevel('none')}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-700 transition-colors cursor-pointer ${
+                    dimLevel === 'none'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:bg-muted'
+                  }`}
+                  title="Modo Normal (Sem escurecimento do fundo)"
+                >
+                  Claro
+                </button>
+                <button
+                  onClick={() => setDimLevel('soft')}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-700 transition-colors cursor-pointer ${
+                    dimLevel === 'soft'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:bg-muted'
+                  }`}
+                  title="Escurecimento Suave do Fundo"
+                >
+                  Suave
+                </button>
+                <button
+                  onClick={() => setDimLevel('deep')}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-700 transition-colors cursor-pointer ${
+                    dimLevel === 'deep'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:bg-muted'
+                  }`}
+                  title="Escurecimento Intenso do Fundo"
+                >
+                  Intenso
+                </button>
+              </div>
+
+              {/* Quick controls */}
+              <div className="flex items-center gap-1 border-r border-border pr-1.5 sm:pr-2 flex-shrink-0">
+                <button
+                  onClick={() => setTheme(theme === 'day' ? 'night' : theme === 'night' ? 'sepia' : 'day')}
+                  className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  title="Alternar Tema (Dia / Noite / Sépia)"
+                >
+                  {theme === 'day' ? <Sun size={14} /> : theme === 'night' ? <Moon size={14} /> : <Coffee size={14} />}
+                </button>
+
+                <button
+                  onClick={() => setFontSize(Math.max(12, fontSize - 1))}
+                  className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  title="Diminuir texto"
+                >
+                  <ZoomOut size={14} />
+                </button>
+
+                <button
+                  onClick={() => setFontSize(Math.min(24, fontSize + 1))}
+                  className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                  title="Aumentar texto"
+                >
+                  <ZoomIn size={14} />
+                </button>
+
+                <button
+                  onClick={() => setTtsPlaying(!ttsPlaying)}
+                  className={`p-1.5 rounded-full transition-colors cursor-pointer ${
+                    ttsPlaying ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                  title="Leitura em voz alta"
+                >
+                  {ttsPlaying ? <Pause size={14} /> : <Play size={14} />}
+                </button>
+              </div>
+
+              {/* Exit Focus Mode Button */}
+              <button
+                onClick={() => setFocusMode(false)}
+                className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-700 px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer flex-shrink-0 shadow-sm active:scale-95"
+                title="Sair do Modo Foco (Pressione Esc)"
+              >
+                <EyeOff size={13} />
+                <span className="hidden sm:inline">Sair do Foco</span>
+                <span className="text-[9px] bg-primary-foreground/20 px-1 rounded font-mono hidden xs:inline">Esc</span>
+              </button>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
       {/* Top Nav */}
-      <header className="sticky top-0 z-40 bg-card border-b border-border shadow-card">
-        <div className="flex items-center h-14 px-3 sm:px-5 gap-3">
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-2 rounded-lg hover:bg-muted transition-colors"
-            aria-label="Abrir índice"
-          >
-            <Menu size={18} className="text-muted-foreground" />
-          </button>
+      {!focusMode && (
+        <header className="sticky top-0 z-40 bg-card border-b border-border shadow-card">
+          <div className="flex items-center h-14 px-3 sm:px-5 gap-3">
+            <button
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="p-2 rounded-lg hover:bg-muted transition-colors"
+              aria-label="Abrir índice"
+            >
+              <Menu size={18} className="text-muted-foreground" />
+            </button>
 
-          <div className="flex items-center gap-2 mr-auto">
-            <AppLogo size={28} onClick={() => router.push('/')} />
-            <div className="hidden sm:block">
-              <p className="text-xs text-muted-foreground leading-none">MININT · Direitos da Função Pública</p>
-              <p className="text-sm font-600 text-foreground leading-tight truncate max-w-[220px]">
-                Cap. 4 — Direitos e Deveres
-              </p>
+            <div className="flex items-center gap-2 mr-auto">
+              <AppLogo size={28} onClick={() => router.push('/')} />
+              <div className="hidden sm:block">
+                <p className="text-xs text-muted-foreground leading-none">MININT · Direitos da Função Pública</p>
+                <p className="text-sm font-600 text-foreground leading-tight truncate max-w-[220px]">
+                  Cap. 4 — Direitos e Deveres
+                </p>
+              </div>
             </div>
-          </div>
 
-          {/* Reading progress */}
-          <div className="hidden sm:flex items-center gap-2">
-            <div className="w-24 h-1.5 bg-muted rounded-full overflow-hidden">
-              <div
-                className="h-full bg-primary rounded-full transition-all duration-300"
-                style={{ width: `${readingProgress}%` }}
-              />
+            {/* Reading progress */}
+            <div className="hidden sm:flex items-center gap-2">
+              <div className="w-24 h-1.5 bg-muted rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-primary rounded-full transition-all duration-300"
+                  style={{ width: `${readingProgress}%` }}
+                />
+              </div>
+              <span className="text-xs tabular-nums text-muted-foreground">{readingProgress}%</span>
             </div>
-            <span className="text-xs tabular-nums text-muted-foreground">{readingProgress}%</span>
+
+            <button
+              onClick={() => setBookmarked(!bookmarked)}
+              className="p-2 rounded-lg hover:bg-muted transition-colors"
+              aria-label={bookmarked ? 'Remover marcador' : 'Adicionar marcador'}
+            >
+              {bookmarked ? (
+                <BookmarkCheck size={18} className="text-primary" />
+              ) : (
+                <Bookmark size={18} className="text-muted-foreground" />
+              )}
+            </button>
+
+            <button
+              onClick={() => setShowAccessibility(!showAccessibility)}
+              className={`p-2 rounded-lg transition-colors ${showAccessibility ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground'}`}
+              aria-label="Ferramentas de acessibilidade"
+            >
+              <Settings2 size={18} />
+            </button>
+
+            <ThemeToggle onChange={(t) => setTheme(t as ThemeMode)} className="hidden sm:flex" />
+
+            <button
+              id="export-pdf-toolbar-btn"
+              onClick={() => {
+                setExportPdfOpen(true);
+                setSidebarOpen(false);
+                setShowAccessibility(false);
+              }}
+              className="p-2 rounded-lg hover:bg-muted text-primary hover:text-primary transition-colors cursor-pointer"
+              aria-label="Exportar PDF e Imprimir"
+              title="Exportar artigos resumidos e notas em PDF para impressão"
+            >
+              <Printer size={18} />
+            </button>
+
+            <button
+              onClick={() => {
+                setNotesOpen(!notesOpen);
+                setSidebarOpen(false);
+                setShowAccessibility(false);
+              }}
+              className={`p-2 rounded-lg transition-colors ${notesOpen ? 'bg-primary text-primary-foreground font-700' : 'hover:bg-muted text-muted-foreground'}`}
+              aria-label="Anotações e Reflexões"
+              title="Anotações e Reflexões"
+            >
+              <FileText size={18} />
+            </button>
+
+            <button
+              id="toggle-focus-mode-btn"
+              onClick={() => {
+                setFocusMode(true);
+                setSidebarOpen(false);
+                setShowAccessibility(false);
+              }}
+              className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              aria-label="Ativar Modo Foco"
+              title="Ativar Modo Foco (Ocultar distrações)"
+            >
+              <Eye size={18} />
+            </button>
+
+            <button
+              onClick={() => router.push('/')}
+              className="p-2 rounded-lg hover:bg-muted transition-colors"
+              aria-label="Início"
+            >
+              <Home size={18} className="text-muted-foreground" />
+            </button>
+
+            <button
+              onClick={() => router.push('/student-hub')}
+              className="p-2 rounded-lg hover:bg-muted transition-colors"
+              aria-label="Meu Painel"
+              title="Meu Painel"
+            >
+              <Target size={18} className="text-muted-foreground" />
+            </button>
+
+            <button
+              onClick={() => router.push('/premium-access-payment-screen')}
+              className="hidden sm:flex items-center gap-1.5 bg-primary text-primary-foreground text-xs font-600 px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
+            >
+              <CreditCard size={13} />
+              Premium
+            </button>
           </div>
-
-          <button
-            onClick={() => setBookmarked(!bookmarked)}
-            className="p-2 rounded-lg hover:bg-muted transition-colors"
-            aria-label={bookmarked ? 'Remover marcador' : 'Adicionar marcador'}
-          >
-            {bookmarked ? (
-              <BookmarkCheck size={18} className="text-primary" />
-            ) : (
-              <Bookmark size={18} className="text-muted-foreground" />
-            )}
-          </button>
-
-          <button
-            onClick={() => setShowAccessibility(!showAccessibility)}
-            className={`p-2 rounded-lg transition-colors ${showAccessibility ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground'}`}
-            aria-label="Ferramentas de acessibilidade"
-          >
-            <Settings2 size={18} />
-          </button>
-
-          <button
-            onClick={() => router.push('/')}
-            className="p-2 rounded-lg hover:bg-muted transition-colors"
-            aria-label="Início"
-          >
-            <Home size={18} className="text-muted-foreground" />
-          </button>
-
-          <button
-            onClick={() => router.push('/student-hub')}
-            className="p-2 rounded-lg hover:bg-muted transition-colors"
-            aria-label="Meu Painel"
-            title="Meu Painel"
-          >
-            <Target size={18} className="text-muted-foreground" />
-          </button>
-
-          <button
-            onClick={() => router.push('/premium-access-payment-screen')}
-            className="hidden sm:flex items-center gap-1.5 bg-primary text-primary-foreground text-xs font-600 px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
-          >
-            <CreditCard size={13} />
-            Premium
-          </button>
-        </div>
-      </header>
+        </header>
+      )}
 
       {/* Accessibility Panel */}
       {showAccessibility && (
@@ -257,28 +685,7 @@ export default function SmartReaderClient() {
           {/* Theme */}
           <div className="mb-4">
             <p className="text-xs font-600 text-muted-foreground uppercase tracking-wider mb-2">Tema</p>
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  { key: 'day', icon: <Sun size={14} />, label: 'Dia' },
-                  { key: 'night', icon: <Moon size={14} />, label: 'Noite' },
-                  { key: 'sepia', icon: <Coffee size={14} />, label: 'Sépia' },
-                ] as const
-              ).map((t) => (
-                <button
-                  key={`theme-${t.key}`}
-                  onClick={() => setTheme(t.key)}
-                  className={`flex flex-col items-center gap-1 py-2 rounded-lg text-xs font-500 transition-all border ${
-                    theme === t.key
-                      ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-muted text-muted-foreground border-transparent hover:border-border'
-                  }`}
-                >
-                  {t.icon}
-                  {t.label}
-                </button>
-              ))}
-            </div>
+            <ThemeToggle onChange={(t) => setTheme(t as ThemeMode)} className="w-full justify-between" />
           </div>
 
           {/* Font size */}
@@ -339,6 +746,26 @@ export default function SmartReaderClient() {
             </div>
           </div>
 
+          {/* Focus Mode Section */}
+          <div className="mb-4 pb-4 border-b border-border/60">
+            <p className="text-xs font-600 text-muted-foreground uppercase tracking-wider mb-2">Ambiente de Estudo</p>
+            <button
+              id="access-focus-mode-btn"
+              onClick={() => {
+                setFocusMode(true);
+                setSidebarOpen(false);
+                setShowAccessibility(false);
+              }}
+              className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-700 bg-primary/5 hover:bg-primary/10 text-primary border border-primary/20 transition-all cursor-pointer"
+            >
+              <div className="flex items-center gap-2">
+                <Eye size={14} />
+                <span>Entrar em Modo Foco</span>
+              </div>
+              <Sparkles size={12} className="text-primary animate-pulse" />
+            </button>
+          </div>
+
           {/* TTS */}
           <div>
             <p className="text-xs font-600 text-muted-foreground uppercase tracking-wider mb-2">
@@ -396,8 +823,14 @@ export default function SmartReaderClient() {
         {/* Sidebar TOC */}
         <aside
           className={`fixed inset-y-0 left-0 z-30 w-72 bg-card border-r border-border flex flex-col transition-transform duration-300 ease-in-out pt-14 ${
-            sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-          } lg:relative lg:translate-x-0 lg:pt-0 ${sidebarOpen ? 'lg:flex' : 'lg:hidden xl:flex'}`}
+            sidebarOpen && !focusMode ? 'translate-x-0' : '-translate-x-full'
+          } ${
+            focusMode 
+              ? 'hidden pointer-events-none' 
+              : 'lg:relative lg:translate-x-0 lg:pt-0 lg:flex'
+          } ${
+            !focusMode && !sidebarOpen ? 'lg:hidden xl:flex' : ''
+          }`}
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <div>
@@ -448,7 +881,7 @@ export default function SmartReaderClient() {
                   ch.atual
                     ? 'bg-primary/10 border-r-2 border-primary'
                     : ch.bloqueado
-                    ? 'opacity-40 cursor-not-allowed' :'hover:bg-muted'
+                    ? 'opacity-40 cursor-not-allowed' : 'hover:bg-muted'
                 }`}
               >
                 <div
@@ -497,7 +930,7 @@ export default function SmartReaderClient() {
         </aside>
 
         {/* Overlay for mobile sidebar */}
-        {sidebarOpen && (
+        {sidebarOpen && !focusMode && (
           <div
             className="fixed inset-0 z-20 bg-foreground/30 lg:hidden"
             onClick={() => setSidebarOpen(false)}
@@ -507,7 +940,7 @@ export default function SmartReaderClient() {
         {/* Main reading area */}
         <main
           ref={contentRef}
-          className="flex-1 overflow-y-auto"
+          className={`flex-1 overflow-y-auto relative ${focusMode ? 'pt-16 sm:pt-20 z-40' : 'z-10'}`}
         >
           <div className="max-w-3xl mx-auto px-4 sm:px-8 xl:px-12 py-8 sm:py-12">
             {/* Chapter header */}
@@ -633,7 +1066,296 @@ export default function SmartReaderClient() {
             <div className="h-24" />
           </div>
         </main>
+
+        {/* Overlay for mobile notes sidebar */}
+        {notesOpen && !focusMode && (
+          <div
+            className="fixed inset-0 z-20 bg-foreground/30 xl:hidden"
+            onClick={() => setNotesOpen(false)}
+          />
+        )}
+
+        {/* Right Sidebar - Study Notes */}
+        <aside
+          className={`fixed inset-y-0 right-0 z-30 w-80 sm:w-96 bg-card border-l border-border flex flex-col transition-transform duration-300 ease-in-out pt-14 ${
+            notesOpen && !focusMode ? 'translate-x-0' : 'translate-x-full'
+          } ${
+            focusMode 
+              ? 'hidden pointer-events-none' 
+              : 'xl:relative xl:translate-x-0 xl:pt-0 xl:flex'
+          } ${
+            !focusMode && !notesOpen ? 'xl:hidden' : ''
+          }`}
+        >
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+            <div className="flex items-center gap-2">
+              <FileText size={16} className="text-primary" />
+              <p className="font-600 text-sm text-foreground">Anotações & Reflexões</p>
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setExportPdfOpen(true)}
+                className="flex items-center gap-1 text-[11px] font-700 bg-primary/10 text-primary hover:bg-primary/20 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                title="Exportar notas e resumo em PDF"
+              >
+                <Printer size={13} />
+                <span>PDF</span>
+              </button>
+              <button
+                onClick={() => setNotesOpen(false)}
+                className="xl:hidden p-1.5 rounded-lg hover:bg-muted transition-colors cursor-pointer"
+              >
+                <X size={15} className="text-muted-foreground" />
+              </button>
+            </div>
+          </div>
+
+          {/* Quick Stats/Dica */}
+          <div className="px-4 py-2 bg-primary/5 border-b border-border text-[11px] text-muted-foreground flex items-center gap-2">
+            <Sparkles size={11} className="text-primary animate-pulse" />
+            <span>Grave reflexões em voz alta enquanto lê para memorização ativa!</span>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            {/* Note Editor Area */}
+            <div className="space-y-3 bg-muted/40 p-3 rounded-xl border border-border">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-700 text-foreground">
+                  {editingNoteId ? '✏️ Editar Reflexão' : '✍️ Nova Reflexão'}
+                </span>
+                {editingNoteId && (
+                  <button
+                    onClick={() => {
+                      setEditingNoteId(null);
+                      setCurrentNoteText('');
+                    }}
+                    className="text-[10px] font-600 text-red-500 hover:underline cursor-pointer"
+                  >
+                    Cancelar edição
+                  </button>
+                )}
+              </div>
+
+              <div className="relative">
+                <textarea
+                  value={currentNoteText}
+                  onChange={(e) => setCurrentNoteText(e.target.value)}
+                  placeholder="Escreva ou dite aqui a sua reflexão sobre o texto..."
+                  className="w-full h-28 bg-card border border-border rounded-xl p-3 text-xs leading-relaxed focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-foreground resize-none"
+                />
+
+                {/* Voice-to-Text active recording cover overlay */}
+                {isRecording && (
+                  <div className="absolute inset-0 bg-background/95 rounded-xl flex flex-col items-center justify-center p-3 animate-fade-in text-center space-y-2 z-10 border border-red-500/20">
+                    <div className="flex items-center gap-1">
+                      <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping" />
+                      <span className="text-xs font-700 text-red-500 uppercase tracking-wider animate-pulse">
+                        {isSimulating ? 'A simular ditado...' : 'A ouvir voz...'}
+                      </span>
+                    </div>
+                    
+                    {/* Simulated Voice Audio Wave Visualizer */}
+                    <div className="flex items-end gap-1 h-6">
+                      {[1, 2, 3, 4, 3, 2, 1, 2, 3, 4, 5, 3, 2, 1].map((h, i) => (
+                        <div
+                          key={`mic-wave-${i}`}
+                          className="w-0.75 bg-red-500 rounded-full"
+                          style={{
+                            height: `${h * 4}px`,
+                            animation: 'pulse 1s infinite',
+                            animationDelay: `${i * 0.05}s`
+                          }}
+                        />
+                      ))}
+                    </div>
+                    
+                    <p className="text-[10px] text-muted-foreground px-4 line-clamp-2 italic font-500">
+                      {currentNoteText || 'Fale agora. O que disser será transcrito...'}
+                    </p>
+
+                    <button
+                      onClick={toggleRecording}
+                      className="bg-red-500 hover:bg-red-600 text-white text-[10px] font-700 px-3 py-1 rounded-full shadow-sm active:scale-95 transition-all cursor-pointer"
+                    >
+                      Parar de Ditar
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {recordingError && (
+                <div className="text-[10px] text-red-500 bg-red-500/5 p-2 rounded-lg border border-red-500/10 flex items-start gap-1">
+                  <AlertCircle size={10} className="mt-0.5 flex-shrink-0" />
+                  <span>{recordingError}</span>
+                </div>
+              )}
+
+              {recordingUnsupported && (
+                <div className="text-[10px] text-amber-600 bg-amber-500/5 p-2 rounded-lg border border-amber-500/10 space-y-1">
+                  <p>O reconhecimento de voz do navegador está desativado ou sem suporte no iframe.</p>
+                  <p className="text-[9px] text-muted-foreground">Utilize a simulação de voz abaixo para testar.</p>
+                </div>
+              )}
+
+              {/* Dictation Control & Actions */}
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={toggleRecording}
+                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[10px] font-700 border transition-all cursor-pointer ${
+                      isRecording
+                        ? 'bg-red-500 border-red-500 text-white animate-pulse shadow-md'
+                        : 'bg-primary/10 border-primary/20 text-primary hover:bg-primary/15'
+                    }`}
+                    title="Ditar reflexão em voz alta (Voice-to-Text)"
+                  >
+                    {isRecording ? <MicOff size={11} /> : <Mic size={11} />}
+                    <span>{isRecording ? 'A Gravar...' : 'Ditar Nota'}</span>
+                  </button>
+
+                  {/* Simulation Helper Trigger */}
+                  <div className="relative group">
+                    <button
+                      className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-[10px] font-600 border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+                      title="Simular reflexão por voz"
+                    >
+                      <RefreshCw size={10} className="text-primary" />
+                      <span>Simular Voz</span>
+                    </button>
+                    
+                    {/* Simulated Speech Choices Dropdown */}
+                    <div className="absolute left-0 bottom-full mb-1 w-64 bg-card border border-border rounded-xl shadow-xl p-2 hidden group-hover:block hover:block z-20 space-y-1">
+                      <p className="text-[9px] font-700 text-muted-foreground uppercase tracking-wider px-2 py-1 border-b border-border/60">
+                        Selecione para simular ditado:
+                      </p>
+                      {[
+                        { text: "Compreendo agora os direitos à remuneração e à formação profissional garantidos pelo Estado.", label: "Direitos Fundamentais" },
+                        { text: "O dever de sigilo profissional do funcionário público angolano continua ativo mesmo após cessar as funções.", label: "Dever de Sigilo" },
+                        { text: "A lei estabelece incompatibilidades no exercício de funções para garantir total imparcialidade.", label: "Incompatibilidades" },
+                        { text: "Todos os funcionários têm direito a condições que garantam a sua segurança, saúde física e psicológica.", label: "Higiene e Segurança" }
+                      ].map((item, idx) => (
+                        <button
+                          key={`sim-${idx}`}
+                          onClick={() => handleSimulateSpeech(item.text)}
+                          className="w-full text-left text-[10px] px-2 py-1.5 rounded-lg hover:bg-primary/5 hover:text-primary transition-colors text-foreground block font-500 truncate"
+                          title={item.text}
+                        >
+                          🎤 <strong className="font-600">{item.label}</strong>: {item.text}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  onClick={handleSaveNote}
+                  disabled={!currentNoteText.trim() || isRecording}
+                  className="flex items-center gap-1 bg-primary text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed text-[10px] font-700 px-3 py-1.5 rounded-lg transition-all active:scale-95 cursor-pointer shadow-sm"
+                >
+                  <Save size={11} />
+                  <span>{editingNoteId ? 'Atualizar' : 'Salvar'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* List of Saved Notes */}
+            <div className="space-y-2.5">
+              <h4 className="text-xs font-700 text-foreground flex items-center justify-between">
+                <span>Histórico de Reflexões</span>
+                <span className="text-[10px] font-500 text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
+                  {notes.length} salvas
+                </span>
+              </h4>
+
+              {notes.length === 0 ? (
+                <div className="text-center py-8 border border-dashed border-border rounded-xl p-4 bg-muted/20">
+                  <FileText size={18} className="mx-auto text-muted-foreground mb-1.5 opacity-60" />
+                  <p className="text-[11px] text-muted-foreground font-500">Sem reflexões salvas para este capítulo.</p>
+                  <p className="text-[9px] text-muted-foreground mt-0.5">Use o microfone acima para ditar a sua primeira reflexão!</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {notes.map((note) => (
+                    <div
+                      key={note.id}
+                      className="group border border-border hover:border-primary/20 rounded-xl p-3 bg-card hover:bg-primary/[0.01] transition-all relative space-y-2 overflow-hidden text-foreground"
+                    >
+                      <div className="flex items-center justify-between text-[9px] text-muted-foreground">
+                        <span className="font-600 text-primary bg-primary/5 px-1.5 py-0.5 rounded-md">
+                          {note.capituloTitulo}
+                        </span>
+                        <span>{note.data}</span>
+                      </div>
+
+                      <p className="text-[11px] leading-relaxed break-words font-500 whitespace-pre-line text-foreground/90">
+                        {note.texto}
+                      </p>
+
+                      <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity pt-1 border-t border-border/40">
+                        <button
+                          onClick={() => handleCopyToClipboard(note)}
+                          className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+                          title="Copiar para área de transferência"
+                        >
+                          {copiedNoteId === note.id ? (
+                            <Check size={11} className="text-green-600" />
+                          ) : (
+                            <Copy size={11} />
+                          )}
+                        </button>
+                        <button
+                          onClick={() => handleEditNote(note)}
+                          className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+                          title="Editar reflexão"
+                        >
+                          <Edit size={11} />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteNote(note.id)}
+                          className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-red-500 transition-all cursor-pointer"
+                          title="Excluir reflexão"
+                        >
+                          <Trash2 size={11} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </aside>
       </div>
+
+      {/* Floating quick Focus Mode toggle button when inactive */}
+      {!focusMode && (
+        <button
+          id="floating-focus-mode-toggle"
+          onClick={() => {
+            setFocusMode(true);
+            setSidebarOpen(false);
+            setShowAccessibility(false);
+            setNotesOpen(false);
+          }}
+          className="fixed bottom-6 right-6 z-40 bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-700 px-3.5 py-2.5 rounded-full shadow-2xl border border-primary/20 flex items-center gap-2 hover:scale-105 active:scale-95 transition-all cursor-pointer group"
+          title="Ativar Modo Foco (Ocultar distrações e escurecer o fundo)"
+        >
+          <Eye size={15} className="group-hover:rotate-12 transition-transform" />
+          <span className="hidden sm:inline">Modo Foco</span>
+          <span className="text-[10px] bg-primary-foreground/20 px-1.5 py-0.5 rounded font-mono">F</span>
+        </button>
+      )}
+      {/* Export PDF Modal */}
+      <ExportPdfModal
+        isOpen={exportPdfOpen}
+        onClose={() => setExportPdfOpen(false)}
+        chapterTitle="Capítulo 4 — Direitos e Deveres do Funcionário Público"
+        chapterSubtitle="Estatuto Geral dos Funcionários e Agentes do Estado (Lei nº 26/22) & LGT"
+        chapterContentText={chapterContent}
+        notes={notes}
+        candidateName="António Teca"
+        candidateBI="000123456LA040"
+      />
     </div>
   );
 }

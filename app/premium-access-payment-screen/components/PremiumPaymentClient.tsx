@@ -2,8 +2,9 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, X, Copy, Check, Upload, Clock, ChevronDown, ChevronUp, Shield, Zap, BookOpen, BarChart3, MessageSquare, Unlock, Star, ArrowLeft, AlertCircle,  } from 'lucide-react';
+import { CheckCircle2, X, Copy, Check, Clock, ChevronDown, ChevronUp, Shield, Zap, BookOpen, BarChart3, MessageSquare, Unlock, Star, ArrowLeft, AlertCircle,  } from 'lucide-react';
 import AppLogo from '@/components/ui/AppLogo';
+import ThemeToggle from '@/components/ThemeToggle';
 import { toast } from 'sonner';
 import PaymentUploadZone from './PaymentUploadZone';
 
@@ -121,9 +122,12 @@ export default function PremiumPaymentClient() {
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Shield size={13} className="text-green-500" />
-            <span className="hidden sm:inline">Pagamento seguro</span>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Shield size={13} className="text-green-500" />
+              <span className="hidden sm:inline">Pagamento seguro</span>
+            </div>
           </div>
         </div>
       </header>

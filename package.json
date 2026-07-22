@@ -3,21 +3,24 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3000 -H 0.0.0.0",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
     "@dhiwise/component-tagger": "^1.0.15",
+    "@google/genai": "^2.12.0",
     "@heroicons/react": "^2.2.0",
     "@tailwindcss/forms": "^0.5.10",
     "@tailwindcss/typography": "^0.5.16",
+    "jspdf": "^4.2.1",
+    "lucide-react": "^1.7.0",
+    "motion": "^12.42.2",
     "next": "16.2.10",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "recharts": "^2.15.2",
-    "lucide-react": "^1.7.0",
     "sonner": "^1.7.4"
   },
   "devDependencies": {

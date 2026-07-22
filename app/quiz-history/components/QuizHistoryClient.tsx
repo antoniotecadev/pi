@@ -4,6 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Trophy, CheckCircle2, XCircle, ChevronDown, Filter, BarChart3, Star, RotateCcw, Calendar, BookOpen, TrendingUp, TrendingDown, Minus,  } from 'lucide-react';
 import AppLogo from '@/components/ui/AppLogo';
+import ThemeToggle from '@/components/ThemeToggle';
 
 interface QuizQuestion {
   pergunta: string;
@@ -323,22 +324,25 @@ export default function QuizHistoryClient() {
               <p className="text-xs text-muted-foreground mt-0.5">Todos os resultados dos capítulos</p>
             </div>
           </div>
-          <button
-            onClick={() => setShowFilters((v) => !v)}
-            className={`flex items-center gap-2 text-sm font-600 px-3 py-1.5 rounded-lg border transition-colors ${
-              showFilters || activeFiltersCount > 0
-                ? 'bg-primary text-primary-foreground border-primary'
-                : 'border-border text-foreground hover:bg-muted'
-            }`}
-          >
-            <Filter size={14} />
-            Filtros
-            {activeFiltersCount > 0 && (
-              <span className="w-4 h-4 rounded-full bg-white text-primary text-xs font-800 flex items-center justify-center">
-                {activeFiltersCount}
-              </span>
-            )}
-          </button>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <ThemeToggle />
+            <button
+              onClick={() => setShowFilters((v) => !v)}
+              className={`flex items-center gap-2 text-sm font-600 px-3 py-1.5 rounded-lg border transition-colors ${
+                showFilters || activeFiltersCount > 0
+                  ? 'bg-primary text-primary-foreground border-primary'
+                  : 'border-border text-foreground hover:bg-muted'
+              }`}
+            >
+              <Filter size={14} />
+              <span className="hidden sm:inline">Filtros</span>
+              {activeFiltersCount > 0 && (
+                <span className="w-4 h-4 rounded-full bg-white text-primary text-xs font-800 flex items-center justify-center">
+                  {activeFiltersCount}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
       </header>
 
