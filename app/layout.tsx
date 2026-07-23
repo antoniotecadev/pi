@@ -111,6 +111,7 @@ export default function RootLayout({
   return (
     <html lang="pt" className={plusJakartaSans.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        <link rel="manifest" href="/manifest.json" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdSchema) }}

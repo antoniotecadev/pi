@@ -1486,6 +1486,23 @@ export function getContestQuizQuestions(contestId: string, chapterId: string): Q
 }
 
 // ──────────────────────────────────────────────────────────────
+// 10. FUNÇÃO DE ACESSO A KNOWLEDGE GAPS
+// ──────────────────────────────────────────────────────────────
+
+export function getContestKnowledgeGaps(contestId: string): KnowledgeGap[] {
+  switch (contestId) {
+    case 'minint':
+      return minintKnowledgeGaps;
+    case 'med':
+      return medKnowledgeGaps;
+    case 'minsa':
+      return minsaKnowledgeGaps;
+    default:
+      return [];
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
 // 11. EXPORTAÇÃO PRINCIPAL
 // ──────────────────────────────────────────────────────────────
 

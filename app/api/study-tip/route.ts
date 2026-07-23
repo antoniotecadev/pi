@@ -31,7 +31,7 @@ export async function GET() {
     });
 
     const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: "gemini-2.0-flash",
       contents: "Gere uma dica de estudo curta, motivadora e extremamente útil para um candidato preparando-se para um concurso público em Angola (por exemplo, MININT, MED, AGT, MINSA, INSS, etc.). Foque em técnicas de estudo, gestão de tempo, dicas de Língua Portuguesa ou legislação angolana. A dica deve ter no máximo 2 a 3 frases e ser escrita em português de Angola.",
       config: {
         temperature: 0.85,
