@@ -12,6 +12,7 @@ import ExportPdfModal from './ExportPdfModal';
 
 import { getContestMaterialData, getContestChapterContent, getContestQuizQuestions } from '@/data/contest-materials';
 import type { ChapterProgress, ActiveContestInfo } from '@/data/contest-materials';
+import { isPremiumActive } from '@/lib/premium';
 
 interface Chapter {
   id: string;
@@ -57,23 +58,35 @@ export default function SmartReaderClient() {
   const [currentChapter, setCurrentChapter] = useState<Chapter | null>(null);
   const [currentChapterNumero, setCurrentChapterNumero] = useState<number>(1);
   const [loading, setLoading] = useState(true);
+  const [isPremium, setIsPremium] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    const premium = isPremiumActive();
+    setIsPremium(premium);
     const savedContestId = localStorage.getItem('preparacao_active_contest') || 'minint';
     setContestId(savedContestId);
     const materialData = getContestMaterialData(savedContestId);
     setContestInfo(materialData.activeContest);
     const activeChapter = materialData.chapters.find(c => c.atual) || materialData.chapters[0];
     if (!activeChapter) { setLoading(false); return; }
-    const chapterNum = activeChapter.numero;
+    // Free users: force to chapter 1 only
+    const chapterNum = premium ? activeChapter.numero : 1;
     setCurrentChapterNumero(chapterNum);
     const chapterData = getContestChapterContent(savedContestId, chapterNum);
     if (chapterData) {
       setChapterContent(chapterData.conteudo);
       setCurrentChapter({ id: chapterData.id, numero: chapterData.numero, titulo: chapterData.titulo, duracao: chapterData.duracao, concluido: false, atual: true });
     }
-    const uiChapters: Chapter[] = materialData.chapters.map(cp => ({ id: cp.id, numero: cp.numero, titulo: cp.titulo, duracao: '15 min', concluido: cp.concluido, atual: cp.atual ?? false, bloqueado: false }));
+    const uiChapters: Chapter[] = materialData.chapters.map(cp => ({
+      id: cp.id,
+      numero: cp.numero,
+      titulo: cp.titulo,
+      duracao: '15 min',
+      concluido: cp.concluido && premium, // Free users can't mark chapters as completed
+      atual: premium ? (cp.atual ?? false) : cp.numero === 1,
+      bloqueado: !premium && cp.numero > 1, // Free users: chapters 2+ blocked
+    }));
     setChapters(uiChapters);
     setLoading(false);
   }, []);
@@ -347,6 +360,9 @@ export default function SmartReaderClient() {
   };
 
   const speeds = [0.75, 1, 1.25, 1.5, 2];
+
+  // Show premium upsell banner for free users
+  const showPremiumBanner = !isPremium && !loading;
 
   const paragraphs = chapterContent
     .trim()
@@ -948,6 +964,56 @@ export default function SmartReaderClient() {
                 />
               </div>
             </div>
+
+            {/* Premium upsell banner for free users */}
+            {showPremiumBanner && (
+              <div className="mb-8 p-5 bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5 border border-primary/20 rounded-2xl relative overflow-hidden group">
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,var(--primary)_0%,transparent_60%)] opacity-5" />
+                <div className="relative z-10">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Sparkles size={16} className="text-primary" />
+                    <p className="text-sm font-700 text-foreground">🔥 Só falta desbloquear o acesso completo!</p>
+                  </div>
+                  <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
+                    Você está a estudar apenas o <strong className="text-foreground font-600">1º capítulo</strong> gratuito. 
+                    Para aceder a todos os <strong className="text-foreground font-600">{chapters.length} capítulos</strong>, 
+                    simulados completos e quizzes ilimitados — faça o upgrade para Premium.
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => router.push('/premium-access-payment-screen')}
+                      className="flex items-center gap-2 bg-primary text-primary-foreground text-xs font-700 px-4 py-2.5 rounded-xl hover:opacity-90 transition-all active:scale-95 shadow-sm"
+                    >
+                      <Sparkles size={14} />
+                      Desbloquear Premium — 12.000 Kz
+                    </button>
+                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                      <div className="flex -space-x-1">
+                        {[1, 2, 3].map((i) => (
+                          <div
+                            key={`avatar-${i}`}
+                            className="w-5 h-5 rounded-full bg-primary/20 border border-background flex items-center justify-center text-[7px] font-700 text-primary"
+                          >
+                            {['A', 'M', 'J'][i - 1]}
+                          </div>
+                        ))}
+                      </div>
+                      <span>+1.247 alunos activos hoje</span>
+                    </div>
+                  </div>
+                </div>
+                {/* Progress indicator showing how many chapters are locked */}
+                <div className="mt-3 pt-3 border-t border-primary/10">
+                  <div className="flex items-center justify-between text-[10px] text-muted-foreground mb-1">
+                    <span>Capítulos disponíveis: <strong className="text-foreground">1</strong> de <strong className="text-foreground">{chapters.length}</strong></span>
+                    <span className="text-primary font-600">{Math.round((1 / chapters.length) * 100)}% gratuito</span>
+                  </div>
+                  <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                    <div className="h-full bg-primary rounded-full" style={{ width: `${(1 / Math.max(chapters.length, 1)) * 100}%` }} />
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Content with watermark */}
             <div

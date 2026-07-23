@@ -31,8 +31,8 @@ interface PlanFeature {
 }
 
 const freePlanFeatures: PlanFeature[] = [
-  { text: 'Acesso aos 3 primeiros capítulos de cada disciplina', included: true },
-  { text: 'Mini-quizzes básicos', included: true },
+  { text: 'Acesso ao 1º capítulo de cada disciplina', included: true },
+  { text: 'Mini-quizzes básicos (2 perguntas por quiz)', included: true },
   { text: 'Acompanhamento de progresso limitado', included: true },
   { text: 'Modo de leitura básico', included: true },
   { text: 'Capítulos avançados e especializados', included: false },

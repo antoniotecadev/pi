@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { CheckCircle2, XCircle, ArrowRight, Trophy, RotateCcw } from 'lucide-react';
+import { CheckCircle2, XCircle, ArrowRight, Trophy, RotateCcw, Lock, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { getContestQuizQuestions } from '@/data/contest-materials';
+import { isPremiumActive } from '@/lib/premium';
 
 interface Question {
   id: string;
@@ -30,11 +31,16 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01' 
   const [showExplanation, setShowExplanation] = useState<Record<string, boolean>>({});
   const [finished, setFinished] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [isPremium, setIsPremium] = useState(false);
 
   useEffect(() => {
+    const premium = isPremiumActive();
+    setIsPremium(premium);
     const loadedQuestions = getContestQuizQuestions(contestId, chapterId);
     if (loadedQuestions && loadedQuestions.length > 0) {
-      setQuestions(loadedQuestions);
+      // Free users: limit to 2 questions
+      const limitedQuestions = premium ? loadedQuestions : loadedQuestions.slice(0, 2);
+      setQuestions(limitedQuestions);
     }
     setLoading(false);
   }, [contestId, chapterId]);
@@ -149,6 +155,26 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01' 
           <p className="text-xs text-amber-600 mt-4 bg-amber-50 rounded-lg p-3">
             💡 Recomendamos reler o capítulo antes de avançar.
           </p>
+        )}
+
+        {/* Premium upsell for free users */}
+        {!isPremium && (
+          <div className="mt-6 p-4 bg-gradient-to-r from-primary/5 to-primary/10 border border-primary/20 rounded-xl">
+            <div className="flex items-center gap-2 mb-2">
+              <Lock size={14} className="text-primary" />
+              <p className="text-sm font-700 text-foreground">Quiz completo disponível no Premium</p>
+            </div>
+            <p className="text-xs text-muted-foreground mb-3">
+              Desbloqueie todas as perguntas com explicações detalhadas e simulados completos.
+            </p>
+            <button
+              onClick={() => router.push('/premium-access-payment-screen')}
+              className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground text-xs font-700 py-2.5 rounded-xl hover:opacity-90 transition-opacity"
+            >
+              <Sparkles size={13} />
+              Desbloquear Acesso Premium
+            </button>
+          </div>
         )}
       </div>
     );
