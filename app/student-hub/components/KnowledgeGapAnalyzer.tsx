@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { getContestKnowledgeGaps } from '@/data/contest-materials';
+import type { KnowledgeGap as TopicGap } from '@/data/contest-materials';
 import {
   AlertTriangle,
   Target,
@@ -19,187 +21,15 @@ import {
   RefreshCw
 } from 'lucide-react';
 
-export interface TopicGap {
-  id: string;
-  subject: string; // e.g. 'Direito Constitucional'
-  topicName: string; // e.g. 'Art. 5º - Direitos e Garantias Fundamentais'
-  accuracy: number; // 0 to 100
-  totalQuestions: number;
-  correctAnswers: number;
-  errorReason: string; // Diagnostic reason
-  recommendedAction: string;
-  riskLevel: 'critical' | 'warning' | 'mastered'; // <50% critical, 50-69% warning, >=70% mastered
-  trend: 'improving' | 'declining' | 'stable';
-  lastTested: string;
-  priority: boolean;
-  drillQuestions?: {
-    id: string;
-    question: string;
-    options: string[];
-    correctIndex: number;
-    explanation: string;
-  }[];
+
+interface KnowledgeGapAnalyzerProps {
+  activeContestId?: string;
 }
 
-const INITIAL_GAPS: TopicGap[] = [
-  {
-    id: 'gap-1',
-    subject: 'Direito Administrativo',
-    topicName: 'Licitações e Contratos (Lei nº 14.133/21) - Inexigibilidade vs Dispensa',
-    accuracy: 38,
-    totalQuestions: 26,
-    correctAnswers: 10,
-    errorReason: 'Confusão frequente entre as hipóteses de Inexigibilidade (rol exemplificativo) e Dispensa (rol taxativo).',
-    recommendedAction: 'Revisar a tabela comparativa do Art. 74 e Art. 75 da Lei 14.133/21 com foco em contratação de notório especialista.',
-    riskLevel: 'critical',
-    trend: 'declining',
-    lastTested: 'Há 2 dias',
-    priority: true,
-    drillQuestions: [
-      {
-        id: 'q1',
-        question: 'Segundo a Lei nº 14.133/2021, a contratação de profissional de notório especialização para serviço técnico especializado de natureza predominantemente intelectual configura:',
-        options: [
-          'Dispensa de Licitação',
-          'Inexigibilidade de Licitação',
-          'Licitação Fracassada',
-          'Inalienabilidade Administrativa'
-        ],
-        correctIndex: 1,
-        explanation: 'Inexigibilidade de licitação (Art. 74, III) ocorre quando há inviabilidade de competição, como no caso de serviços técnicos com notória especialização.'
-      },
-      {
-        id: 'q2',
-        question: 'Qual das situações abaixo é hipótese de Dispensa de Licitação por valor limite para obras e serviços de engenharia?',
-        options: [
-          'Inviabilidade de competição por fornecedor exclusivo',
-          'Contratação de artista consagrado pela crítica especializada',
-          'Valor inferior a R$ 100.000,00 (atualizado por decreto)',
-          'Guerra ou grave perturbação da ordem pública sem limite de valor'
-        ],
-        correctIndex: 2,
-        explanation: 'A dispensa em razão do valor limite é cabível conforme os patamares previstos no Art. 75 da Lei 14.133/21.'
-      }
-    ]
-  },
-  {
-    id: 'gap-2',
-    subject: 'Raciocínio Lógico & Estatística',
-    topicName: 'Lógica de Argumentação e Tabelas-Verdade (Condicional & Bicondicional)',
-    accuracy: 45,
-    totalQuestions: 20,
-    correctAnswers: 9,
-    errorReason: 'Erros de interpretação no valor lógico do condicional "Se P, então Q" quando a premissa P é falsa.',
-    recommendedAction: 'Praticar 15 questões de equivalências lógicas da condicional (Negação da Condicional: P e não Q).',
-    riskLevel: 'critical',
-    trend: 'declining',
-    lastTested: 'Ontem',
-    priority: true,
-    drillQuestions: [
-      {
-        id: 'q3',
-        question: 'A negação lógica da proposição "Se o candidato estudar, então será aprovado" é equivalente a:',
-        options: [
-          'Se o candidato não estudar, não será aprovado',
-          'O candidato estuda e não é aprovado',
-          'O candidato não estuda ou é aprovado',
-          'Se o candidato for aprovado, ele estudou'
-        ],
-        correctIndex: 1,
-        explanation: 'A negação da condicional "P → Q" é "P ∧ ~Q" (Mantém a primeira E nega a segunda).'
-      }
-    ]
-  },
-  {
-    id: 'gap-3',
-    subject: 'Direito Constitucional',
-    topicName: 'Remédios Constitucionais (Habeas Data vs Mandado de Segurança)',
-    accuracy: 58,
-    totalQuestions: 31,
-    correctAnswers: 18,
-    errorReason: 'Insegurança na exigência do esgotamento da via administrativa para impetração de Habeas Data.',
-    recommendedAction: 'Consultar a Súmula 2 do STJ: "Não cabe Habeas Data se não houve recusa das informações pela autoridade administrativa".',
-    riskLevel: 'warning',
-    trend: 'improving',
-    lastTested: 'Há 3 dias',
-    priority: false,
-    drillQuestions: [
-      {
-        id: 'q4',
-        question: 'Conforme o entendimento sumulado do Superior Tribunal de Justiça (Súmula 2/STJ), a impetração do Habeas Data exige:',
-        options: [
-          'Pagamento de custas judiciais prévias',
-          'A prévia recusa das informações pela via administrativa',
-          'Representação obrigatória pelo Ministério Público',
-          'Confirmação prévia pelo Tribunal de Contas'
-        ],
-        correctIndex: 1,
-        explanation: 'O Habeas Data pressupõe a prova da recusa ou da omissão da autoridade em fornecer a informação na via administrativa.'
-      }
-    ]
-  },
-  {
-    id: 'gap-4',
-    subject: 'Legislação Específica da Polícia / MinInt',
-    topicName: 'Regulamento Disciplinar e Prazos de Prescrição de Faltas Graves',
-    accuracy: 62,
-    totalQuestions: 24,
-    correctAnswers: 15,
-    errorReason: 'Ligeira confusão nos prazos prescricionais entre faltas leves (1 ano) e faltas graves (5 anos).',
-    recommendedAction: 'Elaborar mapa mental de prazos de PAD (Processo Administrativo Disciplinar) e prescrição penal correlata.',
-    riskLevel: 'warning',
-    trend: 'stable',
-    lastTested: 'Há 5 dias',
-    priority: false,
-    drillQuestions: [
-      {
-        id: 'q5',
-        question: 'Em matéria disciplinar pública, o prazo prescricional para a aplicação de penalidade decorrente de falta grave sujeita à demissão é de:',
-        options: [
-          '1 ano',
-          '2 anos',
-          '5 anos',
-          '10 anos'
-        ],
-        correctIndex: 2,
-        explanation: 'Em regra, a ação disciplinar prescreve em 5 anos quanto às infrações puníveis com demissão ou cassação de aposentadoria.'
-      }
-    ]
-  },
-  {
-    id: 'gap-5',
-    subject: 'Lígua Portuguesa',
-    topicName: 'Sintaxe de Regência Verbal e Emprego do Sinal Indicativo de Crase',
-    accuracy: 82,
-    totalQuestions: 45,
-    correctAnswers: 37,
-    errorReason: 'Pequenos descuidos no uso da crase antes de pronomes demonstrativos ("Aquele/Aquela").',
-    recommendedAction: 'Manter revisões quinzenais dos casos proibidos de crase.',
-    riskLevel: 'mastered',
-    trend: 'improving',
-    lastTested: 'Hoje',
-    priority: false,
-    drillQuestions: [
-      {
-        id: 'q6',
-        question: 'Assinale a alternativa em que o uso do sinal indicativo de crase está CORRETO:',
-        options: [
-          'Entregamos o documento à uma funcionária do setor.',
-          'Refiro-me àquela lei sancionada no ano passado.',
-          'O candidato começou à estudar logo cedo.',
-          'Pagar a vista o valor da taxa de inscrição.'
-        ],
-        correctIndex: 1,
-        explanation: 'Ocorre crase na junção da preposição "a" exigida por "refiro-me" com o "a" inicial do pronome demonstrativo "àquela".'
-      }
-    ]
-  }
-];
-
-export default function KnowledgeGapAnalyzer() {
+export default function KnowledgeGapAnalyzer({ activeContestId = 'minint' }: KnowledgeGapAnalyzerProps) {
   const [gaps, setGaps] = useState<TopicGap[]>(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('preparacao_knowledge_gaps');
+      const saved = localStorage.getItem(`preparacao_knowledge_gaps_${activeContestId}`);
       if (saved) {
         try {
           return JSON.parse(saved);
@@ -208,7 +38,7 @@ export default function KnowledgeGapAnalyzer() {
         }
       }
     }
-    return INITIAL_GAPS;
+    return getContestKnowledgeGaps(activeContestId);
   });
 
   const [selectedSubject, setSelectedSubject] = useState<string>('todos');
@@ -219,12 +49,28 @@ export default function KnowledgeGapAnalyzer() {
   const [expandedGapId, setExpandedGapId] = useState<string | null>('gap-1');
   const [scanning, setScanning] = useState<boolean>(false);
 
-  // Save to localStorage
+  // Save to localStorage (per contest)
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      localStorage.setItem('preparacao_knowledge_gaps', JSON.stringify(gaps));
+      localStorage.setItem(`preparacao_knowledge_gaps_${activeContestId}`, JSON.stringify(gaps));
     }
-  }, [gaps]);
+  }, [gaps, activeContestId]);
+
+  // Sync gaps when contest changes
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(`preparacao_knowledge_gaps_${activeContestId}`);
+      if (saved) {
+        try {
+          setGaps(JSON.parse(saved));
+          return;
+        } catch (e) {
+          console.error(e);
+        }
+      }
+    }
+    setGaps(getContestKnowledgeGaps(activeContestId));
+  }, [activeContestId]);
 
   // Subject options
   const subjectsList = ['todos', ...Array.from(new Set(gaps.map(g => g.subject)))];

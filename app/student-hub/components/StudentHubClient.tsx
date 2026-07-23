@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { jsPDF } from 'jspdf';
+import { getContestMaterialData, CONTEST_IDS_WITH_MATERIALS } from '@/data/contest-materials';
+import type { SubjectProgressData, WeeklyTrendData, QuizScore, ChapterProgress, ContestStats, ActiveContestInfo } from '@/data/contest-materials';
 import {
   BookOpen,
   Trophy,
@@ -54,35 +56,8 @@ import DailyStreakWidget from './DailyStreakWidget';
 import KnowledgeGapAnalyzer from './KnowledgeGapAnalyzer';
 import AudioLibrary from './AudioLibrary';
 
-interface SubjectProgressData {
-  materia: string;
-  concluido: number;
-  notaMedia: number;
-  cor: string;
-}
 
-interface WeeklyTrendData {
-  semana: string;
-  rendimento: number;
-  meta: number;
-}
 
-const subjectProgressList: SubjectProgressData[] = [
-  { materia: 'Língua Portuguesa', concluido: 90, notaMedia: 88, cor: '#1B3A6B' },
-  { materia: 'Legislação Orgânica', concluido: 75, notaMedia: 82, cor: '#B91C1C' },
-  { materia: 'Const. da República', concluido: 60, notaMedia: 72, cor: '#6D28D9' },
-  { materia: 'Dir. Administrativo', concluido: 50, notaMedia: 68, cor: '#15803D' },
-  { materia: 'Cultura Geral', concluido: 40, notaMedia: 80, cor: '#B45309' },
-  { materia: 'Raciocínio Lógico', concluido: 30, notaMedia: 55, cor: '#0E7490' },
-];
-
-const weeklyTrendList: WeeklyTrendData[] = [
-  { semana: 'Semana 1', rendimento: 58, meta: 70 },
-  { semana: 'Semana 2', rendimento: 64, meta: 70 },
-  { semana: 'Semana 3', rendimento: 72, meta: 70 },
-  { semana: 'Semana 4', rendimento: 69, meta: 70 },
-  { semana: 'Semana 5', rendimento: 75, meta: 70 },
-];
 
 interface CustomTooltipProps {
   active?: boolean;
@@ -116,38 +91,6 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload, label, s
 };
 
 
-interface QuizScore {
-  id: string;
-  capitulo: string;
-  score: number;
-  total: number;
-  data: string;
-  passed: boolean;
-}
-
-interface ChapterProgress {
-  id: string;
-  numero: number;
-  titulo: string;
-  concluido: boolean;
-  atual?: boolean;
-  progresso?: number;
-  confidence?: 'Baixo' | 'Médio' | 'Alto';
-}
-
-const activeConcurso = {
-  id: 'minint',
-  sigla: 'MININT',
-  nome: 'Ministério do Interior',
-  area: 'Polícia Nacional de Angola (PNA)',
-  color: '#B91C1C',
-  bgLight: '#FEF2F2',
-  borderColor: '#FECACA',
-  textColor: '#7F1D1D',
-  icon: '🛡️',
-  dataExame: '15 de Setembro de 2025',
-  diasRestantes: 63,
-};
 
 interface StudyGoal {
   id: string;
@@ -157,25 +100,29 @@ interface StudyGoal {
   period: 'daily' | 'weekly';
 }
 
-const recentQuizScores: QuizScore[] = [
-  { id: 'q-01', capitulo: 'Cap. 3 — Princípios da Função Pública', score: 4, total: 4, data: 'Hoje', passed: true },
-  { id: 'q-02', capitulo: 'Cap. 2 — Estrutura Orgânica do Estado', score: 3, total: 4, data: 'Ontem', passed: true },
-  { id: 'q-03', capitulo: 'Cap. 1 — Introdução à Administração', score: 2, total: 4, data: 'Há 2 dias', passed: false },
-];
-
-const stats = {
-  diasConsecutivos: 5,
-  tempoEstudado: '4h 32min',
-  capitulosconcluidos: 3,
-  totalCapitulos: 10,
-  mediaQuiz: 75,
-  xpTotal: 1240,
-};
 
 export default function StudentHubClient() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
-  const [selectedContestId, setSelectedContestId] = useState<string>('minint');
+  // Carregar concurso do localStorage ou usar minint como padrão
+  const [selectedContestId, setSelectedContestId] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('preparacao_active_contest');
+      if (saved && ['minint', 'med', 'minsa', 'agt', 'inss', 'bna', 'tribunal', 'inefop'].includes(saved)) {
+        return saved;
+      }
+    }
+    return 'minint';
+  });
+
+  // Dados dinâmicos baseados no concurso selecionado
+  const contestData = useMemo(() => getContestMaterialData(selectedContestId), [selectedContestId]);
+  const activeConcurso = contestData.activeContest;
+  const subjectProgressList = contestData.subjectProgress;
+  const weeklyTrendList = contestData.weeklyTrend;
+  const recentQuizScores = contestData.recentQuizzes;
+  const stats = contestData.stats;
+  const isContestActive = CONTEST_IDS_WITH_MATERIALS.includes(selectedContestId);
   const [chartTab, setChartTab] = useState<'subject' | 'trends' | 'confidence'>('subject');
   const [metricTab, setMetricTab] = useState<'completion' | 'averageScore'>('completion');
   const [studyTip, setStudyTip] = useState<string>('');
@@ -210,18 +157,9 @@ export default function StudentHubClient() {
         }
       }
     }
-    return [
-      { id: 'cap-01', numero: 1, titulo: 'Introdução à Administração Pública', concluido: true, confidence: 'Alto' },
-      { id: 'cap-02', numero: 2, titulo: 'Estrutura Orgânica do Estado Angolano', concluido: true, confidence: 'Alto' },
-      { id: 'cap-03', numero: 3, titulo: 'Princípios da Função Pública', concluido: true, confidence: 'Médio' },
-      { id: 'cap-04', numero: 4, titulo: 'Direitos e Deveres do Funcionário Público', concluido: false, atual: true, progresso: 42, confidence: 'Baixo' },
-      { id: 'cap-05', numero: 5, titulo: 'Regime Disciplinar e Sanções', concluido: false, confidence: 'Baixo' },
-      { id: 'cap-06', numero: 6, titulo: 'Recrutamento e Selecção de Pessoal', concluido: false },
-      { id: 'cap-07', numero: 7, titulo: 'Avaliação de Desempenho', concluido: false },
-      { id: 'cap-08', numero: 8, titulo: 'Progressão na Carreira', concluido: false },
-      { id: 'cap-09', numero: 9, titulo: 'Segurança Social dos Funcionários', concluido: false },
-      { id: 'cap-10', numero: 10, titulo: 'Legislação Complementar', concluido: false },
-    ];
+    // Usar dados do concurso atual (minint como fallback inicial)
+    const initialData = getContestMaterialData('minint');
+    return initialData.chapters;
   });
 
   const [goals, setGoals] = useState<StudyGoal[]>(() => {
@@ -896,7 +834,7 @@ export default function StudentHubClient() {
 
         {/* Knowledge Gap Analyzer Section */}
         <section id="knowledge-gap-section">
-          <KnowledgeGapAnalyzer />
+          <KnowledgeGapAnalyzer activeContestId={selectedContestId} />
         </section>
 
         {/* Daily Study Tip Card */}

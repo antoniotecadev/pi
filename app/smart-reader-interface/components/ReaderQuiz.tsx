@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CheckCircle2, XCircle, ArrowRight, Trophy, RotateCcw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { getContestQuizQuestions } from '@/data/contest-materials';
 
 interface Question {
   id: string;
@@ -13,78 +14,30 @@ interface Question {
   trecho: string;
 }
 
-const questions: Question[] = [
-  {
-    id: 'q-01',
-    pergunta:
-      'De acordo com o Estatuto Geral dos Funcionários, qual é o principal fundamento do direito à remuneração?',
-    opcoes: [
-      { id: 'q01-a', texto: 'O tempo de serviço acumulado pelo funcionário' },
-      { id: 'q01-b', texto: 'A contrapartida do trabalho efectivamente prestado' },
-      { id: 'q01-c', texto: 'O grau académico do funcionário' },
-      { id: 'q01-d', texto: 'A decisão discricionária do superior hierárquico' },
-    ],
-    correta: 'q01-b',
-    explicacao:
-      'A remuneração constitui a contrapartida do trabalho efectivamente prestado, conforme estabelecido na secção I do capítulo sobre remuneração.',
-    trecho: 'A remuneração constitui a contrapartida do trabalho efectivamente prestado...',
-  },
-  {
-    id: 'q-02',
-    pergunta:
-      'O dever de sigilo profissional do funcionário público cessa quando:',
-    opcoes: [
-      { id: 'q02-a', texto: 'O funcionário é transferido para outro departamento' },
-      { id: 'q02-b', texto: 'A informação já é do domínio público' },
-      { id: 'q02-c', texto: 'O funcionário reforma-se ou deixa o cargo' },
-      { id: 'q02-d', texto: 'O superior hierárquico autoriza a divulgação' },
-    ],
-    correta: 'q02-b',
-    explicacao:
-      'O sigilo profissional abrange os factos que não sejam do domínio público. Quando a informação já é pública, o dever de sigilo não se aplica.',
-    trecho: '...factos e informações de que tomem conhecimento no exercício das suas funções e que não sejam do domínio público...',
-  },
-  {
-    id: 'q-03',
-    pergunta:
-      'Em que situação o regime de incompatibilidades NÃO impede o funcionário público de actuar?',
-    opcoes: [
-      { id: 'q03-a', texto: 'Quando tem interesse directo na decisão' },
-      { id: 'q03-b', texto: 'Quando um familiar até 3.º grau é beneficiado' },
-      { id: 'q03-c', texto: 'Quando a lei prevê excepção expressa para o caso' },
-      { id: 'q03-d', texto: 'Quando detém participação na empresa envolvida' },
-    ],
-    correta: 'q03-c',
-    explicacao:
-      'A lei estabelece incompatibilidades gerais, mas prevê excepções legalmente expressas. Nas situações abrangidas pelas excepções, o funcionário pode actuar normalmente.',
-    trecho: 'O exercício de funções públicas é, em regra, incompatível... salvo as excepções legalmente previstas.',
-  },
-  {
-    id: 'q-04',
-    pergunta:
-      'O dever de assiduidade e pontualidade inclui qual das seguintes obrigações?',
-    opcoes: [
-      { id: 'q04-a', texto: 'Trabalhar além do horário sempre que solicitado' },
-      { id: 'q04-b', texto: 'Justificar as faltas nos prazos e termos legais' },
-      { id: 'q04-c', texto: 'Não ausentar-se nunca durante o horário de trabalho' },
-      { id: 'q04-d', texto: 'Comunicar ausências apenas ao director-geral' },
-    ],
-    correta: 'q04-b',
-    explicacao:
-      'O dever de assiduidade inclui comparecer regularmente, cumprir o horário e justificar faltas nos prazos e termos legalmente previstos.',
-    trecho: 'O funcionário deve comparecer regularmente ao serviço, cumprir o horário de trabalho estabelecido e justificar as suas faltas nos prazos e termos legalmente previstos.',
-  },
-];
+interface ReaderQuizProps {
+  contestId?: string;
+  chapterId?: string;
+}
 
 type AnswerState = 'unanswered' | 'correct' | 'wrong';
 
-export default function ReaderQuiz() {
+export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01' }: ReaderQuizProps) {
   const router = useRouter();
+  const [questions, setQuestions] = useState<Question[]>([]);
   const [currentQ, setCurrentQ] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [states, setStates] = useState<Record<string, AnswerState>>({});
   const [showExplanation, setShowExplanation] = useState<Record<string, boolean>>({});
   const [finished, setFinished] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadedQuestions = getContestQuizQuestions(contestId, chapterId);
+    if (loadedQuestions && loadedQuestions.length > 0) {
+      setQuestions(loadedQuestions);
+    }
+    setLoading(false);
+  }, [contestId, chapterId]);
 
   const q = questions[currentQ];
   const totalCorrect = Object.entries(states).filter(([, v]) => v === 'correct').length;
@@ -115,6 +68,23 @@ export default function ReaderQuiz() {
     setStates({});
     setShowExplanation({});
     setFinished(false);
+  }
+
+  if (loading) {
+    return (
+      <div className="bg-card border border-border rounded-2xl p-8 text-center shadow-card">
+        <div className="w-10 h-10 border-2 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-4" />
+        <p className="text-sm text-muted-foreground">A carregar perguntas...</p>
+      </div>
+    );
+  }
+
+  if (!questions || questions.length === 0) {
+    return (
+      <div className="bg-card border border-border rounded-2xl p-8 text-center shadow-card">
+        <p className="text-sm text-muted-foreground">Nenhuma pergunta disponível para este capítulo.</p>
+      </div>
+    );
   }
 
   if (finished) {
@@ -177,7 +147,7 @@ export default function ReaderQuiz() {
 
         {!passed && (
           <p className="text-xs text-amber-600 mt-4 bg-amber-50 rounded-lg p-3">
-            💡 Recomendamos reler as secções II e III antes de avançar para o próximo capítulo.
+            💡 Recomendamos reler o capítulo antes de avançar.
           </p>
         )}
       </div>
@@ -212,7 +182,7 @@ export default function ReaderQuiz() {
         <p className="font-600 text-foreground text-base leading-relaxed mb-6">{q.pergunta}</p>
 
         <div className="space-y-3">
-          {q.opcoes.map((opt) => {
+          {q.opcoes.map((opt: { id: string; texto: string }) => {
             const answered = !!answers[q.id];
             const isSelected = answers[q.id] === opt.id;
             const isCorrect = opt.id === q.correta;

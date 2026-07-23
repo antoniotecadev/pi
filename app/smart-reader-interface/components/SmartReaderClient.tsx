@@ -10,6 +10,9 @@ import ReaderQuiz from './ReaderQuiz';
 import ProgressRing from './ProgressRing';
 import ExportPdfModal from './ExportPdfModal';
 
+import { getContestMaterialData, getContestChapterContent, getContestQuizQuestions } from '@/data/contest-materials';
+import type { ChapterProgress, ActiveContestInfo } from '@/data/contest-materials';
+
 interface Chapter {
   id: string;
   numero: number;
@@ -28,64 +31,8 @@ interface StudyNote {
   data: string;
 }
 
-const chapters: Chapter[] = [
-  { id: 'cap-01', numero: 1, titulo: 'Introdução à Administração Pública', duracao: '12 min', concluido: true },
-  { id: 'cap-02', numero: 2, titulo: 'Estrutura Orgânica do Estado Angolano', duracao: '18 min', concluido: true },
-  { id: 'cap-03', numero: 3, titulo: 'Princípios da Função Pública', duracao: '15 min', concluido: true },
-  { id: 'cap-04', numero: 4, titulo: 'Direitos e Deveres do Funcionário Público', duracao: '22 min', concluido: false, atual: true },
-  { id: 'cap-05', numero: 5, titulo: 'Regime Disciplinar e Sanções', duracao: '19 min', concluido: false },
-  { id: 'cap-06', numero: 6, titulo: 'Recrutamento e Selecção de Pessoal', duracao: '16 min', concluido: false },
-  { id: 'cap-07', numero: 7, titulo: 'Avaliação de Desempenho', duracao: '14 min', concluido: false },
-  { id: 'cap-08', numero: 8, titulo: 'Progressão na Carreira', duracao: '11 min', concluido: false, bloqueado: true },
-  { id: 'cap-09', numero: 9, titulo: 'Segurança Social dos Funcionários', duracao: '17 min', concluido: false, bloqueado: true },
-  { id: 'cap-10', numero: 10, titulo: 'Legislação Complementar', duracao: '20 min', concluido: false, bloqueado: true },
-];
-
 type ThemeMode = 'day' | 'night' | 'sepia';
 type FontFamily = 'sans' | 'serif' | 'dyslexic';
-
-const chapterContent = `
-O funcionário público angolano, no exercício das suas funções, é titular de um conjunto de direitos e deveres estabelecidos pela Lei Geral do Trabalho e pelo Estatuto Geral dos Funcionários e Agentes do Estado.
-
-**I. DIREITOS FUNDAMENTAIS DO FUNCIONÁRIO PÚBLICO**
-
-Os funcionários públicos têm garantidos, nos termos da lei, os seguintes direitos:
-
-**1. Direito à Remuneração**
-O funcionário público tem direito a receber uma remuneração condigna, correspondente à sua categoria profissional, grau e escalão em que se encontra posicionado, nos termos da tabela salarial em vigor. A remuneração constitui a contrapartida do trabalho efectivamente prestado e deve ser paga pontualmente na data prevista.
-
-**2. Direito à Formação Profissional**
-O Estado, enquanto entidade empregadora, tem a obrigação de promover e garantir a formação contínua dos seus funcionários, com vista à actualização e aperfeiçoamento das suas competências profissionais. Este direito inclui a frequência de cursos, seminários, workshops e outras acções de capacitação.
-
-**3. Direito à Segurança, Higiene e Saúde no Trabalho**
-Todos os funcionários têm direito a exercer as suas funções em condições que garantam a sua segurança, saúde física e psicológica. O empregador público tem a obrigação de adoptar as medidas necessárias de prevenção de riscos profissionais.
-
-**4. Direito à Participação e Negociação Colectiva**
-Os funcionários públicos têm o direito de se organizar em associações profissionais e sindicatos, participando activamente na negociação das condições de trabalho, nos termos previstos na legislação laboral angolana.
-
-**II. DEVERES FUNDAMENTAIS DO FUNCIONÁRIO PÚBLICO**
-
-Em contrapartida, o funcionário público está sujeito a deveres que decorrem da natureza especial da relação de emprego público:
-
-**1. Dever de Lealdade**
-O funcionário deve actuar com lealdade para com o Estado e as instituições, pautando a sua conduta pelo respeito pela Constituição e pela lei, e pelos princípios éticos que regem a função pública.
-
-**2. Dever de Sigilo Profissional**
-Os funcionários estão obrigados a guardar segredo sobre os factos e informações de que tomem conhecimento no exercício das suas funções e que não sejam do domínio público, mesmo após cessarem as suas funções.
-
-**3. Dever de Assiduidade e Pontualidade**
-O funcionário deve comparecer regularmente ao serviço, cumprir o horário de trabalho estabelecido e justificar as suas faltas nos prazos e termos legalmente previstos.
-
-**4. Dever de Zelo e Eficiência**
-O funcionário deve exercer as suas funções com dedicação, competência e eficiência, procurando sempre alcançar os melhores resultados com os recursos disponíveis.
-
-**III. INCOMPATIBILIDADES E IMPEDIMENTOS**
-
-A lei estabelece um regime de incompatibilidades destinado a garantir a imparcialidade, isenção e dedicação dos funcionários públicos ao serviço do Estado. Neste sentido:
-
-- O exercício de funções públicas é, em regra, incompatível com o exercício de outras actividades profissionais remuneradas, salvo as excepções legalmente previstas.
-- Os funcionários não podem participar em decisões que envolvam interesses próprios, dos seus familiares até ao terceiro grau ou de empresas em que detenham participação.
-`;
 
 interface ISpeechRecognition {
   continuous: boolean;
@@ -103,6 +50,33 @@ export default function SmartReaderClient() {
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>('day');
+  const [contestId, setContestId] = useState<string>('minint');
+  const [contestInfo, setContestInfo] = useState<ActiveContestInfo | null>(null);
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [chapterContent, setChapterContent] = useState<string>('');
+  const [currentChapter, setCurrentChapter] = useState<Chapter | null>(null);
+  const [currentChapterNumero, setCurrentChapterNumero] = useState<number>(1);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const savedContestId = localStorage.getItem('preparacao_active_contest') || 'minint';
+    setContestId(savedContestId);
+    const materialData = getContestMaterialData(savedContestId);
+    setContestInfo(materialData.activeContest);
+    const activeChapter = materialData.chapters.find(c => c.atual) || materialData.chapters[0];
+    if (!activeChapter) { setLoading(false); return; }
+    const chapterNum = activeChapter.numero;
+    setCurrentChapterNumero(chapterNum);
+    const chapterData = getContestChapterContent(savedContestId, chapterNum);
+    if (chapterData) {
+      setChapterContent(chapterData.conteudo);
+      setCurrentChapter({ id: chapterData.id, numero: chapterData.numero, titulo: chapterData.titulo, duracao: chapterData.duracao, concluido: false, atual: true });
+    }
+    const uiChapters: Chapter[] = materialData.chapters.map(cp => ({ id: cp.id, numero: cp.numero, titulo: cp.titulo, duracao: '15 min', concluido: cp.concluido, atual: cp.atual ?? false, bloqueado: false }));
+    setChapters(uiChapters);
+    setLoading(false);
+  }, []);
   const [fontSize, setFontSize] = useState(16);
   const [fontFamily, setFontFamily] = useState<FontFamily>('sans');
   const [ttsPlaying, setTtsPlaying] = useState(false);
@@ -560,9 +534,9 @@ export default function SmartReaderClient() {
             <div className="flex items-center gap-2 mr-auto">
               <AppLogo size={28} onClick={() => router.push('/')} />
               <div className="hidden sm:block">
-                <p className="text-xs text-muted-foreground leading-none">MININT · Direitos da Função Pública</p>
+                <p className="text-xs text-muted-foreground leading-none">{contestInfo?.sigla || 'MININT'} · {contestInfo?.area || 'Função Pública'}</p>
                 <p className="text-sm font-600 text-foreground leading-tight truncate max-w-[220px]">
-                  Cap. 4 — Direitos e Deveres
+                  {currentChapter ? `Cap. ${currentChapter.numero} — ${currentChapter.titulo}` : 'A carregar...'}
                 </p>
               </div>
             </div>
@@ -834,7 +808,7 @@ export default function SmartReaderClient() {
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <div>
-              <p className="text-xs text-muted-foreground">MININT — Função Pública</p>
+              <p className="text-xs text-muted-foreground">{contestInfo?.sigla || 'MININT'} — {contestInfo?.area || 'Função Pública'}</p>
               <p className="font-600 text-sm text-foreground">Índice de Capítulos</p>
             </div>
             <button
@@ -947,17 +921,17 @@ export default function SmartReaderClient() {
             <div className="mb-8">
               <div className="flex items-center gap-2 mb-3">
                 <span className="text-xs font-600 text-primary bg-primary/10 px-2 py-0.5 rounded-full">
-                  Capítulo 4
+                  Capítulo {currentChapterNumero}
                 </span>
-                <span className="text-xs text-muted-foreground">22 min de leitura</span>
+                <span className="text-xs text-muted-foreground">{currentChapter?.duracao || '15 min'} de leitura</span>
                 <span className="text-xs text-muted-foreground">·</span>
-                <span className="text-xs text-muted-foreground">MININT · Função Pública</span>
+                <span className="text-xs text-muted-foreground">{contestInfo?.sigla || 'MININT'} · {contestInfo?.area || 'Função Pública'}</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-800 text-foreground mb-4 leading-tight">
-                Direitos e Deveres do Funcionário Público
+                {currentChapter?.titulo || 'A carregar...'}
               </h1>
               <p className="text-muted-foreground text-base leading-relaxed">
-                Este capítulo aborda o regime jurídico dos direitos e obrigações dos funcionários ao serviço do Estado angolano, conforme estabelecido no Estatuto Geral dos Funcionários e Agentes do Estado.
+                {contestInfo?.sigla || 'MININT'} — Capítulo {currentChapterNumero}
               </p>
             </div>
 
@@ -1009,11 +983,35 @@ export default function SmartReaderClient() {
 
             {/* Chapter navigation */}
             <div className="flex items-center justify-between mt-12 pt-8 border-t border-border">
-              <button className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors group">
+              <button
+                disabled={currentChapterNumero <= 1}
+                onClick={() => {
+                  const prevNum = Math.max(1, currentChapterNumero - 1);
+                  const prevChapterData = getContestChapterContent(contestId, prevNum);
+                  if (prevChapterData) {
+                    setCurrentChapterNumero(prevNum);
+                    setChapterContent(prevChapterData.conteudo);
+                    setCurrentChapter({
+                      id: prevChapterData.id,
+                      numero: prevChapterData.numero,
+                      titulo: prevChapterData.titulo,
+                      duracao: prevChapterData.duracao,
+                      concluido: false,
+                      atual: true
+                    });
+                    setShowQuiz(false);
+                    setReadingProgress(0);
+                    if (contentRef.current) contentRef.current.scrollTop = 0;
+                  }
+                }}
+                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors group disabled:opacity-30 disabled:cursor-not-allowed"
+              >
                 <ChevronLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
                 <div className="text-left hidden sm:block">
                   <p className="text-xs text-muted-foreground">Capítulo anterior</p>
-                  <p className="font-500 text-foreground text-sm">Cap. 3 — Princípios da Função Pública</p>
+                  <p className="font-500 text-foreground text-sm">
+                    {currentChapterNumero > 1 ? `Cap. ${currentChapterNumero - 1}` : '—'}
+                  </p>
                 </div>
                 <span className="sm:hidden">Anterior</span>
               </button>
@@ -1022,10 +1020,31 @@ export default function SmartReaderClient() {
                 <ProgressRing value={readingProgress} size={48} />
               </div>
 
-              <button className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors group text-right">
+              <button
+                onClick={() => {
+                  const nextNum = currentChapterNumero + 1;
+                  const nextChapterData = getContestChapterContent(contestId, nextNum);
+                  if (nextChapterData) {
+                    setCurrentChapterNumero(nextNum);
+                    setChapterContent(nextChapterData.conteudo);
+                    setCurrentChapter({
+                      id: nextChapterData.id,
+                      numero: nextChapterData.numero,
+                      titulo: nextChapterData.titulo,
+                      duracao: nextChapterData.duracao,
+                      concluido: false,
+                      atual: true
+                    });
+                    setShowQuiz(false);
+                    setReadingProgress(0);
+                    if (contentRef.current) contentRef.current.scrollTop = 0;
+                  }
+                }}
+                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors group text-right"
+              >
                 <div className="text-right hidden sm:block">
                   <p className="text-xs text-muted-foreground">Próximo capítulo</p>
-                  <p className="font-500 text-foreground text-sm">Cap. 5 — Regime Disciplinar</p>
+                  <p className="font-500 text-foreground text-sm">Cap. {currentChapterNumero + 1}</p>
                 </div>
                 <span className="sm:hidden">Próximo</span>
                 <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />
@@ -1044,7 +1063,7 @@ export default function SmartReaderClient() {
                     <p className="text-xs text-muted-foreground">Teste o que aprendeu antes de avançar</p>
                   </div>
                 </div>
-                <ReaderQuiz />
+                <ReaderQuiz contestId={contestId} chapterId={currentChapter?.id || `cap-${String(currentChapterNumero).padStart(2, '0')}`} />
               </div>
             )}
 

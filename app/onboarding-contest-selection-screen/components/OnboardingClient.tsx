@@ -48,8 +48,11 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
 
   function handleStart() {
     setIsLoading(true);
+    if (selected && typeof window !== 'undefined') {
+      localStorage.setItem('preparacao_active_contest', selected.id);
+    }
     setTimeout(() => {
-      router.push('/smart-reader-interface');
+      router.push('/student-hub');
     }, 1200);
   }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Trophy, CheckCircle2, XCircle, ChevronDown, Filter, BarChart3, Star, RotateCcw, Calendar, BookOpen, TrendingUp, TrendingDown, Minus,  } from 'lucide-react';
 import AppLogo from '@/components/ui/AppLogo';
@@ -272,7 +272,31 @@ const disciplinas = ['Todas', ...Array.from(new Set(allQuizResults.map((r) => r.
 
 export default function QuizHistoryClient() {
   const router = useRouter();
+  const [activeContestId, setActiveContestId] = useState<string | null>(null);
   const [filterConcurso, setFilterConcurso] = useState('Todos');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('preparacao_active_contest');
+      if (saved) {
+        setActiveContestId(saved);
+        // Map contest ID to sigla for default filter
+        const siglaMap: Record<string, string> = {
+          minint: 'MININT',
+          med: 'MED',
+          minsa: 'MINSA',
+          agt: 'AGT',
+          inss: 'INSS',
+          bna: 'BNA',
+          tribunal: 'Tribunal',
+          inefop: 'INEFOP',
+        };
+        if (siglaMap[saved]) {
+          setFilterConcurso(siglaMap[saved]);
+        }
+      }
+    }
+  }, []);
   const [filterDisciplina, setFilterDisciplina] = useState('Todas');
   const [filterStatus, setFilterStatus] = useState<'todos' | 'aprovado' | 'reprovado'>('todos');
   const [expandedId, setExpandedId] = useState<string | null>(null);
