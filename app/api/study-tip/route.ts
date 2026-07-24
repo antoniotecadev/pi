@@ -12,6 +12,7 @@ const fallbackTips = [
 ];
 
 export async function GET() {
+  // Manter o GET para compatibilidade, mas usar a mesma lógica
   const apiKey = process.env.GEMINI_API_KEY;
 
   if (!apiKey) {
@@ -40,6 +41,45 @@ export async function GET() {
 
     const tip = response.text?.trim() || fallbackTips[Math.floor(Math.random() * fallbackTips.length)];
     return NextResponse.json({ tip, source: "gemini" });
+  } catch (error) {
+    console.error("Error generating study tip from Gemini:", error);
+    const randomTip = fallbackTips[Math.floor(Math.random() * fallbackTips.length)];
+    return NextResponse.json({ tip: randomTip, source: "fallback-error" });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const { apiKey } = await request.json();
+    
+    // Se o cliente enviar uma chave, usamos essa; caso contrário, usamos a global como fallback
+    const useApiKey = apiKey || process.env.GEMINI_API_KEY;
+
+    if (!useApiKey) {
+      // Return a random fallback tip gracefully to avoid breaking the application flow.
+      const randomTip = fallbackTips[Math.floor(Math.random() * fallbackTips.length)];
+      return NextResponse.json({ tip: randomTip, source: "fallback" });
+    }
+
+    const ai = new GoogleGenAI({
+      apiKey: useApiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        }
+      }
+    });
+
+    const response = await ai.models.generateContent({
+      model: "gemini-2.0-flash",
+      contents: "Gere uma dica de estudo curta, motivadora e extremamente útil para um candidato preparando-se para um concurso público em Angola (por exemplo, MININT, MED, AGT, MINSA, INSS, etc.). Foque em técnicas de estudo, gestão de tempo, dicas de Língua Portuguesa ou legislação angolana. A dica deve ter no máximo 2 a 3 frases e ser escrita em português de Angola.",
+      config: {
+        temperature: 0.85,
+      }
+    });
+
+    const tip = response.text?.trim() || fallbackTips[Math.floor(Math.random() * fallbackTips.length)];
+    return NextResponse.json({ tip, source: apiKey ? "user-gemini" : "gemini" });
   } catch (error) {
     console.error("Error generating study tip from Gemini:", error);
     const randomTip = fallbackTips[Math.floor(Math.random() * fallbackTips.length)];

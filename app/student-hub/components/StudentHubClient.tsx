@@ -34,6 +34,7 @@ import {
   X,
   Trash2,
   Headphones,
+  Settings,
 } from 'lucide-react';
 import {
   BarChart,
@@ -255,8 +256,19 @@ export default function StudentHubClient() {
       setLoadingTip(true);
     }
     try {
-      const res = await fetch('/api/study-tip');
-      const data = await res.json();
+      // Obter a chave da API do localStorage
+      const userApiKey = typeof window !== 'undefined' ? localStorage.getItem('preparacao_gemini_api_key') : null;
+      
+      // Fazer uma requisição POST para enviar a chave da API do usuário
+      const response = await fetch('/api/study-tip', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ apiKey: userApiKey }),
+      });
+      
+      const data = await response.json();
       setStudyTip(data.tip);
     } catch (err) {
       console.error('Erro ao buscar dica de estudo:', err);
@@ -707,6 +719,18 @@ export default function StudentHubClient() {
               <Zap size={13} className="text-amber-500 fill-amber-500/10" />
               <span className="text-xs font-700">{stats.xpTotal} XP</span>
             </div>
+            <button
+              onClick={() => router.push('/settings')}
+              className="flex items-center gap-1.5 bg-muted text-foreground text-xs font-600 px-3 py-1.5 rounded-lg hover:bg-muted/80 transition-colors sm:hidden"
+            >
+              <Settings size={14} />
+            </button>
+            <button
+              onClick={() => router.push('/settings')}
+              className="hidden sm:flex items-center gap-1.5 bg-muted text-foreground text-xs font-600 px-3 py-1.5 rounded-lg hover:bg-muted/80 transition-colors"
+            >
+              Configurações
+            </button>
             <button
               onClick={() => router.push('/premium-access-payment-screen')}
               className="hidden sm:flex items-center gap-1.5 bg-primary text-primary-foreground text-xs font-600 px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
