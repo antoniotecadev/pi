@@ -6,10 +6,6 @@
   /* Modo Escuro baseado em Classe */
   --variant-dark: .dark &;
 
-  /* Content Container */
-  --breakpoint-container: 100%;
-  --padding-container: 1rem;
-
   /* Cores Baseadas nas suas Variáveis CSS */
   --color-background: var(--background);
   --color-foreground: var(--foreground);

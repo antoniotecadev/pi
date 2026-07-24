@@ -1,6 +1,8 @@
+'use client';
+
 import React from 'react';
-import OnboardingContestSelectionScreen from './onboarding-contest-selection-screen/page';
+import HeroSection from './components/HeroSection';
 
 export default function HomePage() {
-  return <OnboardingContestSelectionScreen />;
+  return <HeroSection />;
 }
