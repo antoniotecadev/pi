@@ -14,6 +14,8 @@ export const concursos: Concurso[] = [
     textColor: '#7F1D1D',
     icon: '🛡️',
     destaque: true,
+    emDecorrer: true,
+    statusTexto: 'Em Decorrer (Inscrições / Fase Ativa)',
     areas: [
       { id: 'pna', nome: 'Polícia Nacional de Angola (PNA)', vagas: 1200 },
       { id: 'sic', nome: 'Serviço de Investigação Criminal (SIC)', vagas: 380 },
@@ -34,6 +36,8 @@ export const concursos: Concurso[] = [
     borderColor: '#BBF7D0',
     textColor: '#14532D',
     icon: '🏥',
+    emDecorrer: true,
+    statusTexto: 'Em Decorrer (Processo Seletivo Aberto)',
     areas: [
       { id: 'medico', nome: 'Médico Geral', nivel: 'Superior' },
       { id: 'enfermeiro', nome: 'Enfermeiro', nivel: 'Médio/Superior' },
@@ -55,6 +59,8 @@ export const concursos: Concurso[] = [
     textColor: '#1E3A8A',
     icon: '📚',
     destaque: true,
+    emDecorrer: true,
+    statusTexto: 'Em Decorrer (Fase de Admissão)',
     areas: [
       { id: 'primario', nome: 'Ensino Primário (1ª a 6ª Classe)', vagas: 3200 },
       { id: 'sec-1', nome: 'Ensino Secundário I Ciclo (7ª a 9ª)', vagas: 1800 },
@@ -76,6 +82,8 @@ export const concursos: Concurso[] = [
     borderColor: '#FDE68A',
     textColor: '#78350F',
     icon: '💼',
+    emDecorrer: false,
+    statusTexto: 'Indisponível (Sem Edital Aberto)',
     areas: [
       { id: 'inspector', nome: 'Inspector Tributário', nivel: 'Superior' },
       { id: 'auditor', nome: 'Auditor Fiscal', nivel: 'Superior' },
@@ -95,6 +103,8 @@ export const concursos: Concurso[] = [
     borderColor: '#DDD6FE',
     textColor: '#4C1D95',
     icon: '🏛️',
+    emDecorrer: false,
+    statusTexto: 'Indisponível (Aguardando Novo Edital)',
     areas: [
       { id: 'tecnico-ss', nome: 'Técnico de Segurança Social', nivel: 'Superior' },
       { id: 'inspector-ss', nome: 'Inspector de Segurança Social', nivel: 'Superior' },
@@ -113,6 +123,8 @@ export const concursos: Concurso[] = [
     borderColor: '#A5F3FC',
     textColor: '#164E63',
     icon: '🏦',
+    emDecorrer: false,
+    statusTexto: 'Indisponível (Sem Edital Ativo)',
     areas: [
       { id: 'economista', nome: 'Economista / Analista Financeiro', nivel: 'Superior' },
       { id: 'informatico', nome: 'Técnico de Informática', nivel: 'Superior' },
@@ -131,6 +143,8 @@ export const concursos: Concurso[] = [
     borderColor: '#BFDBFE',
     textColor: '#1B3A6B',
     icon: '⚖️',
+    emDecorrer: false,
+    statusTexto: 'Indisponível (Sem Edital Ativo)',
     areas: [
       { id: 'magistrado', nome: 'Magistrado Judicial', nivel: 'Superior' },
       { id: 'escrivao', nome: 'Escrivão de Direito', nivel: 'Médio/Superior' },
@@ -149,6 +163,8 @@ export const concursos: Concurso[] = [
     borderColor: '#A7F3D0',
     textColor: '#064E3B',
     icon: '🎓',
+    emDecorrer: false,
+    statusTexto: 'Indisponível (Previsão 2026/2027)',
     areas: [
       { id: 'formador', nome: 'Formador Profissional', nivel: 'Superior' },
       { id: 'orientador', nome: 'Orientador de Emprego', nivel: 'Superior' },

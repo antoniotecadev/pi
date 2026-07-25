@@ -59,6 +59,13 @@ export interface ContestRoadmapData {
   materiais: RoadmapMaterial[];
 }
 
+function calculateDaysUntil(dateStr: string): number {
+  const today = new Date();
+  const target = new Date(dateStr);
+  const diff = target.getTime() - today.getTime();
+  return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+}
+
 export const contestRoadmaps: ContestRoadmapData[] = [
   {
     id: 'minint',
@@ -70,8 +77,8 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     borderColor: '#FECACA',
     textColor: '#7F1D1D',
     icon: '🛡️',
-    dataExame: '15 de Setembro de 2025',
-    diasRestantes: 63,
+    dataExame: '15 de Setembro de 2026',
+    diasRestantes: calculateDaysUntil('2026-09-15'),
     horasTotaisRecomendadas: 50,
     descricaoRoadmap: 'Roteiro oficial guiado para Carreiras de Segurança Nacional (PNA, SIC, SME, SPCB).',
     fases: [
@@ -193,8 +200,8 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     borderColor: '#BBF7D0',
     textColor: '#14532D',
     icon: '🏥',
-    dataExame: '28 de Outubro de 2025',
-    diasRestantes: 106,
+    dataExame: '28 de Outubro de 2026',
+    diasRestantes: calculateDaysUntil('2026-10-28'),
     horasTotaisRecomendadas: 45,
     descricaoRoadmap: 'Roteiro de estudo para Profissionais de Saúde (Médicos, Enfermeiros e Técnicos Diagnósticos).',
     fases: [
@@ -276,8 +283,8 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     borderColor: '#BFDBFE',
     textColor: '#1E3A8A',
     icon: '📚',
-    dataExame: '10 de Novembro de 2025',
-    diasRestantes: 119,
+    dataExame: '10 de Novembro de 2026',
+    diasRestantes: calculateDaysUntil('2026-11-10'),
     horasTotaisRecomendadas: 40,
     descricaoRoadmap: 'Trilha de preparação pedagógica e de conteúdos programáticos para Docentes.',
     fases: [
@@ -347,8 +354,8 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     borderColor: '#FDE68A',
     textColor: '#78350F',
     icon: '💼',
-    dataExame: '20 de Outubro de 2025',
-    diasRestantes: 98,
+    dataExame: '20 de Outubro de 2026',
+    diasRestantes: calculateDaysUntil('2026-10-20'),
     horasTotaisRecomendadas: 60,
     descricaoRoadmap: 'Roteiro especializado para Inspectores, Auditores e Técnicos Tributários.',
     fases: [
@@ -418,8 +425,8 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     borderColor: '#DDD6FE',
     textColor: '#4C1D95',
     icon: '🏛️',
-    dataExame: '05 de Dezembro de 2025',
-    diasRestantes: 144,
+    dataExame: '05 de Dezembro de 2026',
+    diasRestantes: calculateDaysUntil('2026-12-05'),
     horasTotaisRecomendadas: 35,
     descricaoRoadmap: 'Roteiro de estudo para Técnicos e Inspectores de Segurança Social.',
     fases: [
@@ -489,8 +496,8 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     borderColor: '#A5F3FC',
     textColor: '#164E63',
     icon: '🪙',
-    dataExame: '18 de Novembro de 2025',
-    diasRestantes: 127,
+    dataExame: '18 de Novembro de 2026',
+    diasRestantes: calculateDaysUntil('2026-11-18'),
     horasTotaisRecomendadas: 55,
     descricaoRoadmap: 'Roteiro técnico para Economistas, Juristas e Analistas do BNA.',
     fases: [

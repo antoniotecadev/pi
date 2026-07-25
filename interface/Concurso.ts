@@ -14,4 +14,6 @@ export interface Concurso {
   icon: string;
   areas: Area[];
   destaque?: boolean;
+  emDecorrer?: boolean;
+  statusTexto?: string;
 }

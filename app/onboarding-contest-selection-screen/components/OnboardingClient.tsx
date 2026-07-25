@@ -14,13 +14,15 @@ import {
   Zap,
   Sparkles,
   Award,
-  Filter,
   X,
   HelpCircle,
   Briefcase,
   Check,
   Building2,
-  GraduationCap
+  GraduationCap,
+  AlertTriangle,
+  BellRing,
+  ExternalLink
 } from 'lucide-react';
 import AppLogo from '@/components/ui/AppLogo';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -37,21 +39,24 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [search, setSearch] = useState('');
-  const [activeCategory, setActiveCategory] = useState<string>('todos');
+  const [activeCategory, setActiveCategory] = useState<string>('decorrer');
   const [selected, setSelected] = useState<Concurso | null>(null);
   const [selectedArea, setSelectedArea] = useState<Area | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  
+  // Modal for Unavailable Concursos
+  const [unavailableConcurso, setUnavailableConcurso] = useState<Concurso | null>(null);
+  
+  // Request Modal state
   const [showRequestModal, setShowRequestModal] = useState(false);
   const [requestSubmitted, setRequestSubmitted] = useState(false);
   const [requestedConcursoName, setRequestedConcursoName] = useState('');
 
-  // Categories list based on datasets
+  // Categories list
   const categories = [
-    { id: 'todos', label: 'Todos os Concursos' },
-    { id: 'destaque', label: '⭐ Mais Procurados' },
-    { id: 'seguranca', label: '🛡️ Segurança & Defesa' },
-    { id: 'saude_edu', label: '🩺 Saúde & Educação' },
-    { id: 'financas', label: '💼 Finanças & Banca' }
+    { id: 'decorrer', label: '🟢 Em Decorrer (MININT, MINSA, MED)' },
+    { id: 'todos', label: 'Todos os Órgãos' },
+    { id: 'indisponivel', label: '⏳ Indisponíveis (Sem Edital)' }
   ];
 
   // Filtering concursos based on search and category
@@ -64,25 +69,44 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
 
       if (!matchesSearch) return false;
 
-      if (activeCategory === 'destaque') return c.destaque;
-      if (activeCategory === 'seguranca') {
-        return c.sigla === 'MININT' || c.nome?.toLowerCase().includes('interior') || c.nome?.toLowerCase().includes('polícia');
-      }
-      if (activeCategory === 'saude_edu') {
-        return c.sigla === 'MINSA' || c.sigla === 'MED' || c.nome?.toLowerCase().includes('saúde') || c.nome?.toLowerCase().includes('educação');
-      }
-      if (activeCategory === 'financas') {
-        return c.sigla === 'AGT' || c.sigla === 'BNA' || c.sigla === 'INSS' || c.nome?.toLowerCase().includes('tribut');
-      }
+      if (activeCategory === 'decorrer') return c.emDecorrer === true;
+      if (activeCategory === 'indisponivel') return c.emDecorrer === false;
 
       return true;
     });
   }, [listaConcursos, search, activeCategory]);
 
   function handleSelectConcurso(c: Concurso) {
+    if (!c.emDecorrer) {
+      // Show warning modal for non-active contests
+      setUnavailableConcurso(c);
+      return;
+    }
+
     setSelected(c);
     setSelectedArea(null);
     setStep(1);
+  }
+
+  function handleProceedWithUnavailable(c: Concurso, allowAreaSelection = false) {
+    setSelected(c);
+    setUnavailableConcurso(null);
+    if (allowAreaSelection) {
+      setSelectedArea(null);
+      setStep(1);
+    } else {
+      // Directly navigate to student-hub in demo mode for this organ
+      setIsLoading(true);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('preparacao_active_contest', c.id);
+        if (c.areas && c.areas.length > 0) {
+          localStorage.setItem('preparacao_active_area', c.areas[0].id);
+        }
+      }
+      setTimeout(() => {
+        router.push('/student-hub');
+      }, 600);
+    }
   }
 
   function handleSelectArea(a: Area) {
@@ -110,7 +134,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
     }
     setTimeout(() => {
       router.push('/student-hub');
-    }, 1200);
+    }, 1000);
   }
 
   function handleSendRequest(e: React.FormEvent) {
@@ -162,7 +186,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
             <Zap size={13} className="text-amber-500" />
-            <span>+145.000 Candidatos Ativos</span>
+            <span>3 Concursos em Decorrer</span>
           </div>
         </div>
       </header>
@@ -180,7 +204,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
           >
             <div className="inline-flex items-center gap-2 bg-primary/10 text-primary text-xs font-semibold px-3.5 py-1.5 rounded-full mb-3 border border-primary/20 shadow-sm backdrop-blur-md">
               <Sparkles size={13} className="text-amber-500" />
-              <span>Plataforma #1 de Concursos em Angola</span>
+              <span>Concursos Públicos Angolanos 2026</span>
             </div>
 
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-foreground tracking-tight mb-3 max-w-3xl mx-auto">
@@ -188,8 +212,8 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
             </h1>
 
             <p className="text-muted-foreground text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-              Selecione o órgão público para desbloquear os simulados em tempo real, 
-              o plano de estudos guiado e o leitor inteligente de legislação.
+              Atualmente, estão em decorrer em Angola os concursos do <strong className="text-foreground">MININT</strong>, <strong className="text-foreground">MINSA</strong> e <strong className="text-foreground">MED</strong>. 
+              Selecione seu concurso para aceder ao material específico.
             </p>
           </motion.div>
         )}
@@ -255,7 +279,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                   />
                   <input
                     type="text"
-                    placeholder="Pesquisar concurso por sigla ou nome (ex: MININT, MINSA, AGT...)"
+                    placeholder="Pesquisar concurso por sigla ou nome (ex: MININT, MINSA, MED, AGT...)"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     className="w-full pl-11 pr-10 py-3.5 bg-card border border-border rounded-2xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary shadow-sm transition-all"
@@ -306,75 +330,98 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                  {filtered.map((c, idx) => (
-                    <motion.div
-                      key={`concurso-${c.id}`}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.3, delay: idx * 0.05 }}
-                      whileHover={{ y: -4, scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={() => handleSelectConcurso(c)}
-                      className="bg-card border rounded-2xl p-5 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col justify-between relative overflow-hidden"
-                      style={{ borderColor: c.borderColor || 'var(--border)' }}
-                    >
-                      {/* Top Highlight Badge */}
-                      {c.destaque && (
-                        <div
-                          className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-3 w-fit shadow-xs"
-                          style={{ backgroundColor: c.bgLight, color: c.textColor }}
-                        >
-                          <Star size={11} className="fill-current" />
-                          Mais Procurado
-                        </div>
-                      )}
+                  {filtered.map((c, idx) => {
+                    const isActive = c.emDecorrer === true;
 
-                      <div>
-                        {/* Icon Container */}
-                        <div
-                          className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl mb-4 shadow-inner group-hover:scale-110 transition-transform duration-300"
-                          style={{ backgroundColor: c.bgLight }}
-                        >
-                          {c.icon}
+                    return (
+                      <motion.div
+                        key={`concurso-${c.id}`}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.3, delay: idx * 0.05 }}
+                        whileHover={{ y: -4, scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => handleSelectConcurso(c)}
+                        className={`bg-card border rounded-2xl p-5 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col justify-between relative overflow-hidden ${
+                          !isActive ? 'opacity-85 hover:opacity-100' : ''
+                        }`}
+                        style={{ borderColor: c.borderColor || 'var(--border)' }}
+                      >
+                        {/* Status Badge */}
+                        <div className="flex items-center justify-between mb-3">
+                          {isActive ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 text-[10px] font-extrabold uppercase tracking-wider">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+                              Em Decorrer
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-[10px] font-bold uppercase tracking-wider">
+                              <AlertTriangle size={11} />
+                              Sem Edital
+                            </span>
+                          )}
+
+                          {c.destaque && (
+                            <span className="text-amber-500" title="Mais procurado">
+                              <Star size={14} className="fill-amber-500" />
+                            </span>
+                          )}
                         </div>
 
-                        {/* Sigla & Name */}
-                        <div
-                          className="text-xs font-bold tracking-wider uppercase mb-1"
-                          style={{ color: c.color }}
-                        >
-                          {c.sigla}
-                        </div>
-                        <h3 className="text-base font-bold text-foreground leading-snug mb-1 group-hover:text-primary transition-colors">
-                          {c.nome}
-                        </h3>
-                        <p className="text-xs text-muted-foreground mb-4 line-clamp-1">{c.ministerio}</p>
-                      </div>
-
-                      <div>
-                        {/* Stats Row */}
-                        <div className="grid grid-cols-2 gap-2 pt-3 border-t border-border/60 text-xs text-muted-foreground mb-4">
-                          <div className="flex items-center gap-1.5">
-                            <Users size={13} className="text-primary shrink-0" />
-                            <span className="font-semibold text-foreground">{c.candidatos}</span>
+                        <div>
+                          {/* Icon Container */}
+                          <div
+                            className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl mb-4 shadow-inner group-hover:scale-110 transition-transform duration-300"
+                            style={{ backgroundColor: c.bgLight }}
+                          >
+                            {c.icon}
                           </div>
-                          <div className="flex items-center gap-1.5">
-                            <BookOpen size={13} className="text-accent shrink-0" />
-                            <span>{c.disciplinas} disciplinas</span>
+
+                          {/* Sigla & Name */}
+                          <div
+                            className="text-xs font-bold tracking-wider uppercase mb-1"
+                            style={{ color: c.color }}
+                          >
+                            {c.sigla}
                           </div>
+                          <h3 className="text-base font-bold text-foreground leading-snug mb-1 group-hover:text-primary transition-colors">
+                            {c.nome}
+                          </h3>
+                          <p className="text-xs text-muted-foreground mb-4 line-clamp-1">{c.ministerio}</p>
                         </div>
 
-                        {/* Action Select Button */}
-                        <div
-                          className="w-full py-2.5 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1 group-hover:shadow-md"
-                          style={{ backgroundColor: c.bgLight, color: c.color }}
-                        >
-                          <span>Selecionar Edital</span>
-                          <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                        <div>
+                          {/* Stats Row */}
+                          <div className="grid grid-cols-2 gap-2 pt-3 border-t border-border/60 text-xs text-muted-foreground mb-4">
+                            <div className="flex items-center gap-1.5">
+                              <Users size={13} className="text-primary shrink-0" />
+                              <span className="font-semibold text-foreground">{c.candidatos}</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <BookOpen size={13} className="text-accent shrink-0" />
+                              <span>{c.disciplinas} disciplinas</span>
+                            </div>
+                          </div>
+
+                          {/* Action Select Button */}
+                          <div
+                            className={`w-full py-2.5 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1 ${
+                              isActive
+                                ? 'shadow-sm'
+                                : 'opacity-80 border border-dashed border-border'
+                            }`}
+                            style={{
+                              backgroundColor: isActive ? c.bgLight : 'var(--muted)',
+                              color: isActive ? c.color : 'var(--muted-foreground)'
+                            }}
+                          >
+                            <span>{isActive ? 'Selecionar Edital' : 'Indisponível (Ver Informação)'}</span>
+                            <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                          </div>
                         </div>
-                      </div>
-                    </motion.div>
-                  ))}
+                      </motion.div>
+                    );
+                  })}
                 </div>
               )}
 
@@ -603,6 +650,72 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
         </AnimatePresence>
 
       </main>
+
+      {/* Modal for Unavailable Concurso Selection */}
+      <AnimatePresence>
+        {unavailableConcurso && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-card border border-border rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl relative"
+            >
+              <button
+                onClick={() => setUnavailableConcurso(null)}
+                className="absolute top-4 right-4 text-muted-foreground hover:text-foreground p-1 rounded-full"
+              >
+                <X size={18} />
+              </button>
+
+              <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-4">
+                <AlertTriangle size={28} />
+              </div>
+
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 text-xs font-bold mb-2">
+                <span>Edital Não Aberto no Momento</span>
+              </div>
+
+              <h3 className="text-xl font-bold text-foreground mb-2">
+                Concurso para {unavailableConcurso.nome} ({unavailableConcurso.sigla}) Indisponível
+              </h3>
+
+              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mb-6">
+                Este órgão não possui edital com candidaturas ativas no momento em Angola. 
+                Os únicos concursos com inscrições e fases abertas atualmente são o <strong className="text-foreground">MININT</strong>, <strong className="text-foreground">MINSA</strong> e <strong className="text-foreground">MED</strong>.
+              </p>
+
+              <div className="space-y-3">
+                <button
+                  onClick={() => handleProceedWithUnavailable(unavailableConcurso, false)}
+                  className="w-full py-3.5 px-4 rounded-xl bg-primary text-primary-foreground font-bold text-sm shadow-md hover:opacity-90 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <ExternalLink size={16} />
+                  <span>Aceder ao Painel do Estudante para {unavailableConcurso.sigla}</span>
+                </button>
+
+                <button
+                  onClick={() => handleProceedWithUnavailable(unavailableConcurso, true)}
+                  className="w-full py-3 px-4 rounded-xl bg-secondary text-secondary-foreground hover:bg-border font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Briefcase size={14} />
+                  <span>Escolher Área de Candidatura e Continuar</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setUnavailableConcurso(null);
+                    setActiveCategory('decorrer');
+                  }}
+                  className="w-full py-2.5 px-4 text-xs font-bold text-muted-foreground hover:text-foreground text-center cursor-pointer"
+                >
+                  ← Ver Concursos em Decorrer (MININT, MINSA, MED)
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Request Concurso Modal */}
       <AnimatePresence>

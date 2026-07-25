@@ -2,8 +2,9 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Menu, X, Sun, Moon, Coffee, VolumeX, Play, Pause, Bookmark, BookmarkCheck, CheckCircle2, AlertCircle, ZoomIn, ZoomOut, Settings2, Home, CreditCard, BookOpen, Clock, Target, Eye, EyeOff, Sparkles, Mic, MicOff, FileText, Trash2, Copy, Check, Save, Edit, RefreshCw, Printer } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Menu, X, Sun, Moon, Coffee, VolumeX, Play, Pause, Bookmark, BookmarkCheck, CheckCircle2, AlertCircle, ZoomIn, ZoomOut, Settings2, Home, CreditCard, BookOpen, Clock, Target, Eye, EyeOff, Sparkles, Mic, MicOff, FileText, Trash2, Copy, Check, Save, Edit, RefreshCw, Printer, Lock, Crown } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { toast } from 'sonner';
 import AppLogo from '@/components/ui/AppLogo';
 import ThemeToggle from '@/components/ThemeToggle';
 import ReaderQuiz from './ReaderQuiz';
@@ -94,14 +95,209 @@ export default function SmartReaderClient() {
   const [fontFamily, setFontFamily] = useState<FontFamily>('sans');
   const [ttsPlaying, setTtsPlaying] = useState(false);
   const [ttsSpeed, setTtsSpeed] = useState(1);
-  const [bookmarked, setBookmarked] = useState(false);
   const [showAccessibility, setShowAccessibility] = useState(false);
   const [showQuiz, setShowQuiz] = useState(false);
   const [readingProgress, setReadingProgress] = useState(0);
   const [focusMode, setFocusMode] = useState(false);
   const [dimLevel, setDimLevel] = useState<'none' | 'soft' | 'deep'>('soft');
   const [exportPdfOpen, setExportPdfOpen] = useState(false);
+  const [showPremiumUpgradeModal, setShowPremiumUpgradeModal] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+
+  // Web Speech Synthesis Refs
+  const synthRef = useRef<SpeechSynthesis | null>(null);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+
+  // Bookmarks per contest state
+  const [bookmarkedChapters, setBookmarkedChapters] = useState<number[]>([]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      synthRef.current = window.speechSynthesis;
+      if (synthRef.current.onvoiceschanged !== undefined) {
+        synthRef.current.onvoiceschanged = () => {
+          synthRef.current?.getVoices();
+        };
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem(`preparacao_bookmarks_${contestId}`);
+      if (saved) {
+        try {
+          setBookmarkedChapters(JSON.parse(saved));
+        } catch (e) {
+          console.error(e);
+        }
+      }
+    }
+  }, [contestId]);
+
+  const isCurrentBookmarked = bookmarkedChapters.includes(currentChapterNumero);
+
+  const toggleBookmarkChapter = () => {
+    let nextBookmarks: number[];
+    if (isCurrentBookmarked) {
+      nextBookmarks = bookmarkedChapters.filter(c => c !== currentChapterNumero);
+      toast.info('Marcador Removido', { description: `Capítulo ${currentChapterNumero} removido dos favoritos.` });
+    } else {
+      nextBookmarks = [...bookmarkedChapters, currentChapterNumero];
+      toast.success('Capítulo Marcado! 🔖', { description: `Capítulo ${currentChapterNumero} guardado nos favoritos.` });
+    }
+    setBookmarkedChapters(nextBookmarks);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(`preparacao_bookmarks_${contestId}`, JSON.stringify(nextBookmarks));
+    }
+  };
+
+  const ttsChunksRef = useRef<string[]>([]);
+  const ttsIndexRef = useRef<number>(0);
+
+  const getPortugueseVoice = (synth: SpeechSynthesis): SpeechSynthesisVoice | null => {
+    if (!synth) return null;
+    const voices = synth.getVoices();
+    if (!voices || voices.length === 0) return null;
+    return (
+      voices.find(v => v.lang === 'pt-PT') ||
+      voices.find(v => v.lang === 'pt-AO') ||
+      voices.find(v => v.lang === 'pt-BR') ||
+      voices.find(v => v.lang.startsWith('pt')) ||
+      voices.find(v => v.name.toLowerCase().includes('portuguese') || v.name.toLowerCase().includes('português')) ||
+      null
+    );
+  };
+
+  const splitTextIntoSentenceChunks = (text: string): string[] => {
+    const clean = text.replace(/[*#_~`]/g, '').trim();
+    const parts = clean.split(/(?<=[.!?\n])\s+/);
+    const chunks: string[] = [];
+    let current = '';
+
+    for (const p of parts) {
+      if (!p.trim()) continue;
+      if ((current + ' ' + p).length > 180) {
+        if (current.trim()) chunks.push(current.trim());
+        current = p;
+      } else {
+        current += (current ? ' ' : '') + p;
+      }
+    }
+    if (current.trim()) chunks.push(current.trim());
+    return chunks.length > 0 ? chunks : [clean];
+  };
+
+  const playTtsChunkSequence = (speed: number) => {
+    if (!synthRef.current || 'SpeechSynthesisUtterance' in window === false) return;
+    const chunks = ttsChunksRef.current;
+    const idx = ttsIndexRef.current;
+
+    if (idx >= chunks.length) {
+      setTtsPlaying(false);
+      return;
+    }
+
+    const chunkText = chunks[idx];
+    const utterance = new SpeechSynthesisUtterance(chunkText);
+    const ptVoice = getPortugueseVoice(synthRef.current);
+
+    if (ptVoice) {
+      utterance.voice = ptVoice;
+      utterance.lang = ptVoice.lang;
+    } else {
+      utterance.lang = 'pt-PT';
+    }
+
+    utterance.rate = speed;
+    utterance.pitch = 1.0;
+    utterance.volume = 1.0;
+
+    utterance.onend = () => {
+      ttsIndexRef.current += 1;
+      if (ttsIndexRef.current < chunks.length) {
+        playTtsChunkSequence(speed);
+      } else {
+        setTtsPlaying(false);
+      }
+    };
+
+    utterance.onerror = (e) => {
+      console.error('TTS chunk error:', e);
+      ttsIndexRef.current += 1;
+      if (ttsIndexRef.current < chunks.length) {
+        playTtsChunkSequence(speed);
+      } else {
+        setTtsPlaying(false);
+      }
+    };
+
+    utteranceRef.current = utterance;
+    synthRef.current.speak(utterance);
+  };
+
+  const toggleTtsSpeech = () => {
+    if (!synthRef.current) {
+      toast.error('Áudio-leitura não suportada neste navegador.');
+      return;
+    }
+
+    if (ttsPlaying) {
+      synthRef.current.cancel();
+      setTtsPlaying(false);
+    } else {
+      synthRef.current.cancel();
+      if (!chapterContent) return;
+      ttsChunksRef.current = splitTextIntoSentenceChunks(chapterContent);
+      ttsIndexRef.current = 0;
+      playTtsChunkSequence(ttsSpeed);
+      setTtsPlaying(true);
+      toast.success('Áudio-Leitura em Português Iniciada 🎧', {
+        description: `A ler o Capítulo ${currentChapterNumero}.`
+      });
+    }
+  };
+
+  const handleChangeTtsSpeed = (speed: number) => {
+    setTtsSpeed(speed);
+    if (ttsPlaying && synthRef.current && chapterContent) {
+      synthRef.current.cancel();
+      playTtsChunkSequence(speed);
+    }
+  };
+
+  const handleSelectChapter = (chNum: number) => {
+    if (!isPremium && chNum > 1) {
+      setShowPremiumUpgradeModal(true);
+      toast.error('Recurso Exclusivo Premium 🔒', {
+        description: `O Capítulo ${chNum} requer uma subscrição Premium ativa.`,
+        action: {
+          label: 'Ver Planos',
+          onClick: () => router.push('/premium-access-payment-screen')
+        }
+      });
+      return;
+    }
+
+    const nextChapterData = getContestChapterContent(contestId, chNum);
+    if (nextChapterData) {
+      if (synthRef.current) synthRef.current.cancel();
+      setTtsPlaying(false);
+      setCurrentChapterNumero(chNum);
+      setChapterContent(nextChapterData.conteudo);
+      setCurrentChapter({
+        id: nextChapterData.id,
+        numero: nextChapterData.numero,
+        titulo: nextChapterData.titulo,
+        duracao: nextChapterData.duracao,
+        concluido: false,
+        atual: true
+      });
+      setShowQuiz(false);
+      setReadingProgress(0);
+      if (contentRef.current) contentRef.current.scrollTop = 0;
+    }
+  };
 
   const [notesOpen, setNotesOpen] = useState(false);
   const [notes, setNotes] = useState<StudyNote[]>(() => {
@@ -319,16 +515,62 @@ export default function SmartReaderClient() {
 
   useEffect(() => {
     const el = contentRef.current;
-    if (!el) return;
     function handleScroll() {
-      const { scrollTop, scrollHeight, clientHeight } = el!;
-      const progress = Math.min(100, Math.round((scrollTop / (scrollHeight - clientHeight)) * 100));
+      if (!contentRef.current) return;
+      const { scrollTop, scrollHeight, clientHeight } = contentRef.current;
+      const totalScrollable = scrollHeight - clientHeight;
+      if (totalScrollable <= 0) {
+        setReadingProgress(100);
+        setShowQuiz(true);
+        return;
+      }
+      const progress = Math.min(100, Math.max(0, Math.round((scrollTop / totalScrollable) * 100)));
       setReadingProgress(isNaN(progress) ? 0 : progress);
-      if (progress >= 90) setShowQuiz(true);
+      if (progress >= 80) {
+        setShowQuiz(true);
+      }
     }
-    el.addEventListener('scroll', handleScroll);
-    return () => el.removeEventListener('scroll', handleScroll);
-  }, []);
+
+    handleScroll();
+
+    if (el) {
+      el.addEventListener('scroll', handleScroll);
+    }
+    window.addEventListener('scroll', handleScroll);
+
+    return () => {
+      if (el) el.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, [chapterContent, currentChapterNumero, loading]);
+
+  // Sync reading progress & completion status to localStorage
+  useEffect(() => {
+    if (typeof window === 'undefined' || !currentChapterNumero) return;
+    const key = `preparacao_chapters_${contestId}`;
+    const saved = localStorage.getItem(key);
+    if (!saved) return;
+    try {
+      const list = JSON.parse(saved);
+      let changed = false;
+      const updated = list.map((c: any) => {
+        if (c.numero === currentChapterNumero) {
+          const newProg = Math.max(c.progresso || 0, readingProgress);
+          const isDone = c.concluido || newProg >= 90;
+          if (c.progresso !== newProg || c.concluido !== isDone) {
+            changed = true;
+            return { ...c, progresso: newProg, concluido: isDone };
+          }
+        }
+        return c;
+      });
+      if (changed) {
+        localStorage.setItem(key, JSON.stringify(updated));
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }, [readingProgress, currentChapterNumero, contestId]);
 
   // Keyboard shortcut for Focus Mode (Esc / F)
   useEffect(() => {
@@ -510,11 +752,11 @@ export default function SmartReaderClient() {
                 </button>
 
                 <button
-                  onClick={() => setTtsPlaying(!ttsPlaying)}
+                  onClick={toggleTtsSpeech}
                   className={`p-1.5 rounded-full transition-colors cursor-pointer ${
                     ttsPlaying ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
                   }`}
-                  title="Leitura em voz alta"
+                  title="Leitura em voz alta (Português)"
                 >
                   {ttsPlaying ? <Pause size={14} /> : <Play size={14} />}
                 </button>
@@ -541,13 +783,13 @@ export default function SmartReaderClient() {
           <div className="flex items-center h-14 px-3 sm:px-5 gap-3">
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="p-2 rounded-lg hover:bg-muted transition-colors"
+              className="p-2 rounded-lg hover:bg-muted transition-colors cursor-pointer"
               aria-label="Abrir índice"
             >
               <Menu size={18} className="text-muted-foreground" />
             </button>
 
-            <div className="flex items-center gap-2 mr-auto">
+            <div className="flex items-center gap-2 mr-auto cursor-pointer">
               <AppLogo size={28} onClick={() => router.push('/')} />
               <div className="hidden sm:block">
                 <p className="text-xs text-muted-foreground leading-none">{contestInfo?.sigla || 'MININT'} · {contestInfo?.area || 'Função Pública'}</p>
@@ -569,12 +811,13 @@ export default function SmartReaderClient() {
             </div>
 
             <button
-              onClick={() => setBookmarked(!bookmarked)}
-              className="p-2 rounded-lg hover:bg-muted transition-colors"
-              aria-label={bookmarked ? 'Remover marcador' : 'Adicionar marcador'}
+              onClick={toggleBookmarkChapter}
+              className="p-2 rounded-lg hover:bg-muted transition-colors cursor-pointer"
+              aria-label={isCurrentBookmarked ? 'Remover marcador' : 'Adicionar marcador'}
+              title={isCurrentBookmarked ? 'Remover dos Favoritos' : 'Guardar nos Favoritos'}
             >
-              {bookmarked ? (
-                <BookmarkCheck size={18} className="text-primary" />
+              {isCurrentBookmarked ? (
+                <BookmarkCheck size={18} className="text-primary fill-primary/20" />
               ) : (
                 <Bookmark size={18} className="text-muted-foreground" />
               )}
@@ -759,13 +1002,14 @@ export default function SmartReaderClient() {
           {/* TTS */}
           <div>
             <p className="text-xs font-600 text-muted-foreground uppercase tracking-wider mb-2">
-              Leitura em Voz Alta
+              Leitura em Voz Alta (Português)
             </p>
             <div className="bg-muted rounded-xl p-3">
               <div className="flex items-center gap-3 mb-2">
                 <button
-                  onClick={() => setTtsPlaying(!ttsPlaying)}
-                  className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center hover:opacity-90 transition-opacity flex-shrink-0"
+                  onClick={toggleTtsSpeech}
+                  className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center hover:opacity-90 transition-opacity flex-shrink-0 cursor-pointer"
+                  title={ttsPlaying ? 'Pausar leitura' : 'Ouvir capítulo em Português'}
                 >
                   {ttsPlaying ? <Pause size={15} /> : <Play size={15} />}
                 </button>
@@ -793,8 +1037,8 @@ export default function SmartReaderClient() {
                 {speeds.map((s) => (
                   <button
                     key={`speed-${s}`}
-                    onClick={() => setTtsSpeed(s)}
-                    className={`text-xs px-1.5 py-0.5 rounded font-500 transition-all ${
+                    onClick={() => handleChangeTtsSpeed(s)}
+                    className={`text-xs px-1.5 py-0.5 rounded font-500 transition-all cursor-pointer ${
                       ttsSpeed === s
                         ? 'bg-primary text-primary-foreground'
                         : 'text-muted-foreground hover:bg-border'
@@ -866,12 +1110,12 @@ export default function SmartReaderClient() {
             {chapters.map((ch) => (
               <button
                 key={ch.id}
-                disabled={ch.bloqueado}
-                className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors ${
+                onClick={() => handleSelectChapter(ch.numero)}
+                className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors cursor-pointer ${
                   ch.atual
                     ? 'bg-primary/10 border-r-2 border-primary'
                     : ch.bloqueado
-                    ? 'opacity-40 cursor-not-allowed' : 'hover:bg-muted'
+                    ? 'opacity-60 hover:bg-amber-500/10' : 'hover:bg-muted'
                 }`}
               >
                 <div
@@ -900,6 +1144,11 @@ export default function SmartReaderClient() {
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <Clock size={9} className="text-muted-foreground" />
                     <span className="text-[10px] text-muted-foreground">{ch.duracao}</span>
+                    {bookmarkedChapters.includes(ch.numero) && (
+                      <span className="inline-flex items-center text-primary text-[10px] font-700">
+                        <BookmarkCheck size={11} className="mr-0.5" /> Marcado
+                      </span>
+                    )}
                     {ch.bloqueado && (
                       <span className="text-[10px] text-amber-500 font-500">🔒 Premium</span>
                     )}
@@ -1053,24 +1302,9 @@ export default function SmartReaderClient() {
                 disabled={currentChapterNumero <= 1}
                 onClick={() => {
                   const prevNum = Math.max(1, currentChapterNumero - 1);
-                  const prevChapterData = getContestChapterContent(contestId, prevNum);
-                  if (prevChapterData) {
-                    setCurrentChapterNumero(prevNum);
-                    setChapterContent(prevChapterData.conteudo);
-                    setCurrentChapter({
-                      id: prevChapterData.id,
-                      numero: prevChapterData.numero,
-                      titulo: prevChapterData.titulo,
-                      duracao: prevChapterData.duracao,
-                      concluido: false,
-                      atual: true
-                    });
-                    setShowQuiz(false);
-                    setReadingProgress(0);
-                    if (contentRef.current) contentRef.current.scrollTop = 0;
-                  }
+                  handleSelectChapter(prevNum);
                 }}
-                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors group disabled:opacity-30 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors group disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
               >
                 <ChevronLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
                 <div className="text-left hidden sm:block">
@@ -1089,24 +1323,9 @@ export default function SmartReaderClient() {
               <button
                 onClick={() => {
                   const nextNum = currentChapterNumero + 1;
-                  const nextChapterData = getContestChapterContent(contestId, nextNum);
-                  if (nextChapterData) {
-                    setCurrentChapterNumero(nextNum);
-                    setChapterContent(nextChapterData.conteudo);
-                    setCurrentChapter({
-                      id: nextChapterData.id,
-                      numero: nextChapterData.numero,
-                      titulo: nextChapterData.titulo,
-                      duracao: nextChapterData.duracao,
-                      concluido: false,
-                      atual: true
-                    });
-                    setShowQuiz(false);
-                    setReadingProgress(0);
-                    if (contentRef.current) contentRef.current.scrollTop = 0;
-                  }
+                  handleSelectChapter(nextNum);
                 }}
-                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors group text-right"
+                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors group text-right cursor-pointer"
               >
                 <div className="text-right hidden sm:block">
                   <p className="text-xs text-muted-foreground">Próximo capítulo</p>

@@ -166,17 +166,27 @@ export default function AudioLibrary() {
   const [showTranscript, setShowTranscript] = useState<boolean>(false);
 
   const synthRef = useRef<SpeechSynthesis | null>(null);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const speechIndexRef = useRef<number>(0);
+  const speechChunksRef = useRef<string[]>([]);
 
-  // Initialize SpeechSynthesis on mount
+  // Initialize SpeechSynthesis on mount & warm voices
   useEffect(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       synthRef.current = window.speechSynthesis;
+      const loadVoices = () => {
+        if (synthRef.current) {
+          synthRef.current.getVoices();
+        }
+      };
+      loadVoices();
+      if (synthRef.current.onvoiceschanged !== undefined) {
+        synthRef.current.onvoiceschanged = loadVoices;
+      }
     }
   }, []);
 
-  // Cleanup speech synthesis when unmounting or changing tracks
+  // Cleanup speech synthesis on unmount
   useEffect(() => {
     return () => {
       if (synthRef.current) {
@@ -187,6 +197,114 @@ export default function AudioLibrary() {
       }
     };
   }, []);
+
+  const getPortugueseVoice = (synth: SpeechSynthesis): SpeechSynthesisVoice | null => {
+    if (!synth) return null;
+    const voices = synth.getVoices();
+    if (!voices || voices.length === 0) return null;
+
+    return (
+      voices.find(v => v.lang === 'pt-PT') ||
+      voices.find(v => v.lang === 'pt-AO') ||
+      voices.find(v => v.lang === 'pt-BR') ||
+      voices.find(v => v.lang.startsWith('pt')) ||
+      voices.find(v => v.name.toLowerCase().includes('portuguese') || v.name.toLowerCase().includes('português')) ||
+      null
+    );
+  };
+
+  const splitTextIntoSentenceChunks = (text: string): string[] => {
+    const clean = text.replace(/[*#_~`]/g, '').trim();
+    const parts = clean.split(/(?<=[.!?\n])\s+/);
+    const chunks: string[] = [];
+    let current = '';
+
+    for (const p of parts) {
+      if (!p.trim()) continue;
+      if ((current + ' ' + p).length > 180) {
+        if (current.trim()) chunks.push(current.trim());
+        current = p;
+      } else {
+        current += (current ? ' ' : '') + p;
+      }
+    }
+    if (current.trim()) chunks.push(current.trim());
+    return chunks.length > 0 ? chunks : [clean];
+  };
+
+  const playSpeechChunkSequence = (speed: number) => {
+    if (!synthRef.current || 'SpeechSynthesisUtterance' in window === false) return;
+    const chunks = speechChunksRef.current;
+    const idx = speechIndexRef.current;
+
+    if (idx >= chunks.length) {
+      setIsPlaying(false);
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      setCurrentTime(0);
+      return;
+    }
+
+    const chunkText = chunks[idx];
+    const utterance = new SpeechSynthesisUtterance(chunkText);
+    const ptVoice = getPortugueseVoice(synthRef.current);
+
+    if (ptVoice) {
+      utterance.voice = ptVoice;
+      utterance.lang = ptVoice.lang;
+    } else {
+      utterance.lang = 'pt-PT';
+    }
+
+    utterance.rate = speed;
+    utterance.pitch = 1.0;
+    utterance.volume = 1.0;
+
+    utterance.onend = () => {
+      speechIndexRef.current += 1;
+      if (speechIndexRef.current < chunks.length) {
+        playSpeechChunkSequence(speed);
+      } else {
+        setIsPlaying(false);
+        if (intervalRef.current) clearInterval(intervalRef.current);
+        setCurrentTime(0);
+      }
+    };
+
+    utterance.onerror = (e) => {
+      console.error('Speech synthesis chunk error:', e);
+      speechIndexRef.current += 1;
+      if (speechIndexRef.current < chunks.length) {
+        playSpeechChunkSequence(speed);
+      } else {
+        setIsPlaying(false);
+        if (intervalRef.current) clearInterval(intervalRef.current);
+      }
+    };
+
+    synthRef.current.speak(utterance);
+  };
+
+  const startSpeechSynthesis = (track: AudioTrack, startFromSec: number, speed: number) => {
+    if (intervalRef.current) clearInterval(intervalRef.current);
+
+    intervalRef.current = setInterval(() => {
+      setCurrentTime((prev) => {
+        if (prev >= track.duracaoSegundos) {
+          setIsPlaying(false);
+          if (intervalRef.current) clearInterval(intervalRef.current);
+          return 0;
+        }
+        return prev + 1;
+      });
+    }, 1000 / speed);
+
+    if (synthRef.current) {
+      synthRef.current.cancel();
+      speechChunksRef.current = splitTextIntoSentenceChunks(track.transcricaoCompleta);
+      speechIndexRef.current = 0;
+      playSpeechChunkSequence(speed);
+    }
+  };
 
   // Simulate audio playback or use Web Speech Synthesis
   const togglePlayTrack = (track: AudioTrack) => {
@@ -210,36 +328,6 @@ export default function AudioLibrary() {
       } else {
         startSpeechSynthesis(track, currentTime, playbackSpeed);
       }
-    }
-  };
-
-  const startSpeechSynthesis = (track: AudioTrack, startFromSec: number, speed: number) => {
-    if (intervalRef.current) clearInterval(intervalRef.current);
-
-    // Timer interval simulation
-    intervalRef.current = setInterval(() => {
-      setCurrentTime((prev) => {
-        if (prev >= track.duracaoSegundos) {
-          setIsPlaying(false);
-          if (intervalRef.current) clearInterval(intervalRef.current);
-          return 0;
-        }
-        return prev + 1;
-      });
-    }, 1000 / speed);
-
-    if (synthRef.current && 'SpeechSynthesisUtterance' in window) {
-      synthRef.current.cancel();
-      const utterance = new SpeechSynthesisUtterance(track.transcricaoCompleta);
-      utterance.lang = 'pt-PT';
-      utterance.rate = speed;
-      utterance.onend = () => {
-        setIsPlaying(false);
-        if (intervalRef.current) clearInterval(intervalRef.current);
-        setCurrentTime(0);
-      };
-      utteranceRef.current = utterance;
-      synthRef.current.speak(utterance);
     }
   };
 

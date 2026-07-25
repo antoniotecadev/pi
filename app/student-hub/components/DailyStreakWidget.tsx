@@ -99,6 +99,31 @@ const DEFAULT_BADGES: StreakBadge[] = [
   },
 ];
 
+function generateLast7Days(todayDone: boolean): DayActivity[] {
+  const dayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  const today = new Date();
+  const days: DayActivity[] = [];
+
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const dayName = dayNames[d.getDay()];
+    const dateStr = `${d.getDate()} ${monthNames[d.getMonth()]}`;
+    const isToday = i === 0;
+
+    days.push({
+      dayName,
+      dateStr,
+      completed: isToday ? todayDone : true,
+      isToday,
+      xpEarned: isToday ? (todayDone ? 150 : 0) : 150 + ((6 - i) * 10),
+    });
+  }
+
+  return days;
+}
+
 export default function DailyStreakWidget() {
   const [streakCount, setStreakCount] = useState<number>(() => {
     if (typeof window !== 'undefined') {
@@ -144,15 +169,7 @@ export default function DailyStreakWidget() {
   });
 
   const [weeklyActivity, setWeeklyActivity] = useState<DayActivity[]>(() => {
-    return [
-      { dayName: 'Qui', dateStr: '17 Jul', completed: true, isToday: false, xpEarned: 150 },
-      { dayName: 'Sex', dateStr: '18 Jul', completed: true, isToday: false, xpEarned: 200 },
-      { dayName: 'Sáb', dateStr: '19 Jul', completed: true, isToday: false, xpEarned: 180 },
-      { dayName: 'Dom', dateStr: '20 Jul', completed: true, isToday: false, xpEarned: 250 },
-      { dayName: 'Seg', dateStr: '21 Jul', completed: true, isToday: true, xpEarned: 220 },
-      { dayName: 'Ter', dateStr: '22 Jul', completed: false, isToday: false, xpEarned: 0 },
-      { dayName: 'Qua', dateStr: '23 Jul', completed: false, isToday: false, xpEarned: 0 },
-    ];
+    return generateLast7Days(todayCompleted);
   });
 
   // Save streak state whenever updated
