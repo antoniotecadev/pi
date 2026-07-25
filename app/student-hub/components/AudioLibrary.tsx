@@ -169,6 +169,7 @@ export default function AudioLibrary() {
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const speechIndexRef = useRef<number>(0);
   const speechChunksRef = useRef<string[]>([]);
+  const isSpeakingRef = useRef<boolean>(false);
 
   // Initialize SpeechSynthesis on mount & warm voices
   useEffect(() => {
@@ -189,6 +190,7 @@ export default function AudioLibrary() {
   // Cleanup speech synthesis on unmount
   useEffect(() => {
     return () => {
+      isSpeakingRef.current = false;
       if (synthRef.current) {
         synthRef.current.cancel();
       }
@@ -233,11 +235,12 @@ export default function AudioLibrary() {
   };
 
   const playSpeechChunkSequence = (speed: number) => {
-    if (!synthRef.current || 'SpeechSynthesisUtterance' in window === false) return;
+    if (!isSpeakingRef.current || !synthRef.current || 'SpeechSynthesisUtterance' in window === false) return;
     const chunks = speechChunksRef.current;
     const idx = speechIndexRef.current;
 
     if (idx >= chunks.length) {
+      isSpeakingRef.current = false;
       setIsPlaying(false);
       if (intervalRef.current) clearInterval(intervalRef.current);
       setCurrentTime(0);
@@ -260,10 +263,12 @@ export default function AudioLibrary() {
     utterance.volume = 1.0;
 
     utterance.onend = () => {
+      if (!isSpeakingRef.current) return;
       speechIndexRef.current += 1;
       if (speechIndexRef.current < chunks.length) {
         playSpeechChunkSequence(speed);
       } else {
+        isSpeakingRef.current = false;
         setIsPlaying(false);
         if (intervalRef.current) clearInterval(intervalRef.current);
         setCurrentTime(0);
@@ -271,11 +276,13 @@ export default function AudioLibrary() {
     };
 
     utterance.onerror = (e) => {
+      if (!isSpeakingRef.current) return;
       console.error('Speech synthesis chunk error:', e);
       speechIndexRef.current += 1;
       if (speechIndexRef.current < chunks.length) {
         playSpeechChunkSequence(speed);
       } else {
+        isSpeakingRef.current = false;
         setIsPlaying(false);
         if (intervalRef.current) clearInterval(intervalRef.current);
       }
@@ -290,6 +297,7 @@ export default function AudioLibrary() {
     intervalRef.current = setInterval(() => {
       setCurrentTime((prev) => {
         if (prev >= track.duracaoSegundos) {
+          isSpeakingRef.current = false;
           setIsPlaying(false);
           if (intervalRef.current) clearInterval(intervalRef.current);
           return 0;
@@ -302,6 +310,7 @@ export default function AudioLibrary() {
       synthRef.current.cancel();
       speechChunksRef.current = splitTextIntoSentenceChunks(track.transcricaoCompleta);
       speechIndexRef.current = 0;
+      isSpeakingRef.current = true;
       playSpeechChunkSequence(speed);
     }
   };
@@ -309,6 +318,7 @@ export default function AudioLibrary() {
   // Simulate audio playback or use Web Speech Synthesis
   const togglePlayTrack = (track: AudioTrack) => {
     if (currentTrack?.id !== track.id) {
+      isSpeakingRef.current = false;
       if (synthRef.current) synthRef.current.cancel();
       setCurrentTrack(track);
       setCurrentTime(0);
@@ -318,16 +328,13 @@ export default function AudioLibrary() {
     }
 
     if (isPlaying) {
+      isSpeakingRef.current = false;
       setIsPlaying(false);
-      if (synthRef.current) synthRef.current.pause();
       if (intervalRef.current) clearInterval(intervalRef.current);
+      if (synthRef.current) synthRef.current.cancel();
     } else {
       setIsPlaying(true);
-      if (synthRef.current && synthRef.current.paused) {
-        synthRef.current.resume();
-      } else {
-        startSpeechSynthesis(track, currentTime, playbackSpeed);
-      }
+      startSpeechSynthesis(track, currentTime, playbackSpeed);
     }
   };
 

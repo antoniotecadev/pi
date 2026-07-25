@@ -154,6 +154,7 @@ export default function SmartReaderClient() {
 
   const ttsChunksRef = useRef<string[]>([]);
   const ttsIndexRef = useRef<number>(0);
+  const isTtsSpeakingRef = useRef<boolean>(false);
 
   const getPortugueseVoice = (synth: SpeechSynthesis): SpeechSynthesisVoice | null => {
     if (!synth) return null;
@@ -189,11 +190,12 @@ export default function SmartReaderClient() {
   };
 
   const playTtsChunkSequence = (speed: number) => {
-    if (!synthRef.current || 'SpeechSynthesisUtterance' in window === false) return;
+    if (!isTtsSpeakingRef.current || !synthRef.current || 'SpeechSynthesisUtterance' in window === false) return;
     const chunks = ttsChunksRef.current;
     const idx = ttsIndexRef.current;
 
     if (idx >= chunks.length) {
+      isTtsSpeakingRef.current = false;
       setTtsPlaying(false);
       return;
     }
@@ -214,20 +216,24 @@ export default function SmartReaderClient() {
     utterance.volume = 1.0;
 
     utterance.onend = () => {
+      if (!isTtsSpeakingRef.current) return;
       ttsIndexRef.current += 1;
       if (ttsIndexRef.current < chunks.length) {
         playTtsChunkSequence(speed);
       } else {
+        isTtsSpeakingRef.current = false;
         setTtsPlaying(false);
       }
     };
 
     utterance.onerror = (e) => {
+      if (!isTtsSpeakingRef.current) return;
       console.error('TTS chunk error:', e);
       ttsIndexRef.current += 1;
       if (ttsIndexRef.current < chunks.length) {
         playTtsChunkSequence(speed);
       } else {
+        isTtsSpeakingRef.current = false;
         setTtsPlaying(false);
       }
     };
@@ -243,13 +249,17 @@ export default function SmartReaderClient() {
     }
 
     if (ttsPlaying) {
+      isTtsSpeakingRef.current = false;
       synthRef.current.cancel();
       setTtsPlaying(false);
+      toast.info('Áudio-Leitura Pausada ⏸️');
     } else {
+      isTtsSpeakingRef.current = false;
       synthRef.current.cancel();
       if (!chapterContent) return;
       ttsChunksRef.current = splitTextIntoSentenceChunks(chapterContent);
       ttsIndexRef.current = 0;
+      isTtsSpeakingRef.current = true;
       playTtsChunkSequence(ttsSpeed);
       setTtsPlaying(true);
       toast.success('Áudio-Leitura em Português Iniciada 🎧', {
@@ -261,7 +271,9 @@ export default function SmartReaderClient() {
   const handleChangeTtsSpeed = (speed: number) => {
     setTtsSpeed(speed);
     if (ttsPlaying && synthRef.current && chapterContent) {
+      isTtsSpeakingRef.current = false;
       synthRef.current.cancel();
+      isTtsSpeakingRef.current = true;
       playTtsChunkSequence(speed);
     }
   };
@@ -281,6 +293,7 @@ export default function SmartReaderClient() {
 
     const nextChapterData = getContestChapterContent(contestId, chNum);
     if (nextChapterData) {
+      isTtsSpeakingRef.current = false;
       if (synthRef.current) synthRef.current.cancel();
       setTtsPlaying(false);
       setCurrentChapterNumero(chNum);
