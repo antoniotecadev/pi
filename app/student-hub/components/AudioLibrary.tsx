@@ -200,19 +200,50 @@ export default function AudioLibrary() {
     };
   }, []);
 
+  // Escolhe a MELHOR voz portuguesa disponível, não apenas a primeira.
+  // Vozes "Online"/"Natural"/"Neural" (Google, Microsoft) soam muito melhor
+  // do que as vozes "locais"/legacy do sistema operativo, que são as mais robóticas.
   const getPortugueseVoice = (synth: SpeechSynthesis): SpeechSynthesisVoice | null => {
     if (!synth) return null;
     const voices = synth.getVoices();
     if (!voices || voices.length === 0) return null;
 
-    return (
-      voices.find(v => v.lang === 'pt-PT') ||
-      voices.find(v => v.lang === 'pt-AO') ||
-      voices.find(v => v.lang === 'pt-BR') ||
-      voices.find(v => v.lang.startsWith('pt')) ||
-      voices.find(v => v.name.toLowerCase().includes('portuguese') || v.name.toLowerCase().includes('português')) ||
-      null
+    const ptVoices = voices.filter(
+      v =>
+        v.lang === 'pt-PT' ||
+        v.lang === 'pt-AO' ||
+        v.lang === 'pt-BR' ||
+        v.lang.toLowerCase().startsWith('pt') ||
+        v.name.toLowerCase().includes('portug')
     );
+
+    if (ptVoices.length === 0) return null;
+
+    // Sinais de qualidade no nome da voz (Chrome/Edge expõem isto no nome)
+    const QUALITY_HINTS = ['online', 'natural', 'neural', 'google', 'premium', 'enhanced', 'wavenet'];
+    // Vozes conhecidas por soarem muito sintéticas/robóticas — penalizar
+    const ROBOTIC_HINTS = ['espeak', 'compact', 'zira', 'pico', 'novelty'];
+
+    const score = (v: SpeechSynthesisVoice): number => {
+      let s = 0;
+      const name = v.name.toLowerCase();
+
+      // Preferir pt-PT (ou pt-AO) sobre pt-BR, já que o texto é PT-PT/Angola
+      if (v.lang === 'pt-PT' || v.lang === 'pt-AO') s += 5;
+      else if (v.lang === 'pt-BR') s += 2;
+
+      // Vozes "não locais" (localService === false) costumam ser vozes de
+      // nuvem de alta qualidade (Google/Microsoft), em vez das vozes TTS
+      // instaladas localmente no SO, que soam mais robóticas.
+      if (v.localService === false) s += 4;
+
+      if (QUALITY_HINTS.some(h => name.includes(h))) s += 6;
+      if (ROBOTIC_HINTS.some(h => name.includes(h))) s -= 6;
+
+      return s;
+    };
+
+    return [...ptVoices].sort((a, b) => score(b) - score(a))[0];
   };
 
   const splitTextIntoSentenceChunks = (text: string): string[] => {
@@ -258,15 +289,21 @@ export default function AudioLibrary() {
       utterance.lang = 'pt-PT';
     }
 
-    utterance.rate = speed;
-    utterance.pitch = 1.0;
+    // Um rate ligeiramente abaixo de 1 e um pitch muito ligeiramente mais
+    // baixo tende a soar menos "robótico" na maioria das vozes TTS,
+    // porque as vozes sintéticas costumam soar apressadas/agudas por defeito.
+    utterance.rate = speed * 0.95;
+    utterance.pitch = 0.95;
     utterance.volume = 1.0;
 
     utterance.onend = () => {
       if (!isSpeakingRef.current) return;
       speechIndexRef.current += 1;
       if (speechIndexRef.current < chunks.length) {
-        playSpeechChunkSequence(speed);
+        // Pequena pausa entre frases — o encadeamento imediato de utterances
+        // é uma das razões pelas quais o Web Speech soa "robótico" e sem
+        // respiração natural entre frases.
+        setTimeout(() => playSpeechChunkSequence(speed), 120);
       } else {
         isSpeakingRef.current = false;
         setIsPlaying(false);
