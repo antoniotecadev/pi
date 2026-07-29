@@ -11,8 +11,9 @@ import ReaderQuiz from './ReaderQuiz';
 import ProgressRing from './ProgressRing';
 import ExportPdfModal from './ExportPdfModal';
 
-import { getContestMaterialData, getContestChapterContent, getContestQuizQuestions } from '@/data/contest-materials';
+import { getContestMaterialData, getContestChapterContent, getContestQuizQuestions, getContestSubCareerChapterByNumber, getContestSubCareerChapters, getSubCareersForContest } from '@/data/contest-materials';
 import type { ChapterProgress, ActiveContestInfo } from '@/data/contest-materials';
+import type { SubCareerChapter } from '@/data/sub-career-content';
 import { isPremiumActive } from '@/lib/premium';
 
 interface Chapter {
@@ -53,6 +54,7 @@ export default function SmartReaderClient() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>('day');
   const [contestId, setContestId] = useState<string>('minint');
+  const [subCareerKey, setSubCareerKey] = useState<string | undefined>(undefined);
   const [contestInfo, setContestInfo] = useState<ActiveContestInfo | null>(null);
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [chapterContent, setChapterContent] = useState<string>('');
@@ -66,7 +68,9 @@ export default function SmartReaderClient() {
     const premium = isPremiumActive();
     setIsPremium(premium);
     const savedContestId = localStorage.getItem('preparacao_active_contest') || 'minint';
+    const savedSubCareerKey = localStorage.getItem('preparacao_active_sub_career') || undefined;
     setContestId(savedContestId);
+    setSubCareerKey(savedSubCareerKey);
     const materialData = getContestMaterialData(savedContestId);
     setContestInfo(materialData.activeContest);
     const activeChapter = materialData.chapters.find(c => c.atual) || materialData.chapters[0];
@@ -74,6 +78,32 @@ export default function SmartReaderClient() {
     // Free users: force to chapter 1 only
     const chapterNum = premium ? activeChapter.numero : 1;
     setCurrentChapterNumero(chapterNum);
+
+    // Load content: prefer sub-career content if available
+    if (savedSubCareerKey) {
+      const subCareerChaptersData = getContestSubCareerChapters(savedContestId, savedSubCareerKey);
+      if (subCareerChaptersData.length > 0) {
+        const subChapter = subCareerChaptersData.find(c => c.numero === chapterNum) || subCareerChaptersData[0];
+        if (subChapter) {
+          setChapterContent(subChapter.conteudo);
+          setCurrentChapter({ id: subChapter.id, numero: subChapter.numero, titulo: subChapter.titulo, duracao: subChapter.duracao, concluido: false, atual: true });
+          const uiChapters: Chapter[] = subCareerChaptersData.map(cp => ({
+            id: cp.id,
+            numero: cp.numero,
+            titulo: cp.titulo,
+            duracao: cp.duracao,
+            concluido: false,
+            atual: cp.numero === chapterNum,
+            bloqueado: !premium && cp.numero > 1,
+          }));
+          setChapters(uiChapters);
+          setLoading(false);
+          return;
+        }
+      }
+    }
+
+    // Fallback: generic contest content
     const chapterData = getContestChapterContent(savedContestId, chapterNum);
     if (chapterData) {
       setChapterContent(chapterData.conteudo);
@@ -84,9 +114,9 @@ export default function SmartReaderClient() {
       numero: cp.numero,
       titulo: cp.titulo,
       duracao: '15 min',
-      concluido: cp.concluido && premium, // Free users can't mark chapters as completed
+      concluido: cp.concluido && premium,
       atual: premium ? (cp.atual ?? false) : cp.numero === 1,
-      bloqueado: !premium && cp.numero > 1, // Free users: chapters 2+ blocked
+      bloqueado: !premium && cp.numero > 1,
     }));
     setChapters(uiChapters);
     setLoading(false);
@@ -291,6 +321,31 @@ export default function SmartReaderClient() {
       return;
     }
 
+    // Try sub-career content first
+    if (subCareerKey) {
+      const subChapter = getContestSubCareerChapterByNumber(contestId, subCareerKey, chNum);
+      if (subChapter) {
+        isTtsSpeakingRef.current = false;
+        if (synthRef.current) synthRef.current.cancel();
+        setTtsPlaying(false);
+        setCurrentChapterNumero(chNum);
+        setChapterContent(subChapter.conteudo);
+        setCurrentChapter({
+          id: subChapter.id,
+          numero: subChapter.numero,
+          titulo: subChapter.titulo,
+          duracao: subChapter.duracao,
+          concluido: false,
+          atual: true
+        });
+        setShowQuiz(false);
+        setReadingProgress(0);
+        if (contentRef.current) contentRef.current.scrollTop = 0;
+        return;
+      }
+    }
+
+    // Fallback: generic contest content
     const nextChapterData = getContestChapterContent(contestId, chNum);
     if (nextChapterData) {
       isTtsSpeakingRef.current = false;
@@ -1361,7 +1416,7 @@ export default function SmartReaderClient() {
                     <p className="text-xs text-muted-foreground">Teste o que aprendeu antes de avançar</p>
                   </div>
                 </div>
-                <ReaderQuiz contestId={contestId} chapterId={currentChapter?.id || `cap-${String(currentChapterNumero).padStart(2, '0')}`} />
+                <ReaderQuiz contestId={contestId} chapterId={currentChapter?.id || `cap-${String(currentChapterNumero).padStart(2, '0')}`} subCareerKey={subCareerKey} />
               </div>
             )}
 

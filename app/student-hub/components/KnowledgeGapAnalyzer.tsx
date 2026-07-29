@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { getContestKnowledgeGaps } from '@/data/contest-materials';
+import { getContestKnowledgeGaps, getContestSubCareerKnowledgeGaps } from '@/data/contest-materials';
 import type { KnowledgeGap as TopicGap } from '@/data/contest-materials';
+import type { SubCareerKnowledgeGap } from '@/data/sub-career-content';
 import {
   AlertTriangle,
   Target,
@@ -24,9 +25,10 @@ import {
 
 interface KnowledgeGapAnalyzerProps {
   activeContestId?: string;
+  subCareerKey?: string;
 }
 
-export default function KnowledgeGapAnalyzer({ activeContestId = 'minint' }: KnowledgeGapAnalyzerProps) {
+export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCareerKey }: KnowledgeGapAnalyzerProps) {
   const [gaps, setGaps] = useState<TopicGap[]>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem(`preparacao_knowledge_gaps_${activeContestId}`);
@@ -36,6 +38,27 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint' }: Kno
         } catch (e) {
           console.error(e);
         }
+      }
+    }
+    // Load sub-career gaps if subCareerKey is provided
+    if (subCareerKey) {
+      const subGaps = getContestSubCareerKnowledgeGaps(activeContestId, subCareerKey);
+      if (subGaps.length > 0) {
+        return subGaps.map(g => ({
+          id: g.id,
+          subject: g.subject,
+          topicName: g.topicName,
+          accuracy: g.accuracy,
+          totalQuestions: g.totalQuestions,
+          correctAnswers: g.correctAnswers,
+          errorReason: g.errorReason,
+          recommendedAction: g.recommendedAction,
+          riskLevel: g.riskLevel,
+          trend: g.trend,
+          lastTested: g.lastTested,
+          priority: g.priority,
+          drillQuestions: g.drillQuestions || [],
+        }));
       }
     }
     return getContestKnowledgeGaps(activeContestId);

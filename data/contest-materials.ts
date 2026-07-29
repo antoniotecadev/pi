@@ -1,4 +1,15 @@
 import { Concurso } from '@/interface/Concurso';
+import {
+  getSubCareerData,
+  getSubCareerChapters,
+  getSubCareerQuizzes,
+  getSubCareerKnowledgeGaps,
+  listAllSubCareers,
+  getSubCareersByMinistry,
+  SubCareerChapter,
+  SubCareerQuizQuestion,
+  SubCareerKnowledgeGap,
+} from './sub-career-content';
 
 // ──────────────────────────────────────────────────────────────
 // 1. INTERFACES/TYPES
@@ -1520,3 +1531,63 @@ export function getContestMaterialData(contestId: string): ContestMaterialData {
       return buildFallbackData(contestId);
   }
 }
+
+// ──────────────────────────────────────────────────────────────
+// 12. INTEGRAÇÃO COM SUB-CAREER-CONTENT.TS
+// ──────────────────────────────────────────────────────────────
+
+/**
+ * Mapa de concursos para sub-carreiras disponíveis.
+ * Cada concurso pode ter múltiplas sub-carreiras.
+ */
+export const CONTEST_SUB_CAREER_MAP: Record<string, string[]> = {
+  'minsa': ['minsa-medico', 'minsa-enfermeiro', 'minsa-farmaceutico', 'minsa-laboratorista', 'minsa-administrativo'],
+  'med': ['med-primario', 'med-secundario', 'med-matematica', 'med-portugues', 'med-historia', 'med-geografia', 'med-fisica-quimica'],
+  'minint': ['minint-pn', 'minint-sic', 'minint-sme', 'minint-spcb', 'minint-spe'],
+};
+
+/**
+ * Obtém as sub-carreiras disponíveis para um concurso.
+ */
+export function getSubCareersForContest(contestId: string): string[] {
+  return CONTEST_SUB_CAREER_MAP[contestId] || [];
+}
+
+/**
+ * Obtém os capítulos de uma sub-carreira específica dentro de um concurso.
+ * @param contestId - ID do concurso (minsa, med, minint)
+ * @param subCareerKey - Chave da sub-carreira (ex: minsa-medico)
+ */
+export function getContestSubCareerChapters(contestId: string, subCareerKey: string): SubCareerChapter[] {
+  const validSubCareers = getSubCareersForContest(contestId);
+  if (!validSubCareers.includes(subCareerKey)) return [];
+  return getSubCareerChapters(subCareerKey);
+}
+
+/**
+ * Obtém os quizzes de uma sub-carreira específica dentro de um concurso.
+ */
+export function getContestSubCareerQuizzes(contestId: string, subCareerKey: string): SubCareerQuizQuestion[] {
+  const validSubCareers = getSubCareersForContest(contestId);
+  if (!validSubCareers.includes(subCareerKey)) return [];
+  return getSubCareerQuizzes(subCareerKey);
+}
+
+/**
+ * Obtém os knowledge gaps de uma sub-carreira específica dentro de um concurso.
+ */
+export function getContestSubCareerKnowledgeGaps(contestId: string, subCareerKey: string): SubCareerKnowledgeGap[] {
+  const validSubCareers = getSubCareersForContest(contestId);
+  if (!validSubCareers.includes(subCareerKey)) return [];
+  return getSubCareerKnowledgeGaps(subCareerKey);
+}
+
+/**
+ * Obtém um capítulo específico de uma sub-carreira pelo número.
+ */
+export function getContestSubCareerChapterByNumber(contestId: string, subCareerKey: string, chapterNumero: number): SubCareerChapter | undefined {
+  const chapters = getContestSubCareerChapters(contestId, subCareerKey);
+  return chapters.find(c => c.numero === chapterNumero);
+}
+
+export { listAllSubCareers, getSubCareersByMinistry };

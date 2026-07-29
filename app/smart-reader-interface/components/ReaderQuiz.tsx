@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle2, XCircle, ArrowRight, Trophy, RotateCcw, Lock, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { getContestQuizQuestions } from '@/data/contest-materials';
+import { getContestQuizQuestions, getContestSubCareerQuizzes } from '@/data/contest-materials';
+import type { SubCareerQuizQuestion } from '@/data/sub-career-content';
 import { isPremiumActive } from '@/lib/premium';
 
 interface Question {
@@ -18,11 +19,12 @@ interface Question {
 interface ReaderQuizProps {
   contestId?: string;
   chapterId?: string;
+  subCareerKey?: string;
 }
 
 type AnswerState = 'unanswered' | 'correct' | 'wrong';
 
-export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01' }: ReaderQuizProps) {
+export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01', subCareerKey }: ReaderQuizProps) {
   const router = useRouter();
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentQ, setCurrentQ] = useState(0);
@@ -36,14 +38,29 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01' 
   useEffect(() => {
     const premium = isPremiumActive();
     setIsPremium(premium);
-    const loadedQuestions = getContestQuizQuestions(contestId, chapterId);
+    // Prefer sub-career quizzes if subCareerKey is provided
+    let loadedQuestions: Question[] = [];
+    if (subCareerKey) {
+      const subQuizzes = getContestSubCareerQuizzes(contestId, subCareerKey);
+      loadedQuestions = subQuizzes.map(q => ({
+        id: q.id,
+        pergunta: q.pergunta,
+        opcoes: q.opcoes,
+        correta: q.correta,
+        explicacao: q.explicacao,
+        trecho: '',
+      }));
+    }
+    if (loadedQuestions.length === 0) {
+      loadedQuestions = getContestQuizQuestions(contestId, chapterId);
+    }
     if (loadedQuestions && loadedQuestions.length > 0) {
       // Free users: limit to 2 questions
       const limitedQuestions = premium ? loadedQuestions : loadedQuestions.slice(0, 2);
       setQuestions(limitedQuestions);
     }
     setLoading(false);
-  }, [contestId, chapterId]);
+  }, [contestId, chapterId, subCareerKey]);
 
   const q = questions[currentQ];
   const totalCorrect = Object.entries(states).filter(([, v]) => v === 'correct').length;
