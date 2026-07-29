@@ -17,7 +17,7 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://preparacaointeligente.ao';
+const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://preparacaointeligente.vercel.app';
 
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
