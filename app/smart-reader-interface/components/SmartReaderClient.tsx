@@ -740,7 +740,7 @@ export default function SmartReaderClient() {
               exit={{ y: -60, opacity: 0 }}
               className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-card/95 backdrop-blur-md border border-border px-3 sm:px-4 py-2 rounded-full shadow-2xl flex items-center gap-2 sm:gap-3 max-w-[95vw] overflow-x-auto"
             >
-              <div className="flex items-center gap-2 border-r border-border pr-2 sm:pr-3 flex-shrink-0">
+              <div className="flex items-center gap-2 border-r border-border pr-2 sm:pr-3 shrink-0">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
                 <span className="text-xs font-800 text-foreground uppercase tracking-wider hidden xs:inline">
                   Modo Foco
@@ -748,13 +748,13 @@ export default function SmartReaderClient() {
               </div>
 
               {/* Minimalist reading progress */}
-              <div className="flex items-center gap-1.5 text-xs text-foreground font-600 flex-shrink-0">
+              <div className="flex items-center gap-1.5 text-xs text-foreground font-600 shrink-0">
                 <Clock size={12} className="text-primary" />
                 <span>{readingProgress}% lido</span>
               </div>
 
               {/* Screen Dimmer Level Selector */}
-              <div className="flex items-center gap-1 border-l border-r border-border px-1.5 sm:px-2 flex-shrink-0">
+              <div className="flex items-center gap-1 border-l border-r border-border px-1.5 sm:px-2 shrink-0">
                 <span className="text-[10px] font-700 text-muted-foreground uppercase mr-1 hidden md:inline">
                   Luz Foco:
                 </span>
@@ -794,7 +794,7 @@ export default function SmartReaderClient() {
               </div>
 
               {/* Quick controls */}
-              <div className="flex items-center gap-1 border-r border-border pr-1.5 sm:pr-2 flex-shrink-0">
+              <div className="flex items-center gap-1 border-r border-border pr-1.5 sm:pr-2 shrink-0">
                 <button
                   onClick={() => setTheme(theme === 'day' ? 'night' : theme === 'night' ? 'sepia' : 'day')}
                   className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
@@ -833,7 +833,7 @@ export default function SmartReaderClient() {
               {/* Exit Focus Mode Button */}
               <button
                 onClick={() => setFocusMode(false)}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-700 px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer flex-shrink-0 shadow-sm active:scale-95"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-700 px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer shrink-0 shadow-sm active:scale-95"
                 title="Sair do Modo Foco (Pressione Esc)"
               >
                 <EyeOff size={13} />
@@ -861,7 +861,7 @@ export default function SmartReaderClient() {
               <AppLogo size={28} onClick={() => router.push('/')} />
               <div className="hidden sm:block">
                 <p className="text-xs text-muted-foreground leading-none">{contestInfo?.sigla || 'MININT'} · {contestInfo?.area || 'Função Pública'}</p>
-                <p className="text-sm font-600 text-foreground leading-tight truncate max-w-[220px]">
+                <p className="text-sm font-600 text-foreground leading-tight truncate max-w-55">
                   {currentChapter ? `Cap. ${currentChapter.numero} — ${currentChapter.titulo}` : 'A carregar...'}
                 </p>
               </div>
@@ -1076,7 +1076,7 @@ export default function SmartReaderClient() {
               <div className="flex items-center gap-3 mb-2">
                 <button
                   onClick={toggleTtsSpeech}
-                  className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center hover:opacity-90 transition-opacity flex-shrink-0 cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center hover:opacity-90 transition-opacity shrink-0 cursor-pointer"
                   title={ttsPlaying ? 'Pausar leitura' : 'Ouvir capítulo em Português'}
                 >
                   {ttsPlaying ? <Pause size={15} /> : <Play size={15} />}
@@ -1187,7 +1187,7 @@ export default function SmartReaderClient() {
                 }`}
               >
                 <div
-                  className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${
+                  className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
                     ch.concluido
                       ? 'bg-green-500 text-white'
                       : ch.atual
@@ -1284,7 +1284,7 @@ export default function SmartReaderClient() {
 
             {/* Premium upsell banner for free users */}
             {showPremiumBanner && (
-              <div className="mb-8 p-5 bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5 border border-primary/20 rounded-2xl relative overflow-hidden group">
+              <div className="mb-8 p-5 bg-linear-to-r from-primary/5 via-primary/10 to-primary/5 border border-primary/20 rounded-2xl relative overflow-hidden group">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,var(--primary)_0%,transparent_60%)] opacity-5" />
                 <div className="relative z-10">
                   <div className="flex items-center gap-2 mb-2">
@@ -1302,7 +1302,7 @@ export default function SmartReaderClient() {
                       className="flex items-center gap-2 bg-primary text-primary-foreground text-xs font-700 px-4 py-2.5 rounded-xl hover:opacity-90 transition-all active:scale-95 shadow-sm"
                     >
                       <Sparkles size={14} />
-                      Desbloquear Premium — 12.000 Kz
+                      Desbloquear Premium — 500 Kz
                     </button>
                     <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
                       <div className="flex -space-x-1">
@@ -1345,7 +1345,7 @@ export default function SmartReaderClient() {
                 {Array.from({ length: 8 }).map((_, i) => (
                   <div
                     key={`wm-${i}`}
-                    className="absolute text-primary/[0.04] text-xs font-500 whitespace-nowrap"
+                    className="absolute text-primary/4 text-xs font-500 whitespace-nowrap"
                     style={{
                       top: `${i * 14}%`,
                       left: '-10%',
@@ -1557,7 +1557,7 @@ export default function SmartReaderClient() {
 
               {recordingError && (
                 <div className="text-[10px] text-red-500 bg-red-500/5 p-2 rounded-lg border border-red-500/10 flex items-start gap-1">
-                  <AlertCircle size={10} className="mt-0.5 flex-shrink-0" />
+                  <AlertCircle size={10} className="mt-0.5 shrink-0" />
                   <span>{recordingError}</span>
                 </div>
               )}
@@ -1650,7 +1650,7 @@ export default function SmartReaderClient() {
                   {notes.map((note) => (
                     <div
                       key={note.id}
-                      className="group border border-border hover:border-primary/20 rounded-xl p-3 bg-card hover:bg-primary/[0.01] transition-all relative space-y-2 overflow-hidden text-foreground"
+                      className="group border border-border hover:border-primary/20 rounded-xl p-3 bg-card hover:bg-primary/1 transition-all relative space-y-2 overflow-hidden text-foreground"
                     >
                       <div className="flex items-center justify-between text-[9px] text-muted-foreground">
                         <span className="font-600 text-primary bg-primary/5 px-1.5 py-0.5 rounded-md">
@@ -1659,7 +1659,7 @@ export default function SmartReaderClient() {
                         <span>{note.data}</span>
                       </div>
 
-                      <p className="text-[11px] leading-relaxed break-words font-500 whitespace-pre-line text-foreground/90">
+                      <p className="text-[11px] leading-relaxed wrap-break-word font-500 whitespace-pre-line text-foreground/90">
                         {note.texto}
                       </p>
 

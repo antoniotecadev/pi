@@ -151,7 +151,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col relative overflow-hidden">
       {/* Background Glow Overlay */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[500px] pointer-events-none z-0">
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-125 pointer-events-none z-0">
         <div className="absolute top-10 left-1/4 w-80 h-80 bg-primary/10 rounded-full blur-3xl" />
         <div className="absolute top-20 right-1/4 w-80 h-80 bg-accent/15 rounded-full blur-3xl" />
       </div>
@@ -212,7 +212,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
             </h1>
 
             <p className="text-muted-foreground text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-              Atualmente, estão em decorrer em Angola os concursos do <strong className="text-foreground">MININT</strong>, <strong className="text-foreground">MINSA</strong> e <strong className="text-foreground">MED</strong>. 
+              Actualmente, estão em decorrer em Angola os concursos do <strong className="text-foreground">MININT</strong>, <strong className="text-foreground">MINSA</strong> e <strong className="text-foreground">MED</strong>. 
               Selecione seu concurso para aceder ao material específico.
             </p>
           </motion.div>
@@ -462,7 +462,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
               {/* Selected Concurso Header Summary Card */}
               <div
                 className="rounded-2xl p-6 border shadow-sm flex items-center justify-between"
-                style={{ backgroundColor: selected.bgLight, borderColor: selected.borderColor }}
+                style={{ /* backgroundColor: selected.bgLight, */ borderColor: selected.borderColor }}
               >
                 <div className="flex items-center gap-4">
                   <div className="w-14 h-14 rounded-2xl bg-white/80 dark:bg-slate-900/80 flex items-center justify-center text-3xl shadow-sm">
@@ -682,7 +682,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
 
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mb-6">
                 Este órgão não possui edital com candidaturas ativas no momento em Angola. 
-                Os únicos concursos com inscrições e fases abertas atualmente são o <strong className="text-foreground">MININT</strong>, <strong className="text-foreground">MINSA</strong> e <strong className="text-foreground">MED</strong>.
+                Os únicos concursos com inscrições e fases abertas actualmente são o <strong className="text-foreground">MININT</strong>, <strong className="text-foreground">MINSA</strong> e <strong className="text-foreground">MED</strong>.
               </p>
 
               <div className="space-y-3">

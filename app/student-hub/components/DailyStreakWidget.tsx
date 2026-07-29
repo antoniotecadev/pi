@@ -311,7 +311,7 @@ export default function DailyStreakWidget() {
       {activeTab === 'streak' ? (
         <div className="space-y-6">
           {/* Main Streak Hero Card */}
-          <div className="bg-gradient-to-br from-orange-500/10 via-amber-500/5 to-transparent border border-orange-500/20 rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+          <div className="bg-linear-to-br from-orange-500/10 via-amber-500/5 to-transparent border border-orange-500/20 rounded-2xl p-5 sm:p-6 relative overflow-hidden">
             <div className="absolute right-0 top-0 -translate-y-6 translate-x-6 opacity-10 pointer-events-none">
               <Flame size={200} className="text-orange-500 fill-orange-500" />
             </div>
@@ -320,7 +320,7 @@ export default function DailyStreakWidget() {
               {/* Counter Display */}
               <div className="flex items-center gap-4">
                 <div className="relative flex items-center justify-center">
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-tr from-orange-600 to-amber-500 text-white flex flex-col items-center justify-center shadow-lg transform hover:scale-105 transition-transform">
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-linear-to-tr from-orange-600 to-amber-500 text-white flex flex-col items-center justify-center shadow-lg transform hover:scale-105 transition-transform">
                     <Flame size={32} className="fill-white animate-bounce" />
                     <span className="text-2xl sm:text-3xl font-900 leading-none mt-0.5">{streakCount}</span>
                   </div>
@@ -364,7 +364,7 @@ export default function DailyStreakWidget() {
                   className={`px-5 py-3 rounded-xl text-xs font-800 transition-all cursor-pointer shadow-md active:scale-95 flex items-center justify-center gap-2 ${
                     todayCompleted
                       ? 'bg-green-600 hover:bg-green-700 text-white'
-                      : 'bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white'
+                      : 'bg-linear-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white'
                   }`}
                 >
                   {todayCompleted ? (
@@ -458,7 +458,7 @@ export default function DailyStreakWidget() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 min-w-[180px]">
+              <div className="flex items-center gap-3 min-w-45">
                 <div className="flex-1 space-y-1">
                   <div className="flex justify-between text-[10px] font-700 text-muted-foreground">
                     <span>Progresso</span>
@@ -561,7 +561,7 @@ export default function DailyStreakWidget() {
       {showCelebration && celebrationBadge && (
         <div className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-card border border-orange-500/40 rounded-3xl p-6 sm:p-8 w-full max-w-sm text-center shadow-2xl space-y-5 relative overflow-hidden animate-scale-up">
-            <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500" />
+            <div className="absolute top-0 left-0 w-full h-2 bg-linear-to-r from-orange-500 via-amber-500 to-yellow-500" />
 
             <div className="w-20 h-20 rounded-2xl bg-orange-500/15 border-2 border-orange-500/30 text-4xl flex items-center justify-center mx-auto shadow-lg animate-bounce">
               {celebrationBadge.icon}
@@ -589,7 +589,7 @@ export default function DailyStreakWidget() {
                 setShowCelebration(false);
                 setCelebrationBadge(null);
               }}
-              className="w-full bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-800 text-xs py-3 rounded-xl transition-all cursor-pointer shadow-md active:scale-95"
+              className="w-full bg-linear-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-800 text-xs py-3 rounded-xl transition-all cursor-pointer shadow-md active:scale-95"
             >
               Continuar os Estudos 🔥
             </button>

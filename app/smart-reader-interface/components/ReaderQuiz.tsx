@@ -176,7 +176,7 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
 
         {/* Premium upsell for free users */}
         {!isPremium && (
-          <div className="mt-6 p-4 bg-gradient-to-r from-primary/5 to-primary/10 border border-primary/20 rounded-xl">
+          <div className="mt-6 p-4 bg-linear-to-r from-primary/5 to-primary/10 border border-primary/20 rounded-xl">
             <div className="flex items-center gap-2 mb-2">
               <Lock size={14} className="text-primary" />
               <p className="text-sm font-700 text-foreground">Quiz completo disponível no Premium</p>
@@ -250,7 +250,7 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
                 className={cls}
               >
                 <span
-                  className={`w-6 h-6 rounded-full border flex items-center justify-center text-xs font-700 flex-shrink-0 ${
+                  className={`w-6 h-6 rounded-full border flex items-center justify-center text-xs font-700 shrink-0 ${
                     answered && isCorrect
                       ? 'bg-green-500 border-green-500 text-white'
                       : answered && isSelected
@@ -275,7 +275,7 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
         {showExplanation[q.id] && (
           <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-xl animate-slide-up">
             <div className="flex items-start gap-2">
-              <div className="w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center flex-shrink-0 mt-0.5">
+              <div className="w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5">
                 <span className="text-[10px] font-700">!</span>
               </div>
               <div>
@@ -292,7 +292,7 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
         {/* Correct answer celebration */}
         {states[q.id] === 'correct' && (
           <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-xl animate-slide-up flex items-center gap-2">
-            <CheckCircle2 size={16} className="text-green-600 flex-shrink-0" />
+            <CheckCircle2 size={16} className="text-green-600 shrink-0" />
             <p className="text-sm font-600 text-green-700">Resposta correcta! Muito bem.</p>
           </div>
         )}

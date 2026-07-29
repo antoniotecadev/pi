@@ -31,7 +31,7 @@ export default function PremiumBadge({
 
   return (
     <span
-      className={`inline-flex items-center rounded-full font-700 bg-gradient-to-r from-amber-400 to-yellow-500 text-amber-950 shadow-sm ${sizeClasses[size]}`}
+      className={`inline-flex items-center rounded-full font-700 bg-linear-to-r from-amber-400 to-yellow-500 text-amber-950 shadow-sm ${sizeClasses[size]}`}
     >
       {showIcon && <Sparkles size={iconSizes[size]} />}
       Premium

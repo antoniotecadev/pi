@@ -481,10 +481,10 @@ export default function AudioLibrary() {
     <div className="space-y-6">
       {/* Audio Player Card (Sticky or Top Featured) */}
       {currentTrack && (
-        <div className="bg-gradient-to-r from-primary/10 via-card to-card border border-primary/25 rounded-3xl p-6 shadow-xl relative overflow-hidden space-y-4">
+        <div className="bg-linear-to-r from-primary/10 via-card to-card border border-primary/25 rounded-3xl p-6 shadow-xl relative overflow-hidden space-y-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center text-2xl font-800 shadow-lg relative flex-shrink-0">
+              <div className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center text-2xl font-800 shadow-lg relative shrink-0">
                 <Headphones size={28} className={isPlaying ? 'animate-bounce' : ''} />
                 {isPlaying && (
                   <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-card animate-ping" />

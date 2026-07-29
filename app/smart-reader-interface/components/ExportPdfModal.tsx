@@ -67,12 +67,12 @@ export default function ExportPdfModal({
     },
     {
       artigo: 'Artigo 18º — Formação Contínua & Aperfeiçoamento',
-      resumo: 'O Estado obriga-se a prestar formação profissional contínua ao funcionário para atualização de competências e adaptação às novas tecnologias de gestão pública.',
+      resumo: 'O Estado obriga-se a prestar formação profissional contínua ao funcionário para actualização de competências e adaptação às novas tecnologias de gestão pública.',
       importancia: 'Média (Frequente no MED & MINSA)'
     },
     {
       artigo: 'Artigo 22º — Dever de Lealdade e Constituição',
-      resumo: 'Impuõe a atuação com inteira fidelidade ao Estado, à Constituição e às leis vigentes, primando pelo interesse público sobre interesses particulares.',
+      resumo: 'Impuõe a actuação com inteira fidelidade ao Estado, à Constituição e às leis vigentes, primando pelo interesse público sobre interesses particulares.',
       importancia: 'Alta (Questão Clássica de Exame)'
     },
     {
@@ -291,7 +291,7 @@ export default function ExportPdfModal({
                   </p>
                 </div>
 
-                <div className="text-right text-[11px] text-slate-500 font-mono flex-shrink-0">
+                <div className="text-right text-[11px] text-slate-500 font-mono shrink-0">
                   <p className="font-700 text-slate-800">Emissão: {dateFormatted}</p>
                   <p>Candidato: {candidateName}</p>
                   <p>BI: {candidateBI}</p>

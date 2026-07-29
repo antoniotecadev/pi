@@ -84,7 +84,7 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     fases: [
       { numero: 1, titulo: 'Fase 1: Legislação do Estado & Direitos Humanos', descricao: 'Bases constitucionais, princípios da administração pública e direitos fundamentais.' },
       { numero: 2, titulo: 'Fase 2: Legislação Específica da Segurança', descricao: 'Lei Orgânica da PNA/SIC, estatutos disciplinares e regulamentos das Forças de Segurança.' },
-      { numero: 3, titulo: 'Fase 3: Raciocínio Lógico & Cultura Geral', descricao: 'Lógica dedutiva, história de Angola e atualidades geopolíticas e sociais.' },
+      { numero: 3, titulo: 'Fase 3: Raciocínio Lógico & Cultura Geral', descricao: 'Lógica dedutiva, história de Angola e actualidades geopolíticas e sociais.' },
       { numero: 4, titulo: 'Fase 4: Simulados Intensivos & Casos Práticos', descricao: 'Resolução de provas anteriores do MININT e simulados com tempo cronometrado.' }
     ],
     materiais: [
@@ -783,7 +783,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
       {/* Selected Contest Banner & Roadmap Hero */}
       <div
         className="rounded-2xl border p-5 relative overflow-hidden transition-all duration-300"
-        style={{ backgroundColor: currentContest.bgLight, borderColor: currentContest.borderColor }}
+        style={{ /* backgroundColor: currentContest.bgLight ,*/ borderColor: currentContest.borderColor }}
       >
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
@@ -1024,7 +1024,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
                   key={material.id}
                   className={`group border rounded-2xl p-4 bg-card transition-all relative flex flex-col justify-between space-y-3 ${
                     isConcluido
-                      ? 'border-green-500/20 bg-green-500/[0.02] opacity-95'
+                      ? 'border-green-500/20 bg-green-500/2 opacity-95'
                       : isEmProgresso
                       ? 'border-primary/40 ring-1 ring-primary/10 shadow-sm'
                       : 'border-border hover:border-border/80'

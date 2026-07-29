@@ -94,7 +94,7 @@ export const PAYMENT_METHODS: PaymentMethodData[] = [
   },
 ];
 
-export const PREMIUM_PRICE = '12.000 Kz';
+export const PREMIUM_PRICE = '500 Kz';
 
 // ──────────────────────────────────────────────────────────────
 // 2. DEVICE FINGERPRINT

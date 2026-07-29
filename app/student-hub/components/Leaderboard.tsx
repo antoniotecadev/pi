@@ -112,7 +112,7 @@ export default function Leaderboard({
   return (
     <div className="bg-card border border-border rounded-2xl shadow-card overflow-hidden">
       {/* Header section with theme colors */}
-      <div className="px-5 py-4 border-b border-border bg-gradient-to-r from-primary/5 to-transparent flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="px-5 py-4 border-b border-border bg-linear-to-r from-primary/5 to-transparent flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-sm">
             <Trophy size={18} className="fill-primary/10" />
@@ -256,7 +256,7 @@ export default function Leaderboard({
 
                 {/* Vertical Podium Column */}
                 <div
-                  className={`w-full ${podiumHeight} bg-gradient-to-t rounded-t-xl border border-b-0 flex flex-col justify-end p-2 transition-all duration-500 ${
+                  className={`w-full ${podiumHeight} bg-linear-to-t rounded-t-xl border border-b-0 flex flex-col justify-end p-2 transition-all duration-500 ${
                     is1st
                       ? 'from-amber-400/20 to-amber-400/5 border-amber-400/20'
                       : is2nd
@@ -299,7 +299,7 @@ export default function Leaderboard({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {/* Rank Number & Trend */}
-                    <div className="flex items-center gap-1.5 w-8 flex-shrink-0">
+                    <div className="flex items-center gap-1.5 w-8 shrink-0">
                       <span className="text-xs font-800 text-muted-foreground">
                         #{globalRank}
                       </span>
@@ -314,7 +314,7 @@ export default function Leaderboard({
 
                     {/* Compact Circle Avatar */}
                     <div
-                      className={`w-7.5 h-7.5 rounded-lg flex items-center justify-center text-xs font-800 flex-shrink-0 ${
+                      className={`w-7.5 h-7.5 rounded-lg flex items-center justify-center text-xs font-800 shrink-0 ${
                         competitor.isCurrentUser
                           ? 'bg-primary text-primary-foreground'
                           : 'bg-muted text-foreground'
@@ -339,7 +339,7 @@ export default function Leaderboard({
                   </div>
 
                   {/* Competitor Score metrics */}
-                  <div className="text-right flex-shrink-0">
+                  <div className="text-right shrink-0">
                     {activeFilter === 'performance' ? (
                       <div>
                         <span className="text-xs font-800 text-foreground">{competitor.quizAverage}%</span>
@@ -365,7 +365,7 @@ export default function Leaderboard({
 
         {/* Motivational Banner showing your active position */}
         <div className="p-3.5 bg-primary/5 border border-primary/10 rounded-xl flex items-start gap-2.5">
-          <Zap size={14} className="text-primary mt-0.5 flex-shrink-0" />
+          <Zap size={14} className="text-primary mt-0.5 shrink-0" />
           <div className="space-y-0.5">
             <p className="text-xs font-750 text-foreground">
               Você está na <span className="text-primary font-850">{userRank}ª posição</span> geral!

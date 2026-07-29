@@ -23,7 +23,11 @@ import {
   Check,
   Lightbulb,
   Play,
-  RotateCcw
+  RotateCcw,
+  ShieldAlert,
+  HeartPulse,
+  Briefcase,
+  Landmark
 } from 'lucide-react';
 
 interface SectorInfo {
@@ -33,7 +37,7 @@ interface SectorInfo {
   color: string;
   bgColor: string;
   borderColor: string;
-  icon: string;
+  icon: any;
   subscribers: string;
   description: string;
 }
@@ -46,7 +50,7 @@ const sectors: SectorInfo[] = [
     color: 'text-red-600 dark:text-red-400',
     bgColor: 'bg-red-500/10',
     borderColor: 'border-red-500/30',
-    icon: '👮‍♂️',
+    icon: <ShieldAlert />,
     subscribers: '12.4k inscritos',
     description: 'Polícia Nacional, Serviços de Migração e Bombeiros'
   },
@@ -57,7 +61,7 @@ const sectors: SectorInfo[] = [
     color: 'text-emerald-600 dark:text-emerald-400',
     bgColor: 'bg-emerald-500/10',
     borderColor: 'border-emerald-500/30',
-    icon: '🩺',
+    icon: <HeartPulse />,
     subscribers: '18.9k inscritos',
     description: 'Médicos, Enfermeiros e Técnicos de Diagnóstico'
   },
@@ -68,7 +72,7 @@ const sectors: SectorInfo[] = [
     color: 'text-blue-600 dark:text-blue-400',
     bgColor: 'bg-blue-500/10',
     borderColor: 'border-blue-500/30',
-    icon: '📚',
+    icon: <BookOpen />,
     subscribers: '24.1k inscritos',
     description: 'Professores do Ensino Primário e Secundário'
   },
@@ -79,7 +83,7 @@ const sectors: SectorInfo[] = [
     color: 'text-amber-600 dark:text-amber-400',
     bgColor: 'bg-amber-500/10',
     borderColor: 'border-amber-500/30',
-    icon: '💼',
+    icon: <Briefcase />,
     subscribers: '9.8k inscritos',
     description: 'Fiscais Tributários, Aduaneiros e Auditores'
   },
@@ -90,7 +94,7 @@ const sectors: SectorInfo[] = [
     color: 'text-cyan-600 dark:text-cyan-400',
     bgColor: 'bg-cyan-500/10',
     borderColor: 'border-cyan-500/30',
-    icon: '🏛️',
+    icon: <Landmark />,
     subscribers: '7.3k inscritos',
     description: 'Banco Central, INSS e Setor Financeiro'
   }
@@ -168,27 +172,27 @@ const stats = [
   { value: '15.000+', label: 'Candidatos Ativos em Angola', icon: Users },
   { value: '94.8%', label: 'Taxa de Aprovados', icon: Award },
   { value: '50.000+', label: 'Questões Respondidas', icon: CheckCircle2 },
-  { value: '100%', label: 'Atualizado com Editais 2026', icon: Sparkles }
+  { value: '100%', label: 'Actualizado com Editais 2026', icon: Sparkles }
 ];
 
 const testimonials = [
   {
     name: 'Dr. Manuel Domingos',
-    role: 'Aprovado em 1.º Lugar no Concurso MINSA 2025',
+    role: 'Aprovado em 1.º Lugar no Concurso MINSA 2022',
     location: 'Luanda',
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150',
     comment: 'A funcionalidade de simulados com IA me ajudou a dominar as pegadinhas da prova do Ministério da Saúde. Recomendo a todos em Angola!'
   },
   {
     name: 'Ana Paula Kiala',
-    role: 'Aprovada no Concurso AGT (Fiscal Tributária)',
+    role: 'Aprovada no Concurso AGT (Fiscal Tributária) 2023',
     location: 'Benguela',
     avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=150',
     comment: 'O Leitor Inteligente facilitou ler todo o Código Geral Tributário no meu telemóvel. Foi decisivo para a minha aprovação!'
   },
   {
     name: 'Inspector Hélder Santos',
-    role: 'Amitido no Concurso MININT 2025',
+    role: 'Admitido no Concurso MININT 2022',
     location: 'Huambo',
     avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=150',
     comment: 'Treinar questões com o cronómetro idêntico ao dia do exame tirou todo o meu nervosismo. Excelente plataforma!'
@@ -228,11 +232,11 @@ const HeroSection: React.FC = () => {
   return (
     <div className="relative min-h-screen bg-background text-foreground overflow-hidden">
       {/* Background Decorative Gradients & Mesh Effect */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[600px] pointer-events-none z-0">
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-150 pointer-events-none z-0">
         <div className="absolute top-10 left-1/4 w-96 h-96 bg-primary/15 rounded-full blur-3xl animate-pulse" />
         <div className="absolute top-20 right-1/4 w-96 h-96 bg-accent/20 rounded-full blur-3xl" />
         <div className="absolute top-60 left-1/3 w-80 h-80 bg-secondary/30 rounded-full blur-3xl" />
-        <div className="absolute inset-0 bg-[radial-gradient(#1B3A6B_1px,transparent_1px)] [background-size:24px_24px] opacity-10" />
+        <div className="absolute inset-0 bg-[radial-gradient(#1B3A6B_1px,transparent_1px)] bg-size-[24px_24px] opacity-10" />
       </div>
 
       {/* Hero Section Container */}
@@ -269,7 +273,7 @@ const HeroSection: React.FC = () => {
             className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.15]"
           >
             Prepare-se para Concursos Públicos com{' '}
-            <span className="bg-gradient-to-r from-primary via-accent to-blue-600 bg-clip-text text-transparent drop-shadow-sm">
+            <span className="bg-linear-to-r from-primary via-accent to-blue-600 bg-clip-text text-transparent drop-shadow-sm">
               Inteligência Artificial
             </span>
           </motion.h1>
@@ -324,7 +328,7 @@ const HeroSection: React.FC = () => {
           >
             <button
               onClick={() => router.push('/onboarding-contest-selection-screen')}
-              className="w-full sm:w-auto group relative inline-flex items-center justify-center gap-3 bg-gradient-to-r from-primary to-blue-700 hover:from-primary/90 hover:to-blue-800 text-primary-foreground text-base font-bold px-8 py-4 rounded-xl shadow-xl hover:shadow-primary/25 transition-all duration-300 transform hover:-translate-y-0.5"
+              className="w-full sm:w-auto group relative inline-flex items-center justify-center gap-3 bg-linear-to-r from-primary to-blue-700 hover:from-primary/90 hover:to-blue-800 text-primary-foreground text-base font-bold px-8 py-4 rounded-xl shadow-xl hover:shadow-primary/25 transition-all duration-300 transform hover:-translate-y-0.5"
             >
               <span>Começar Preparação Grátis</span>
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
@@ -390,7 +394,7 @@ const HeroSection: React.FC = () => {
               </div>
 
               {/* Image with Dynamic Glow Overlay */}
-              <div className="relative aspect-[16/10] bg-slate-900 group overflow-hidden">
+              <div className="relative aspect-16/10 bg-slate-900 group overflow-hidden">
                 <img
                   src="/assets/images/herobanner.png"
                   alt={`Preparação para ${selectedSector.badge}`}
@@ -398,7 +402,7 @@ const HeroSection: React.FC = () => {
                 />
                 
                 {/* Sector Specific Info Overlay Banner */}
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent p-6 text-white">
+                <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-slate-950 via-slate-950/80 to-transparent p-6 text-white">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                       <div className="flex items-center gap-2 text-amber-400 font-semibold text-xs tracking-wider uppercase mb-1">
@@ -430,12 +434,12 @@ const HeroSection: React.FC = () => {
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: 0.8 }}
-              className="absolute -top-6 -left-4 sm:-left-6 bg-card/90 backdrop-blur-xl border border-border/80 p-4 rounded-2xl shadow-2xl hidden sm:flex items-center gap-3.5 z-20 max-w-[210px]"
+              className="absolute -top-6 -left-4 sm:-left-6 bg-card/90 backdrop-blur-xl border border-border/80 p-4 rounded-2xl shadow-2xl hidden sm:flex items-center gap-3.5 z-20 max-w-52.5"
             >
               <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
                 <svg className="w-12 h-12 -rotate-90">
-                  <circle cx="24" cy="24" r="18" className="stroke-muted fill-none stroke-[4]" />
-                  <circle cx="24" cy="24" r="18" className="stroke-primary fill-none stroke-[4]" strokeDasharray="113" strokeDashoffset="18" strokeLinecap="round" />
+                  <circle cx="24" cy="24" r="18" className="stroke-muted fill-none stroke-4" />
+                  <circle cx="24" cy="24" r="18" className="stroke-primary fill-none stroke-4" strokeDasharray="113" strokeDashoffset="18" strokeLinecap="round" />
                 </svg>
                 <span className="absolute text-xs font-bold text-foreground">85%</span>
               </div>
@@ -655,7 +659,7 @@ const HeroSection: React.FC = () => {
                   transition={{ duration: 0.3 }}
                   className="bg-card border border-border/80 hover:border-primary/50 rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group relative overflow-hidden"
                 >
-                  <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl ${feature.highlightColor} rounded-bl-full pointer-events-none opacity-50 group-hover:opacity-100 transition-opacity`} />
+                  <div className={`absolute top-0 right-0 w-32 h-32 bg-linear-to-bl ${feature.highlightColor} rounded-bl-full pointer-events-none opacity-50 group-hover:opacity-100 transition-opacity`} />
                   
                   <div>
                     <div className="flex items-center justify-between mb-5">
@@ -746,7 +750,7 @@ const HeroSection: React.FC = () => {
       {/* Bottom CTA Banner */}
       <div className="py-16 relative">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="relative rounded-3xl bg-gradient-to-r from-primary via-blue-900 to-indigo-950 text-white p-8 sm:p-12 overflow-hidden shadow-2xl border border-primary/30 text-center">
+          <div className="relative rounded-3xl bg-linear-to-r from-primary via-blue-900 to-indigo-950 text-white p-8 sm:p-12 overflow-hidden shadow-2xl border border-primary/30 text-center">
             
             {/* Ambient Lighting */}
             <div className="absolute top-0 right-0 w-80 h-80 bg-accent/20 rounded-full blur-3xl pointer-events-none" />

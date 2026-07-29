@@ -485,7 +485,7 @@ export default function StudentHubClient() {
     <div className={`min-h-screen ${themeClasses[theme]} transition-colors duration-300`}>
       {/* Header */}
       <header className="sticky top-0 z-30 bg-card border-b border-border shadow-sm">
-        <div className="max-w-screen-xl mx-auto px-4 sm:px-8 h-14 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <AppLogo size={32} onClick={() => router.push('/')} />
             <span className="font-display text-base font-bold text-primary hidden sm:block">
@@ -517,7 +517,7 @@ export default function StudentHubClient() {
             {!isPremium && (
               <button
                 onClick={() => router.push('/premium-access-payment-screen')}
-                className="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-xs font-extrabold px-3.5 py-1.5 rounded-xl transition-all shadow-md active:scale-95"
+                className="inline-flex items-center gap-1.5 bg-linear-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-xs font-extrabold px-3.5 py-1.5 rounded-xl transition-all shadow-md active:scale-95"
               >
                 <Crown size={13} />
                 <span className="hidden sm:inline">Seja Premium</span>
@@ -527,7 +527,7 @@ export default function StudentHubClient() {
         </div>
       </header>
 
-      <main className="max-w-screen-xl mx-auto px-4 sm:px-8 xl:px-12 py-8 space-y-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-8 xl:px-12 py-8 space-y-8">
         
         {/* Active Concurso Banner & Header */}
         <section>
@@ -572,7 +572,7 @@ export default function StudentHubClient() {
           {/* Active Concurso Card */}
           <div
             className="mt-4 rounded-3xl border p-5 sm:p-6 relative overflow-hidden shadow-sm"
-            style={{ backgroundColor: activeConcurso.bgLight, borderColor: activeConcurso.borderColor }}
+            style={{ /* backgroundColor: activeConcurso.bgLight,*/ borderColor: activeConcurso.borderColor }}
           >
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-4">
@@ -626,7 +626,7 @@ export default function StudentHubClient() {
         </section>
 
         {/* Daily Study Tip Card */}
-        <section className="bg-gradient-to-r from-primary/5 to-primary/10 border border-primary/20 rounded-2xl p-5 sm:p-6 shadow-sm relative overflow-hidden">
+        <section className="bg-linear-to-r from-primary/5 to-primary/10 border border-primary/20 rounded-2xl p-5 sm:p-6 shadow-sm relative overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
             <div className="flex items-start gap-3.5">
               <div className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-sm">
@@ -678,7 +678,7 @@ export default function StudentHubClient() {
               {/* Progress */}
               <div className="mt-5">
                 <div className="flex items-center justify-between mb-1.5 text-xs font-semibold">
-                  <span className="text-muted-foreground">Progresso do capítulo atual</span>
+                  <span className="text-muted-foreground">Progresso do capítulo actual</span>
                   <span className="text-primary font-bold">{currentChapter?.progresso ?? 0}%</span>
                 </div>
                 <div className="h-2 bg-muted rounded-full overflow-hidden">
@@ -932,7 +932,7 @@ export default function StudentHubClient() {
               <div className="space-y-3">
                 <button
                   onClick={() => router.push('/premium-access-payment-screen')}
-                  className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold text-sm shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-3.5 rounded-2xl bg-linear-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold text-sm shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Crown size={16} />
                   <span>Obter Acesso Premium Agora</span>

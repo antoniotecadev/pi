@@ -216,7 +216,7 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-border">
         <div className="flex items-start gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 flex items-center justify-center flex-shrink-0 text-xl font-800 shadow-xs">
+          <div className="w-11 h-11 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0 text-xl font-800 shadow-xs">
             <Brain size={22} />
           </div>
           <div className="space-y-1">
@@ -388,7 +388,7 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
                 >
                   <div className="flex items-start gap-3.5 flex-1">
                     <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg font-800 flex-shrink-0 ${
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg font-800 shrink-0 ${
                         gap.riskLevel === 'critical'
                           ? 'bg-red-500/10 text-red-600 dark:text-red-400'
                           : gap.riskLevel === 'warning'
@@ -584,10 +584,10 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
                             >
                               <span>{opt}</span>
                               {drillSubmitted && oIdx === q.correctIndex && (
-                                <CheckCircle2 size={16} className="text-green-600 flex-shrink-0" />
+                                <CheckCircle2 size={16} className="text-green-600 shrink-0" />
                               )}
                               {drillSubmitted && isSelected && !isCorrect && (
-                                <XCircle size={16} className="text-red-600 flex-shrink-0" />
+                                <XCircle size={16} className="text-red-600 shrink-0" />
                               )}
                             </button>
                           );
@@ -608,8 +608,8 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
                 <div className="pt-2 flex items-center justify-between gap-4 border-t border-border">
                   <span className="text-xs font-600 text-muted-foreground">
                     {drillSubmitted
-                      ? 'Desempenho atualizado com sucesso no gráfico de lacunas!'
-                      : 'Responda para atualizar o seu índice de precisão.'}
+                      ? 'Desempenho actualizado com sucesso no gráfico de lacunas!'
+                      : 'Responda para actualizar o seu índice de precisão.'}
                   </span>
 
                   {!drillSubmitted ? (

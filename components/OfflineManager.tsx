@@ -287,7 +287,7 @@ export default function OfflineManager() {
                     className="p-3 bg-muted/20 border border-border rounded-xl flex items-center justify-between gap-3 hover:border-primary/30 transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
                         {item.type === 'leitura' ? (
                           <BookOpen size={16} />
                         ) : item.type === 'questoes' ? (
@@ -307,7 +307,7 @@ export default function OfflineManager() {
                       </div>
                     </div>
 
-                    <div className="text-right flex-shrink-0 space-y-0.5">
+                    <div className="text-right shrink-0 space-y-0.5">
                       <span className="text-[11px] font-700 text-foreground block">
                         {(item.sizeKb / 1024).toFixed(2)} MB
                       </span>
@@ -322,7 +322,7 @@ export default function OfflineManager() {
 
             {/* Footer note */}
             <div className="bg-primary/5 border border-primary/20 rounded-xl p-3 text-xs text-muted-foreground flex items-center gap-2">
-              <Sparkles size={16} className="text-primary flex-shrink-0" />
+              <Sparkles size={16} className="text-primary shrink-0" />
               <span>
                 As tuas leituras no <strong>Smart Reader</strong> e pontuações do <strong>Histórico de Exercícios</strong> são guardadas automaticamente no navegador.
               </span>
