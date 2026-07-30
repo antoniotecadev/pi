@@ -15,6 +15,9 @@ export interface PremiumActivation {
   method: PaymentMethod;
 }
 
+// Número máximo de dispositivos permitidos
+export const MAX_DEVICES = 2;
+
 export interface DeviceInfo {
   fingerprint: string;
   type: 'pc' | 'phone';
@@ -219,7 +222,36 @@ export function isPremiumActive(): boolean {
       d => d.fingerprint === currentFingerprint && d.type === deviceType
     );
     
-    if (!deviceMatch) return false;
+    if (!deviceMatch) {
+      // Se o dispositivo não está registado, tenta registar (se houver slots)
+      const pcCount = data.devices.filter(d => d.type === 'pc').length;
+      const phoneCount = data.devices.filter(d => d.type === 'phone').length;
+      const totalDevices = data.devices.length;
+      
+      // Permite registar se não excedeu o limite total E o limite por tipo
+      const canAddPc = deviceType === 'pc' && pcCount < 1;
+      const canAddPhone = deviceType === 'phone' && phoneCount < 1;
+      
+      if (totalDevices < MAX_DEVICES && (canAddPc || canAddPhone)) {
+        data.devices.push({
+          fingerprint: currentFingerprint,
+          type: deviceType,
+          lastAccess: new Date().toISOString(),
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        return true;
+      }
+      
+      return false;
+    }
+    
+    // Actualizar último acesso do dispositivo
+    data.devices = data.devices.map(d =>
+      d.fingerprint === currentFingerprint
+        ? { ...d, lastAccess: new Date().toISOString() }
+        : d
+    );
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     
     return true;
   } catch {
@@ -239,7 +271,7 @@ export function getPremiumData(): PremiumActivation | null {
   }
 }
 
-export function activatePremium(code: string): { success: boolean; error?: string } {
+export async function activatePremium(code: string): Promise<{ success: boolean; error?: string }> {
   if (typeof window === 'undefined') {
     return { success: false, error: 'Ambiente não suportado' };
   }
@@ -259,12 +291,29 @@ export function activatePremium(code: string): { success: boolean; error?: strin
     
     const pending = JSON.parse(pendingRaw);
     
-    // Validar formato do código
+    // Validar formato do código (client-side, validação rápida)
     if (!code || !/^ACT-[A-Z0-9]{6}$/i.test(code)) {
       return { success: false, error: 'Código de activação inválido. Use o formato ACT-XXXXX.' };
     }
     
+    // VALIDAÇÃO SERVER-SIDE: verificar se o código existe, não expirou e não foi usado
     const fingerprint = generateDeviceFingerprint();
+    const validateResponse = await fetch('/api/premium/validate-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code: code.toUpperCase(),
+        phone: pending.phone,
+        fingerprint,
+      }),
+    });
+
+    const validateResult = await validateResponse.json();
+
+    if (!validateResult.valid) {
+      return { success: false, error: validateResult.error || 'Código inválido.' };
+    }
+    
     const deviceType = detectDeviceType();
     
     const activation: PremiumActivation = {
@@ -291,7 +340,8 @@ export function activatePremium(code: string): { success: boolean; error?: strin
     
     return { success: true };
   } catch (err) {
-    return { success: false, error: 'Erro ao activar Premium. Tente novamente.' };
+    console.error('Erro ao activar Premium:', err);
+    return { success: false, error: 'Erro ao activar Premium. Verifique sua conexão e tente novamente.' };
   }
 }
 

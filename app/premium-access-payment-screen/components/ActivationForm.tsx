@@ -23,7 +23,7 @@ export default function ActivationForm({ onActivated }: ActivationFormProps) {
     }
   }
 
-  function handleSubmit(e: React.FormEvent) {
+async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     
     if (!code.trim()) {
@@ -34,20 +34,17 @@ export default function ActivationForm({ onActivated }: ActivationFormProps) {
 
     setStatus('loading');
 
-    // Simula um pequeno delay para feedback visual
-    setTimeout(() => {
-      const result = activatePremium(code.trim());
-      
-      if (result.success) {
-        setStatus('success');
-        setTimeout(() => {
-          onActivated();
-        }, 1500);
-      } else {
-        setStatus('error');
-        setErrorMsg(result.error || 'Erro ao activar Premium.');
-      }
-    }, 800);
+    const result = await activatePremium(code.trim());
+    
+    if (result.success) {
+      setStatus('success');
+      setTimeout(() => {
+        onActivated();
+      }, 1500);
+    } else {
+      setStatus('error');
+      setErrorMsg(result.error || 'Erro ao activar Premium.');
+    }
   }
 
   if (status === 'success') {
@@ -99,7 +96,7 @@ export default function ActivationForm({ onActivated }: ActivationFormProps) {
 
         {status === 'error' && (
           <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl animate-slide-up">
-            <AlertCircle size={15} className="text-red-600 flex-shrink-0" />
+            <AlertCircle size={15} className="text-red-600 shrink-0" />
             <p className="text-sm text-red-700">{errorMsg}</p>
           </div>
         )}
