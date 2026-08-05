@@ -153,6 +153,15 @@ export default function SmartReaderClient() {
   }, []);
 
   useEffect(() => {
+    return () => {
+      isTtsSpeakingRef.current = false;
+      if (synthRef.current) {
+        synthRef.current.cancel();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem(`preparacao_bookmarks_${contestId}`);
       if (saved) {
@@ -190,14 +199,45 @@ export default function SmartReaderClient() {
     if (!synth) return null;
     const voices = synth.getVoices();
     if (!voices || voices.length === 0) return null;
-    return (
-      voices.find(v => v.lang === 'pt-PT') ||
-      voices.find(v => v.lang === 'pt-AO') ||
-      voices.find(v => v.lang === 'pt-BR') ||
-      voices.find(v => v.lang.startsWith('pt')) ||
-      voices.find(v => v.name.toLowerCase().includes('portuguese') || v.name.toLowerCase().includes('português')) ||
-      null
+
+    const ptVoices = voices.filter(
+      v =>
+        v.lang === 'pt-PT' ||
+        v.lang === 'pt-AO' ||
+        v.lang === 'pt-BR' ||
+        v.lang.toLowerCase().startsWith('pt') ||
+        v.name.toLowerCase().includes('portuguese') ||
+        v.name.toLowerCase().includes('português')
     );
+
+    if (ptVoices.length === 0) return null;
+
+    const qualityHints = ['online', 'natural', 'neural', 'google', 'premium', 'enhanced', 'wavenet'];
+    const roboticHints = ['espeak', 'compact', 'zira', 'pico', 'novelty'];
+
+    const score = (voice: SpeechSynthesisVoice): number => {
+      let total = 0;
+      const name = voice.name.toLowerCase();
+
+      if (voice.lang === 'pt-PT' || voice.lang === 'pt-AO') total += 5;
+      else if (voice.lang === 'pt-BR') total += 2;
+
+      if (voice.localService === false) total += 4;
+      if (qualityHints.some(hint => name.includes(hint))) total += 6;
+      if (roboticHints.some(hint => name.includes(hint))) total -= 6;
+
+      return total;
+    };
+
+    return [...ptVoices].sort((a, b) => score(b) - score(a))[0] ?? null;
+  };
+
+  const waitForSpeechVoices = async (synth: SpeechSynthesis, timeoutMs = 1200): Promise<void> => {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      if (synth.getVoices().length > 0) return;
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
   };
 
   const splitTextIntoSentenceChunks = (text: string): string[] => {
@@ -219,7 +259,7 @@ export default function SmartReaderClient() {
     return chunks.length > 0 ? chunks : [clean];
   };
 
-  const playTtsChunkSequence = (speed: number) => {
+  const playTtsChunkSequence = async (speed: number) => {
     if (!isTtsSpeakingRef.current || !synthRef.current || 'SpeechSynthesisUtterance' in window === false) return;
     const chunks = ttsChunksRef.current;
     const idx = ttsIndexRef.current;
@@ -232,6 +272,11 @@ export default function SmartReaderClient() {
 
     const chunkText = chunks[idx];
     const utterance = new SpeechSynthesisUtterance(chunkText);
+    const synth = synthRef.current;
+
+    await waitForSpeechVoices(synth);
+    if (!isTtsSpeakingRef.current) return;
+
     const ptVoice = getPortugueseVoice(synthRef.current);
 
     if (ptVoice) {
@@ -269,10 +314,37 @@ export default function SmartReaderClient() {
     };
 
     utteranceRef.current = utterance;
-    synthRef.current.speak(utterance);
+    synth.resume();
+    synth.speak(utterance);
   };
 
-  const toggleTtsSpeech = () => {
+  const startTtsSpeech = async () => {
+    if (!synthRef.current) {
+      toast.error('Áudio-leitura não suportada neste navegador.');
+      return;
+    }
+
+    if (!chapterContent) return;
+
+    isTtsSpeakingRef.current = false;
+    synthRef.current.cancel();
+    await new Promise(resolve => setTimeout(resolve, 80));
+
+    ttsChunksRef.current = splitTextIntoSentenceChunks(chapterContent);
+    ttsIndexRef.current = 0;
+    isTtsSpeakingRef.current = true;
+    setTtsPlaying(true);
+
+    await playTtsChunkSequence(ttsSpeed);
+
+    if (isTtsSpeakingRef.current) {
+      toast.success('Áudio-Leitura em Português Iniciada 🎧', {
+        description: `A ler o Capítulo ${currentChapterNumero}.`
+      });
+    }
+  };
+
+  const toggleTtsSpeech = async () => {
     if (!synthRef.current) {
       toast.error('Áudio-leitura não suportada neste navegador.');
       return;
@@ -284,17 +356,7 @@ export default function SmartReaderClient() {
       setTtsPlaying(false);
       toast.info('Áudio-Leitura Pausada');
     } else {
-      isTtsSpeakingRef.current = false;
-      synthRef.current.cancel();
-      if (!chapterContent) return;
-      ttsChunksRef.current = splitTextIntoSentenceChunks(chapterContent);
-      ttsIndexRef.current = 0;
-      isTtsSpeakingRef.current = true;
-      playTtsChunkSequence(ttsSpeed);
-      setTtsPlaying(true);
-      toast.success('Áudio-Leitura em Português Iniciada 🎧', {
-        description: `A ler o Capítulo ${currentChapterNumero}.`
-      });
+      await startTtsSpeech();
     }
   };
 
@@ -304,7 +366,7 @@ export default function SmartReaderClient() {
       isTtsSpeakingRef.current = false;
       synthRef.current.cancel();
       isTtsSpeakingRef.current = true;
-      playTtsChunkSequence(speed);
+      void playTtsChunkSequence(speed);
     }
   };
 

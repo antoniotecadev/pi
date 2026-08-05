@@ -680,7 +680,7 @@ export default function StudentHubClient() {
             <button
               onClick={() => fetchStudyTip()}
               disabled={loadingTip}
-              className="w-full flex items-center justify-center gap-1.5 bg-card hover:bg-muted border border-border text-foreground text-xs font-bold px-3 py-2 rounded-xl transition-all shadow-sm shrink-0 cursor-pointer"
+              className="w-full flex items-center justify-center gap-1.5 bg-card hover:bg-muted border border-border text-foreground text-xs font-bold px-3 py-2 rounded-[8px] transition-all shadow-sm shrink-0 cursor-pointer"
             >
               <RotateCcw size={12} className={loadingTip ? "animate-spin" : ""} />
               <span>Outra Dica</span>

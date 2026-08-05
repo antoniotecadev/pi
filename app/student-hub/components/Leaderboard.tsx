@@ -86,7 +86,6 @@ export default function Leaderboard({
     return combined;
   }, [activeFilter, userQuizAverage, userStreak, userXp, userNickname]);
 
-  // Find user rank
   const userRank = useMemo(() => {
     return rankedList.findIndex(item => item.isCurrentUser) + 1;
   }, [rankedList]);
@@ -124,33 +123,30 @@ export default function Leaderboard({
         <div className="flex bg-muted p-1 rounded-xl self-start sm:self-auto gap-1">
           <button
             onClick={() => setActiveFilter('performance')}
-            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-700 transition-all cursor-pointer ${
-              activeFilter === 'performance'
-                ? 'bg-card text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
+            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-700 transition-all cursor-pointer ${activeFilter === 'performance'
+              ? 'bg-card text-foreground shadow-sm'
+              : 'text-muted-foreground hover:text-foreground'
+              }`}
           >
             <Target size={12} />
             Média Quiz
           </button>
           <button
             onClick={() => setActiveFilter('consistency')}
-            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-700 transition-all cursor-pointer ${
-              activeFilter === 'consistency'
-                ? 'bg-card text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
+            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-700 transition-all cursor-pointer ${activeFilter === 'consistency'
+              ? 'bg-card text-foreground shadow-sm'
+              : 'text-muted-foreground hover:text-foreground'
+              }`}
           >
             <Flame size={12} />
             Streak
           </button>
           <button
             onClick={() => setActiveFilter('xp')}
-            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-700 transition-all cursor-pointer ${
-              activeFilter === 'xp'
-                ? 'bg-card text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
+            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-700 transition-all cursor-pointer ${activeFilter === 'xp'
+              ? 'bg-card text-foreground shadow-sm'
+              : 'text-muted-foreground hover:text-foreground'
+              }`}
           >
             <Award size={12} />
             XP
@@ -160,7 +156,7 @@ export default function Leaderboard({
 
       {/* Main Container: Podium + List */}
       <div className="p-5 space-y-6">
-        
+
         {/* Podium Visualization */}
         <div className="grid grid-cols-3 gap-2 sm:gap-4 pt-4 max-w-lg mx-auto items-end border-b border-border/50 pb-6">
           {podium.map((competitor) => {
@@ -189,25 +185,18 @@ export default function Leaderboard({
                 key={competitor.id}
                 className={`flex flex-col items-center relative ${competitor.isCurrentUser ? 'z-10' : ''}`}
               >
-                {/* Crown / Sparkle decoration for 1st */}
-                {is1st && (
-                  <div className={crownStyle}>
-                    <Sparkles size={20} className="fill-amber-400" />
-                  </div>
-                )}
 
                 {/* Avatar with dynamic outline if current user */}
                 <div className="relative mb-2">
                   <div
-                    className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-sm font-900 border-2 select-none ${
-                      competitor.isCurrentUser
-                        ? 'bg-primary text-primary-foreground border-primary animate-pulse'
-                        : is1st
+                    className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-sm font-900 border-2 select-none ${competitor.isCurrentUser
+                      ? 'bg-primary text-primary-foreground border-primary animate-pulse'
+                      : is1st
                         ? 'bg-amber-100 text-amber-800 border-amber-400'
                         : is2nd
-                        ? 'bg-slate-100 text-slate-800 border-slate-300'
-                        : 'bg-orange-50 text-orange-800 border-orange-300'
-                    }`}
+                          ? 'bg-slate-100 text-slate-800 border-slate-300'
+                          : 'bg-orange-50 text-orange-800 border-orange-300'
+                      }`}
                   >
                     {competitor.isCurrentUser ? 'Você' : competitor.avatarSeed}
                   </div>
@@ -222,14 +211,13 @@ export default function Leaderboard({
                 {/* Nickname & Meta info */}
                 <div className="text-center w-full px-1 mb-2">
                   <p
-                    className={`text-[10px] sm:text-xs font-750 truncate ${
-                      competitor.isCurrentUser ? 'text-primary font-900' : 'text-foreground'
-                    }`}
+                    className={`text-[10px] sm:text-xs font-750 truncate ${competitor.isCurrentUser ? 'text-primary font-900' : 'text-foreground'
+                      }`}
                   >
                     {competitor.isCurrentUser ? 'Você' : competitor.name.split('_')[0]}
                   </p>
                   <p className="text-[9px] text-muted-foreground font-600">{competitor.location}</p>
-                  
+
                   {/* Metric value display */}
                   <span className="inline-flex items-center gap-0.5 mt-1 px-1.5 py-0.5 rounded-full bg-muted text-[10px] font-800 text-foreground">
                     {activeFilter === 'performance' ? (
@@ -253,17 +241,13 @@ export default function Leaderboard({
 
                 {/* Vertical Podium Column */}
                 <div
-                  className={`w-full ${podiumHeight} bg-linear-to-t rounded-t-xl border border-b-0 flex flex-col justify-end p-2 transition-all duration-500 ${
-                    is1st
-                      ? 'from-amber-400/20 to-amber-400/5 border-amber-400/20'
-                      : is2nd
+                  className={`w-full ${podiumHeight} bg-linear-to-t rounded-t-xl border border-b-0 flex flex-col justify-end p-2 transition-all duration-500 ${is1st
+                    ? 'from-amber-400/20 to-amber-400/5 border-amber-400/20'
+                    : is2nd
                       ? 'from-slate-400/15 to-slate-400/5 border-slate-400/20'
                       : 'from-amber-600/15 to-amber-600/5 border-amber-600/20'
-                  } ${competitor.isCurrentUser ? 'bg-primary/5 border-primary/20' : ''}`}
+                    } ${competitor.isCurrentUser ? 'bg-primary/5 border-primary/20' : ''}`}
                 >
-                  <span className="text-center font-900 text-xs sm:text-sm text-muted-foreground select-none">
-                    {competitor.displayRank === 1 ? '🥇' : competitor.displayRank === 2 ? '🥈' : '🥉'}
-                  </span>
                 </div>
               </div>
             );
@@ -288,11 +272,10 @@ export default function Leaderboard({
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
-                  className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
-                    competitor.isCurrentUser
-                      ? 'bg-primary/5 border-primary/25 shadow-sm'
-                      : 'bg-card border-border/60 hover:bg-muted/30'
-                  }`}
+                  className={`flex items-center justify-between p-3 rounded-xl border transition-all ${competitor.isCurrentUser
+                    ? 'bg-primary/5 border-primary/25 shadow-sm'
+                    : 'bg-card border-border/60 hover:bg-muted/30'
+                    }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {/* Rank Number & Trend */}
@@ -311,11 +294,10 @@ export default function Leaderboard({
 
                     {/* Compact Circle Avatar */}
                     <div
-                      className={`w-7.5 h-7.5 rounded-lg flex items-center justify-center text-xs font-800 shrink-0 ${
-                        competitor.isCurrentUser
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-muted text-foreground'
-                      }`}
+                      className={`w-7.5 h-7.5 rounded-lg flex items-center justify-center text-xs font-800 shrink-0 ${competitor.isCurrentUser
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted text-foreground'
+                        }`}
                     >
                       {competitor.avatarSeed}
                     </div>
@@ -323,9 +305,8 @@ export default function Leaderboard({
                     {/* Competitor Profile Details */}
                     <div className="min-w-0">
                       <p
-                        className={`text-xs font-700 truncate ${
-                          competitor.isCurrentUser ? 'text-primary font-850' : 'text-foreground'
-                        }`}
+                        className={`text-xs font-700 truncate ${competitor.isCurrentUser ? 'text-primary font-850' : 'text-foreground'
+                          }`}
                       >
                         {competitor.name}
                       </p>
@@ -359,32 +340,6 @@ export default function Leaderboard({
             })}
           </AnimatePresence>
         </div>
-
-        {/* Motivational Banner showing your active position */}
-        <div className="p-3.5 bg-primary/5 border border-primary/10 rounded-xl flex items-start gap-2.5">
-          <Zap size={14} className="text-primary mt-0.5 shrink-0" />
-          <div className="space-y-0.5">
-            <p className="text-xs font-750 text-foreground">
-              Você está na <span className="text-primary font-850">{userRank}ª posição</span> geral!
-            </p>
-            <p className="text-[10px] text-muted-foreground font-500 leading-normal">
-              {userRank <= 3 ? (
-                'Excelente! Está no pódio. Continue com a sua rotina para manter a liderança frente a outros candidatos.'
-              ) : (
-                `Falta muito pouco para o pódio! Com apenas mais um pouco de treino diário, você poderá superar ${
-                  rankedList[userRank - 2]?.name.split('_')[0] || 'o próximo competidor'
-                }.`
-              )}
-            </p>
-          </div>
-        </div>
-
-        {/* Info footer */}
-        <div className="flex items-center gap-1.5 pt-1 text-[10px] text-muted-foreground justify-center">
-          <Info size={11} />
-          <span>Apenas utilizadores ativos aparecem na tabela. Os nomes são codificados para sua privacidade.</span>
-        </div>
-
       </div>
     </div>
   );

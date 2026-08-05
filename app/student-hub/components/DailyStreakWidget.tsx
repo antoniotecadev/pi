@@ -327,7 +327,7 @@ export default function DailyStreakWidget() {
                     {streakCount === 0 ? 'Sem Ofensiva' : `${streakCount} Dias Consecutivos`}
                   </span>
                   <h2 className="text-xl sm:text-2xl font-800 text-foreground tracking-tight">
-                    {streakCount >= 7 ? 'Chama Imparável! 🔥' : streakCount >= 3 ? 'Ótimo Ritmo! ⚡' : 'Início Promissor! 🌱'}
+                    {streakCount >= 7 ? 'Chama Imparável! 🔥' : streakCount >= 3 ? 'Ótimo Ritmo!' : 'Início Promissor! 🌱'}
                   </h2>
                   <p className="text-xs sm:text-sm text-muted-foreground font-500">
                     {todayCompleted
@@ -341,18 +341,16 @@ export default function DailyStreakWidget() {
               <div className="flex flex-col sm:flex-row md:flex-col items-stretch sm:items-center md:items-end justify-between gap-3 border-t md:border-t-0 border-orange-500/20 pt-4 md:pt-0">
                 <div className="flex items-center gap-4 text-xs font-600 text-muted-foreground">
                   <div className="flex items-center gap-1.5">
-                    <Trophy size={14} className="text-amber-500" />
                     <span>Recorde: <strong className="text-foreground font-800">{longestStreak} dias</strong></span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Sparkles size={14} className="text-primary" />
                     <span>Total XP: <strong className="text-foreground font-800">+{totalXp} XP</strong></span>
                   </div>
                 </div>
 
                 <button
                   onClick={handleToggleTodayCheckin}
-                  className={`px-5 py-3 rounded-xl text-xs font-800 transition-all cursor-pointer shadow-md active:scale-95 flex items-center justify-center gap-2 ${todayCompleted
+                  className={`px-5 py-3 rounded-[8px] text-xs font-800 transition-all cursor-pointer shadow-md active:scale-95 flex items-center justify-center gap-2 ${todayCompleted
                     ? 'bg-green-600 hover:bg-green-700 text-white'
                     : 'bg-linear-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white'
                     }`}
@@ -393,8 +391,8 @@ export default function DailyStreakWidget() {
               {weeklyActivity.map((day, idx) => (
                 <div
                   key={`day-slot-${idx}`}
-                  className={`flex flex-col items-center justify-between p-2.5 sm:p-3 rounded-xl border transition-all ${day.isToday
-                    ? 'border-orange-500 bg-orange-500/10 ring-2 ring-orange-500/20'
+                  className={`flex flex-col items-center justify-between p-2.5 sm:p-3 rounded-[8px] border transition-all ${day.isToday
+                    ? 'border-orange-500 bg-orange-500/10'
                     : day.completed
                       ? 'border-green-500/30 bg-green-500/5'
                       : 'border-border bg-card opacity-60'
