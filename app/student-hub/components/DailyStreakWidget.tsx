@@ -18,7 +18,6 @@ export interface StreakBadge {
   name: string;
   daysRequired: number;
   description: string;
-  icon: string;
   rarity: 'Comum' | 'Raro' | 'Épico' | 'Lendário';
   unlocked: boolean;
   unlockedAt?: string;
@@ -39,7 +38,6 @@ const DEFAULT_BADGES: StreakBadge[] = [
     name: 'Primeira Chama',
     daysRequired: 1,
     description: 'Iniciou a jornada de estudos diários para o concurso.',
-    icon: '🌱',
     rarity: 'Comum',
     unlocked: true,
     unlockedAt: '2026-07-17',
@@ -50,7 +48,6 @@ const DEFAULT_BADGES: StreakBadge[] = [
     name: 'Chama Constante',
     daysRequired: 3,
     description: 'Manteve 3 dias seguidos de foco e dedicação.',
-    icon: '🔥',
     rarity: 'Comum',
     unlocked: true,
     unlockedAt: '2026-07-19',
@@ -61,7 +58,6 @@ const DEFAULT_BADGES: StreakBadge[] = [
     name: 'Ritmo Implacável',
     daysRequired: 5,
     description: '5 dias consecutivos sem interromper a rotina de estudo.',
-    icon: '⚡',
     rarity: 'Raro',
     unlocked: true,
     unlockedAt: '2026-07-21',
@@ -72,7 +68,6 @@ const DEFAULT_BADGES: StreakBadge[] = [
     name: 'Mestre Semanal',
     daysRequired: 7,
     description: 'Completou uma semana inteira de estudo sem falhar.',
-    icon: '🛡️',
     rarity: 'Raro',
     unlocked: false,
     bonusXp: 350,
@@ -82,7 +77,6 @@ const DEFAULT_BADGES: StreakBadge[] = [
     name: 'Guerreiro de Elite',
     daysRequired: 14,
     description: 'Duas semanas seguidas de preparação intensa.',
-    icon: '⚔️',
     rarity: 'Épico',
     unlocked: false,
     bonusXp: 700,
@@ -92,7 +86,6 @@ const DEFAULT_BADGES: StreakBadge[] = [
     name: 'Inabalável',
     daysRequired: 30,
     description: 'Um mês inteiro focado na aprovação pública.',
-    icon: '👑',
     rarity: 'Lendário',
     unlocked: false,
     bonusXp: 1500,
@@ -260,12 +253,12 @@ export default function DailyStreakWidget() {
   };
 
   return (
-    <div id="daily-study-streak-widget" className="bg-card border border-border rounded-2xl p-5 sm:p-6 shadow-card space-y-6">
+    <div className="space-y-6">
       {/* Header with Navigation Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-600 dark:text-orange-400 flex items-center justify-center font-800 text-xl shadow-xs">
-            🔥
+            <Flame size={20} className="fill-orange-500" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -284,21 +277,19 @@ export default function DailyStreakWidget() {
         <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl self-start sm:self-auto border border-border">
           <button
             onClick={() => setActiveTab('streak')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-700 transition-all cursor-pointer ${
-              activeTab === 'streak'
-                ? 'bg-card text-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-700 transition-all cursor-pointer ${activeTab === 'streak'
+              ? 'bg-card text-foreground shadow-xs'
+              : 'text-muted-foreground hover:text-foreground'
+              }`}
           >
             Ofensiva ({streakCount} dias)
           </button>
           <button
             onClick={() => setActiveTab('badges')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-700 transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'badges'
-                ? 'bg-card text-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-700 transition-all cursor-pointer flex items-center gap-1.5 ${activeTab === 'badges'
+              ? 'bg-card text-foreground shadow-xs'
+              : 'text-muted-foreground hover:text-foreground'
+              }`}
           >
             <span>Conquistas</span>
             <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.2 rounded-full">
@@ -361,11 +352,10 @@ export default function DailyStreakWidget() {
 
                 <button
                   onClick={handleToggleTodayCheckin}
-                  className={`px-5 py-3 rounded-xl text-xs font-800 transition-all cursor-pointer shadow-md active:scale-95 flex items-center justify-center gap-2 ${
-                    todayCompleted
-                      ? 'bg-green-600 hover:bg-green-700 text-white'
-                      : 'bg-linear-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white'
-                  }`}
+                  className={`px-5 py-3 rounded-xl text-xs font-800 transition-all cursor-pointer shadow-md active:scale-95 flex items-center justify-center gap-2 ${todayCompleted
+                    ? 'bg-green-600 hover:bg-green-700 text-white'
+                    : 'bg-linear-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white'
+                    }`}
                 >
                   {todayCompleted ? (
                     <>
@@ -403,13 +393,12 @@ export default function DailyStreakWidget() {
               {weeklyActivity.map((day, idx) => (
                 <div
                   key={`day-slot-${idx}`}
-                  className={`flex flex-col items-center justify-between p-2.5 sm:p-3 rounded-xl border transition-all ${
-                    day.isToday
-                      ? 'border-orange-500 bg-orange-500/10 ring-2 ring-orange-500/20'
-                      : day.completed
+                  className={`flex flex-col items-center justify-between p-2.5 sm:p-3 rounded-xl border transition-all ${day.isToday
+                    ? 'border-orange-500 bg-orange-500/10 ring-2 ring-orange-500/20'
+                    : day.completed
                       ? 'border-green-500/30 bg-green-500/5'
                       : 'border-border bg-card opacity-60'
-                  }`}
+                    }`}
                 >
                   <span className={`text-[10px] font-800 uppercase ${day.isToday ? 'text-orange-600 dark:text-orange-400' : 'text-muted-foreground'}`}>
                     {day.dayName}
@@ -442,9 +431,6 @@ export default function DailyStreakWidget() {
           {nextBadge && (
             <div className="bg-card border border-border rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-xl font-800">
-                  {nextBadge.icon}
-                </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-800 text-foreground">Próxima Conquista: {nextBadge.name}</span>
@@ -504,20 +490,14 @@ export default function DailyStreakWidget() {
             {badges.map((badge) => (
               <div
                 key={badge.id}
-                className={`p-4 rounded-2xl border transition-all relative flex flex-col justify-between space-y-3 ${
-                  badge.unlocked
-                    ? 'bg-card border-orange-500/30 shadow-sm'
-                    : 'bg-muted/30 border-border opacity-70'
-                }`}
+                className={`p-4 rounded-2xl border transition-all relative flex flex-col justify-between space-y-3 ${badge.unlocked
+                  ? 'bg-card border-orange-500/30 shadow-sm'
+                  : 'bg-muted/30 border-border opacity-70'
+                  }`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2.5">
-                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-2xl border shadow-xs ${
-                        badge.unlocked ? 'bg-orange-500/10 border-orange-500/20' : 'bg-muted border-border'
-                      }`}>
-                        {badge.icon}
-                      </div>
                       <div>
                         <h5 className="text-sm font-800 text-foreground leading-snug">{badge.name}</h5>
                         <span className={`inline-block text-[10px] font-800 px-2 py-0.2 rounded-md border mt-0.5 ${getRarityBadgeStyle(badge.rarity)}`}>
@@ -563,10 +543,6 @@ export default function DailyStreakWidget() {
           <div className="bg-card border border-orange-500/40 rounded-3xl p-6 sm:p-8 w-full max-w-sm text-center shadow-2xl space-y-5 relative overflow-hidden animate-scale-up">
             <div className="absolute top-0 left-0 w-full h-2 bg-linear-to-r from-orange-500 via-amber-500 to-yellow-500" />
 
-            <div className="w-20 h-20 rounded-2xl bg-orange-500/15 border-2 border-orange-500/30 text-4xl flex items-center justify-center mx-auto shadow-lg animate-bounce">
-              {celebrationBadge.icon}
-            </div>
-
             <div className="space-y-1">
               <span className="text-[10px] font-800 uppercase tracking-widest text-orange-600 dark:text-orange-400 bg-orange-500/10 px-3 py-1 rounded-full">
                 Nova Insígnia Desbloqueada!
@@ -591,7 +567,7 @@ export default function DailyStreakWidget() {
               }}
               className="w-full bg-linear-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-800 text-xs py-3 rounded-xl transition-all cursor-pointer shadow-md active:scale-95"
             >
-              Continuar os Estudos 🔥
+              Continuar os Estudos
             </button>
           </div>
         </div>
