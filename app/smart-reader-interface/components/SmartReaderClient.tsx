@@ -972,7 +972,7 @@ export default function SmartReaderClient() {
 
       {/* Accessibility Panel */}
       {showAccessibility && (
-        <div className="fixed top-14 right-3 sm:right-5 z-50 w-72 bg-card border border-border rounded-2xl shadow-modal p-4 animate-scale-in">
+        <div className="fixed top-14 right-3 sm:right-5 z-50 w-72 bg-card border border-border rounded-[8px] shadow-modal p-4 animate-scale-in">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-700 text-sm text-foreground">Ferramentas de Leitura</h3>
             <button
@@ -1284,7 +1284,7 @@ export default function SmartReaderClient() {
 
             {/* Premium upsell banner for free users */}
             {showPremiumBanner && (
-              <div className="mb-8 p-5 bg-linear-to-r from-primary/5 via-primary/10 to-primary/5 border border-primary/20 rounded-2xl relative overflow-hidden group">
+              <div className="mb-8 p-5 bg-linear-to-r from-primary/5 via-primary/10 to-primary/5 border border-primary/20 rounded-[8px] relative overflow-hidden group">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,var(--primary)_0%,transparent_60%)] opacity-5" />
                 <div className="relative z-10">
                   <div className="flex items-center gap-2 mb-2">
@@ -1421,7 +1421,7 @@ export default function SmartReaderClient() {
             )}
 
             {!showQuiz && (
-              <div className="mt-12 p-5 bg-muted/50 border border-border rounded-2xl text-center">
+              <div className="mt-12 p-5 bg-muted/50 border border-border rounded-[8px] text-center">
                 <AlertCircle size={20} className="mx-auto mb-2 text-muted-foreground" />
                 <p className="text-sm text-muted-foreground">
                   Continue lendo para desbloquear o mini-quiz deste capítulo ({readingProgress}% lido)

@@ -89,7 +89,7 @@ export default function PaymentUploadZone({ onUploadComplete }: PaymentUploadZon
           onDragOver={(e) => { e.preventDefault(); setIsDragActive(true); }}
           onDragLeave={() => setIsDragActive(false)}
           onDrop={handleDrop}
-          className={`relative border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-200 cursor-pointer ${
+          className={`relative border-2 border-dashed rounded-[8px] p-8 text-center transition-all duration-200 cursor-pointer ${
             isDragActive
               ? 'drag-active border-primary bg-secondary' :'border-border bg-muted/30 hover:border-primary hover:bg-primary/5'
           }`}
@@ -102,7 +102,7 @@ export default function PaymentUploadZone({ onUploadComplete }: PaymentUploadZon
             aria-label="Carregar comprovativo de pagamento"
           />
           <div
-            className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-all ${
+            className={`w-14 h-14 rounded-[8px] flex items-center justify-center mx-auto mb-4 transition-all ${
               isDragActive ? 'bg-primary text-primary-foreground scale-110' : 'bg-muted text-muted-foreground'
             }`}
           >
@@ -119,7 +119,7 @@ export default function PaymentUploadZone({ onUploadComplete }: PaymentUploadZon
           </p>
         </div>
       ) : (
-        <div className="border border-border rounded-2xl p-5 bg-card shadow-card">
+        <div className="border border-border rounded-[8px] p-5 bg-card shadow-card">
           <div className="flex items-start gap-4">
             <div
               className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${

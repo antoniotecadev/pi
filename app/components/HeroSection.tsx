@@ -375,7 +375,7 @@ const HeroSection: React.FC = () => {
         >
           {/* Main Visual Image & Active Sector Preview (Left 7 Cols) */}
           <div className="lg:col-span-7 relative">
-            <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-border bg-card">
+            <div className="relative rounded-[8px] overflow-hidden shadow-2xl border border-border bg-card">
               
               {/* Window Bar header */}
               <div className="bg-muted/80 backdrop-blur-md px-4 py-3 border-b border-border flex items-center justify-between">
@@ -434,7 +434,7 @@ const HeroSection: React.FC = () => {
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: 0.8 }}
-              className="absolute -top-6 -left-4 sm:-left-6 bg-card/90 backdrop-blur-xl border border-border/80 p-4 rounded-2xl shadow-2xl hidden sm:flex items-center gap-3.5 z-20 max-w-52.5"
+              className="absolute -top-6 -left-4 sm:-left-6 bg-card/90 backdrop-blur-xl border border-border/80 p-4 rounded-[8px] shadow-2xl hidden sm:flex items-center gap-3.5 z-20 max-w-52.5"
             >
               <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
                 <svg className="w-12 h-12 -rotate-90">
@@ -455,7 +455,7 @@ const HeroSection: React.FC = () => {
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: 0.9 }}
-              className="absolute -bottom-6 -right-4 sm:-right-6 bg-card/95 backdrop-blur-xl border border-border/80 p-4 rounded-2xl shadow-2xl z-20 max-w-xs hidden sm:block"
+              className="absolute -bottom-6 -right-4 sm:-right-6 bg-card/95 backdrop-blur-xl border border-border/80 p-4 rounded-[8px] shadow-2xl z-20 max-w-xs hidden sm:block"
             >
               <div className="flex items-start gap-3">
                 <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
@@ -476,7 +476,7 @@ const HeroSection: React.FC = () => {
 
           {/* Interactive Question Practice Card Widget (Right 5 Cols) */}
           <div className="lg:col-span-5">
-            <div className="bg-card border border-border/80 rounded-2xl p-6 shadow-xl relative overflow-hidden backdrop-blur-md">
+            <div className="bg-card border border-border/80 rounded-[8px] p-6 shadow-xl relative overflow-hidden backdrop-blur-md">
               <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl pointer-events-none" />
 
               <div className="flex items-center justify-between mb-4">
@@ -590,7 +590,7 @@ const HeroSection: React.FC = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: idx * 0.1 }}
-                className="bg-card/70 backdrop-blur-md border border-border/80 rounded-2xl p-5 text-center hover:border-primary/40 transition-all duration-300 group shadow-sm hover:shadow-md"
+                className="bg-card/70 backdrop-blur-md border border-border/80 rounded-[8px] p-5 text-center hover:border-primary/40 transition-all duration-300 group shadow-sm hover:shadow-md"
               >
                 <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
                   <Icon className="w-5 h-5" />
@@ -657,7 +657,7 @@ const HeroSection: React.FC = () => {
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
                   transition={{ duration: 0.3 }}
-                  className="bg-card border border-border/80 hover:border-primary/50 rounded-2xl p-6  transition-all duration-300 flex flex-col justify-between group relative overflow-hidden"
+                  className="bg-card border border-border/80 hover:border-primary/50 rounded-[8px] p-6  transition-all duration-300 flex flex-col justify-between group relative overflow-hidden"
                 >
                   <div className={`absolute top-0 right-0 w-32 h-32 bg-linear-to-bl ${feature.highlightColor} rounded-bl-full pointer-events-none opacity-50 group-hover:opacity-100 transition-opacity`} />
                   
@@ -716,7 +716,7 @@ const HeroSection: React.FC = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: idx * 0.15 }}
-                className="bg-card border border-border/80 rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col justify-between"
+                className="bg-card border border-border/80 rounded-[8px] p-6 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col justify-between"
               >
                 <div className="space-y-4">
                   <div className="flex items-center gap-1 text-amber-500">

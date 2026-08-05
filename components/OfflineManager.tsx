@@ -182,7 +182,7 @@ export default function OfflineManager() {
 
           <button
             onClick={() => setShowDrawer(true)}
-            className="bg-white/20 hover:bg-white/30 text-white px-2.5 py-1 rounded-md text-[11px] font-800 transition-colors cursor-pointer flex items-center gap-1"
+            className="bg-white/20 hover:bg-white/30 text-white px-2.5 py-1 rounded-[8px] text-[11px] font-800 transition-colors cursor-pointer flex items-center gap-1"
           >
             <HardDrive size={12} />
             <span>Ver Guarda Local ({cachedItems.length})</span>
@@ -221,20 +221,20 @@ export default function OfflineManager() {
       {/* Drawer / Modal for Offline Storage Inspector */}
       {showDrawer && (
         <div className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-card border border-border rounded-3xl p-6 sm:p-7 w-full max-w-lg shadow-2xl space-y-5 relative animate-scale-up max-h-[90vh] overflow-y-auto">
+          <div className="bg-card border border-border rounded-[8px] p-6 sm:p-7 w-full max-w-lg shadow-2xl space-y-5 relative animate-scale-up max-h-[90vh] overflow-y-auto">
             {/* Header */}
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-border">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center text-xl font-800">
+                <div className="w-10 h-10 rounded-[8px] bg-primary/15 text-primary flex items-center justify-center text-xl font-800">
                   <HardDrive size={20} />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="font-800 text-foreground text-base sm:text-lg">Gestor de Leitura & Questões Offline</h3>
-                    <span className={`text-[10px] font-800 px-2 py-0.2 rounded-full border ${
+                    <span className={`text-[10px] font-800 px-2 py-0.2 rounded-[8px] border ${
                       isOnline ? 'bg-green-500/15 text-green-600 border-green-500/30' : 'bg-amber-500/15 text-amber-600 border-amber-500/30'
                     }`}>
-                      {isOnline ? 'Online Sync Active' : 'Offline Mode'}
+                      {isOnline ? 'Online Active' : 'Offline Mode'}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
@@ -252,7 +252,7 @@ export default function OfflineManager() {
             </div>
 
             {/* Storage Metric Bar */}
-            <div className="bg-muted/40 border border-border rounded-2xl p-4 flex items-center justify-between gap-4">
+            <div className="bg-muted/40 border border-border rounded-[8px] p-4 flex items-center justify-between gap-4">
               <div className="space-y-1">
                 <span className="text-[11px] font-800 text-muted-foreground uppercase tracking-wider">Espaço em Cache Local</span>
                 <div className="flex items-baseline gap-2">
@@ -264,7 +264,7 @@ export default function OfflineManager() {
               <button
                 onClick={handleDownloadAllForOffline}
                 disabled={isCaching}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-800 px-4 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2 shadow-xs active:scale-95 disabled:opacity-50"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-800 px-4 py-2.5 rounded-[8px] transition-all cursor-pointer flex items-center gap-2 shadow-xs active:scale-95 disabled:opacity-50"
               >
                 <DownloadCloud size={15} className={isCaching ? 'animate-bounce' : ''} />
                 <span>{isCaching ? 'A Descarregar...' : 'Guardar Novo Pacote'}</span>
@@ -284,10 +284,10 @@ export default function OfflineManager() {
                 {cachedItems.map((item) => (
                   <div
                     key={item.id}
-                    className="p-3 bg-muted/20 border border-border rounded-xl flex items-center justify-between gap-3 hover:border-primary/30 transition-colors"
+                    className="p-3 bg-muted/20 border border-border rounded-[8px] flex items-center justify-between gap-3 hover:border-primary/30 transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-[8px] bg-primary/10 text-primary flex items-center justify-center shrink-0">
                         {item.type === 'leitura' ? (
                           <BookOpen size={16} />
                         ) : item.type === 'questoes' ? (
@@ -321,7 +321,7 @@ export default function OfflineManager() {
             </div>
 
             {/* Footer note */}
-            <div className="bg-primary/5 border border-primary/20 rounded-xl p-3 text-xs text-muted-foreground flex items-center gap-2">
+            <div className="bg-primary/5 border border-primary/20 rounded-[8px] p-3 text-xs text-muted-foreground flex items-center gap-2">
               <Sparkles size={16} className="text-primary shrink-0" />
               <span>
                 As tuas leituras no <strong>Smart Reader</strong> e pontuações do <strong>Histórico de Exercícios</strong> são guardadas automaticamente no navegador.

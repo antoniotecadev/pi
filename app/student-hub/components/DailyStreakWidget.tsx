@@ -302,7 +302,7 @@ export default function DailyStreakWidget() {
       {activeTab === 'streak' ? (
         <div className="space-y-6">
           {/* Main Streak Hero Card */}
-          <div className="bg-linear-to-br from-orange-500/10 via-amber-500/5 to-transparent border border-orange-500/20 rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+          <div className="bg-linear-to-br from-orange-500/10 via-amber-500/5 to-transparent border border-orange-500/20 rounded-[8px] p-5 sm:p-6 relative overflow-hidden">
             <div className="absolute right-0 top-0 -translate-y-6 translate-x-6 opacity-10 pointer-events-none">
               <Flame size={200} className="text-orange-500 fill-orange-500" />
             </div>
@@ -311,7 +311,7 @@ export default function DailyStreakWidget() {
               {/* Counter Display */}
               <div className="flex items-center gap-4">
                 <div className="relative flex items-center justify-center">
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-linear-to-tr from-orange-600 to-amber-500 text-white flex flex-col items-center justify-center shadow-lg transform hover:scale-105 transition-transform">
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-[8px] bg-linear-to-tr from-orange-600 to-amber-500 text-white flex flex-col items-center justify-center shadow-lg transform hover:scale-105 transition-transform">
                     <Flame size={32} className="fill-white animate-bounce" />
                     <span className="text-2xl sm:text-3xl font-900 leading-none mt-0.5">{streakCount}</span>
                   </div>
@@ -490,7 +490,7 @@ export default function DailyStreakWidget() {
             {badges.map((badge) => (
               <div
                 key={badge.id}
-                className={`p-4 rounded-2xl border transition-all relative flex flex-col justify-between space-y-3 ${badge.unlocked
+                className={`p-4 rounded-[8px] border transition-all relative flex flex-col justify-between space-y-3 ${badge.unlocked
                   ? 'bg-card border-orange-500/30 shadow-sm'
                   : 'bg-muted/30 border-border opacity-70'
                   }`}

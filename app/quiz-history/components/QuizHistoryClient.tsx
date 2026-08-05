@@ -374,7 +374,7 @@ export default function QuizHistoryClient() {
 
         {/* Filter Panel */}
         {showFilters && (
-          <div className="bg-card border border-border rounded-2xl p-5 shadow-card animate-slide-up">
+          <div className="bg-card border border-border rounded-[8px] p-5 shadow-card animate-slide-up">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {/* Concurso filter */}
               <div>
@@ -457,7 +457,7 @@ export default function QuizHistoryClient() {
 
         {/* Summary Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="bg-card border border-border rounded-2xl p-4 shadow-card">
+          <div className="bg-card border border-border rounded-[8px] p-4 shadow-card">
             <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center mb-2">
               <BarChart3 size={15} className="text-blue-600" />
             </div>
@@ -465,7 +465,7 @@ export default function QuizHistoryClient() {
             <p className="text-xs text-muted-foreground font-500 mt-0.5">Quizzes realizados</p>
           </div>
 
-          <div className="bg-card border border-border rounded-2xl p-4 shadow-card">
+          <div className="bg-card border border-border rounded-[8px] p-4 shadow-card">
             <div className="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center mb-2">
               <Trophy size={15} className="text-green-600" />
             </div>
@@ -473,7 +473,7 @@ export default function QuizHistoryClient() {
             <p className="text-xs text-muted-foreground font-500 mt-0.5">Aprovações</p>
           </div>
 
-          <div className="bg-card border border-border rounded-2xl p-4 shadow-card">
+          <div className="bg-card border border-border rounded-[8px] p-4 shadow-card">
             <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center mb-2">
               <Star size={15} className="text-amber-600" />
             </div>
@@ -481,7 +481,7 @@ export default function QuizHistoryClient() {
             <p className="text-xs text-muted-foreground font-500 mt-0.5">Média geral</p>
           </div>
 
-          <div className="bg-card border border-border rounded-2xl p-4 shadow-card">
+          <div className="bg-card border border-border rounded-[8px] p-4 shadow-card">
             <div className="w-8 h-8 rounded-lg bg-purple-100 flex items-center justify-center mb-2">
               <BookOpen size={15} className="text-purple-600" />
             </div>
@@ -493,8 +493,8 @@ export default function QuizHistoryClient() {
         {/* Results List */}
         <div className="space-y-3">
           {filtered.length === 0 ? (
-            <div className="bg-card border border-border rounded-2xl p-12 text-center shadow-card">
-              <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-4">
+            <div className="bg-card border border-border rounded-[8px] p-12 text-center shadow-card">
+              <div className="w-14 h-14 rounded-[8px] bg-muted flex items-center justify-center mx-auto mb-4">
                 <BarChart3 size={24} className="text-muted-foreground" />
               </div>
               <p className="font-700 text-foreground mb-1">Nenhum resultado encontrado</p>
@@ -508,7 +508,7 @@ export default function QuizHistoryClient() {
               return (
                 <div
                   key={result.id}
-                  className="bg-card border border-border rounded-2xl shadow-card overflow-hidden transition-all duration-200"
+                  className="bg-card border border-border rounded-[8px] shadow-card overflow-hidden transition-all duration-200"
                 >
                   {/* Result Header Row */}
                   <button

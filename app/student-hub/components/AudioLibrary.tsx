@@ -484,7 +484,7 @@ export default function AudioLibrary() {
         <div className="bg-linear-to-r from-primary/10 via-card to-card border border-primary/25 rounded-3xl p-6 relative overflow-hidden space-y-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center text-2xl font-800 shadow-lg relative shrink-0">
+              <div className="w-14 h-14 rounded-[8px] bg-primary text-primary-foreground flex items-center justify-center text-2xl font-800 shadow-lg relative shrink-0">
                 <Headphones size={28} className={isPlaying ? 'animate-bounce' : ''} />
                 {isPlaying && (
                   <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-card animate-ping" />
@@ -576,7 +576,7 @@ export default function AudioLibrary() {
 
               <button
                 onClick={() => togglePlayTrack(currentTrack)}
-                className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-6 py-2.5 rounded-2xl text-xs font-800 transition-all cursor-pointer shadow-md active:scale-95"
+                className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground px-6 py-2.5 rounded-[8px] text-xs font-800 transition-all cursor-pointer shadow-md active:scale-95"
               >
                 {isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
                 <span>{isPlaying ? 'Pausar' : 'Ouvir Agora'}</span>
@@ -628,7 +628,7 @@ export default function AudioLibrary() {
 
           {/* Transcript Panel Overlay/Expand */}
           {showTranscript && (
-            <div className="bg-card border border-border rounded-2xl p-4 space-y-3 mt-2 animate-fade-in text-xs">
+            <div className="bg-card border border-border rounded-[8px] p-4 space-y-3 mt-2 animate-fade-in text-xs">
               <div className="flex items-center justify-between border-b border-border pb-2">
                 <span className="font-800 text-foreground flex items-center gap-1.5">
                   <FileText size={14} className="text-primary" /> Transcrição do Áudio & Notas
@@ -681,7 +681,7 @@ export default function AudioLibrary() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 px-3.5 py-2 rounded-2xl text-xs font-700">
+          <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 px-3.5 py-2 rounded-[8px] text-xs font-700">
             <CheckCircle2 size={15} />
             <span>{offlineTrackIds.length} Áudios Guardados Offline</span>
           </div>
@@ -728,7 +728,7 @@ export default function AudioLibrary() {
             return (
               <div
                 key={track.id}
-                className={`border rounded-2xl p-4.5 bg-card transition-all duration-200 relative flex flex-col justify-between space-y-3 ${isCurrent
+                className={`border rounded-[8px] p-4.5 bg-card transition-all duration-200 relative flex flex-col justify-between space-y-3 ${isCurrent
                     ? 'border-primary ring-2 ring-primary/10 shadow-md'
                     : 'border-border hover:border-primary/40 hover:shadow-sm'
                   }`}

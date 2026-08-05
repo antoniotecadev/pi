@@ -110,7 +110,7 @@ export default function Leaderboard({
   };
 
   return (
-    <div className="bg-card border border-border rounded-2xl overflow-hidden">
+    <div className="bg-card border border-border rounded-[8px] overflow-hidden">
       {/* Header section with theme colors */}
       <div className="px-5 py-4 border-b border-border bg-linear-to-r from-primary/5 to-transparent flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">

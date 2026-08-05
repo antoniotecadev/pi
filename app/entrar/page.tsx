@@ -32,7 +32,7 @@ const EntrarPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="w-full max-w-md bg-card border border-border rounded-2xl p-8 shadow-lg">
+      <div className="w-full max-w-md bg-card border border-border rounded-[8px] p-8 shadow-lg">
         <h1 className="text-2xl font-extrabold mb-3">Entrar</h1>
         <p className="text-sm text-muted-foreground mb-6">Informe o número do BI e o número de telefone para entrar.</p>
 

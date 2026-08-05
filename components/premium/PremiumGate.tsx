@@ -35,8 +35,8 @@ export default function PremiumGate({
 
         {/* Overlay de bloqueio */}
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="bg-card/95 backdrop-blur-sm border border-border rounded-2xl p-6 sm:p-8 text-center max-w-sm mx-4 shadow-card-hover">
-            <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+          <div className="bg-card/95 backdrop-blur-sm border border-border rounded-[8px] p-6 sm:p-8 text-center max-w-sm mx-4 shadow-card-hover">
+            <div className="w-14 h-14 bg-primary/10 rounded-[8px] flex items-center justify-center mx-auto mb-4">
               <Lock size={24} className="text-primary" />
             </div>
             <h3 className="text-lg font-700 text-foreground mb-2">Conteúdo Premium</h3>
@@ -45,7 +45,7 @@ export default function PremiumGate({
             </p>
             <button
               onClick={() => router.push('/premium-access-payment-screen')}
-              className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 rounded-xl text-sm font-600 hover:opacity-90 transition-opacity active:scale-95"
+              className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 rounded-[8px] text-sm font-600 hover:opacity-90 transition-opacity active:scale-95"
             >
               <Sparkles size={15} />
               Desbloquear Acesso Premium

@@ -49,7 +49,7 @@ async function handleSubmit(e: React.FormEvent) {
 
   if (status === 'success') {
     return (
-      <div className="bg-green-50 border border-green-200 rounded-2xl p-8 text-center shadow-card animate-scale-in">
+      <div className="bg-green-50 border border-green-200 rounded-[8px] p-8 text-center shadow-card animate-scale-in">
         <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
           <CheckCircle2 size={28} className="text-green-600" />
         </div>
@@ -62,7 +62,7 @@ async function handleSubmit(e: React.FormEvent) {
   }
 
   return (
-    <div className="bg-card border border-border rounded-2xl p-6 shadow-card">
+    <div className="bg-card border border-border rounded-[8px] p-6 shadow-card">
       <div className="flex items-center gap-3 mb-4">
         <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
           <CheckCircle2 size={20} className="text-primary" />

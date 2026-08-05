@@ -95,7 +95,7 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
 
   if (loading) {
     return (
-      <div className="bg-card border border-border rounded-2xl p-8 text-center shadow-card">
+      <div className="bg-card border border-border rounded-[8px] p-8 text-center shadow-card">
         <div className="w-10 h-10 border-2 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-4" />
         <p className="text-sm text-muted-foreground">A carregar perguntas...</p>
       </div>
@@ -104,7 +104,7 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
 
   if (!questions || questions.length === 0) {
     return (
-      <div className="bg-card border border-border rounded-2xl p-8 text-center shadow-card">
+      <div className="bg-card border border-border rounded-[8px] p-8 text-center shadow-card">
         <p className="text-sm text-muted-foreground">Nenhuma pergunta disponível para este capítulo.</p>
       </div>
     );
@@ -114,7 +114,7 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
     const pct = Math.round((totalCorrect / questions.length) * 100);
     const passed = pct >= 70;
     return (
-      <div className="bg-card border border-border rounded-2xl p-8 text-center shadow-card animate-scale-in">
+      <div className="bg-card border border-border rounded-[8px] p-8 text-center shadow-card animate-scale-in">
         <div
           className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${
             passed ? 'bg-green-100 text-green-600' : 'bg-amber-100 text-amber-600'
@@ -198,7 +198,7 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
   }
 
   return (
-    <div className="bg-card border border-border rounded-2xl shadow-card overflow-hidden">
+    <div className="bg-card border border-border rounded-[8px] shadow-card overflow-hidden">
       {/* Progress */}
       <div className="px-6 py-4 border-b border-border">
         <div className="flex items-center justify-between mb-2">

@@ -176,7 +176,7 @@ export default function ExportPdfModal({
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-border bg-muted/40 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-primary/15 text-primary flex items-center justify-center text-xl font-800">
+            <div className="w-10 h-10 rounded-[8px] bg-primary/15 text-primary flex items-center justify-center text-xl font-800">
               <Printer size={20} />
             </div>
             <div>
@@ -203,7 +203,7 @@ export default function ExportPdfModal({
         {/* Modal Body: Controls + Document Preview */}
         <div className="p-6 overflow-y-auto space-y-6 flex-1">
           {/* Customization Options Bar */}
-          <div className="bg-muted/30 border border-border rounded-2xl p-4 space-y-3">
+          <div className="bg-muted/30 border border-border rounded-[8px] p-4 space-y-3">
             <div className="flex items-center gap-2 text-xs font-700 text-foreground">
               <Settings2 size={14} className="text-primary" />
               <span>Personalizar Conteúdos do Ficheiro PDF:</span>
@@ -263,7 +263,7 @@ export default function ExportPdfModal({
 
             <div
               id="printable-study-document"
-              className="bg-white text-slate-900 border border-slate-300 rounded-2xl p-6 sm:p-10 shadow-inner font-sans space-y-6 relative overflow-hidden"
+              className="bg-white text-slate-900 border border-slate-300 rounded-[8px] p-6 sm:p-10 shadow-inner font-sans space-y-6 relative overflow-hidden"
             >
               {/* Optional Watermark Overlay */}
               {includeWatermark && (

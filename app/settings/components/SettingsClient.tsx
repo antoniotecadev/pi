@@ -63,7 +63,7 @@ export default function SettingsClient() {
         </p>
       </div>
 
-      <div className="bg-card border border-border rounded-2xl p-6 shadow-sm">
+      <div className="bg-card border border-border rounded-[8px] p-6 shadow-sm">
         <h2 className="text-xl font-semibold text-foreground mb-4">Configuração da API do Gemini</h2>
         
         <div className="space-y-4">
@@ -143,7 +143,7 @@ export default function SettingsClient() {
         </div>
       </div>
 
-      <div className="bg-card border border-border rounded-2xl p-6 shadow-sm">
+      <div className="bg-card border border-border rounded-[8px] p-6 shadow-sm">
         <h2 className="text-xl font-semibold text-foreground mb-4">Sobre a Configuração da Chave</h2>
         <div className="space-y-3 text-sm text-muted-foreground">
           <p>

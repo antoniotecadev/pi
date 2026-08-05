@@ -552,7 +552,7 @@ export default function StudentHubClient() {
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-4">
               <div
-                className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shadow-sm bg-card"
+                className="w-14 h-14 rounded-[8px] flex items-center justify-center text-3xl shadow-sm bg-card"
                 style={{ border: `1px solid ${activeConcurso.color}20` }}
               >
                 {activeConcurso.icon}
@@ -778,7 +778,7 @@ export default function StudentHubClient() {
             {realQuizScores.slice(0, 3).map((score) => {
               const pct = Math.round((score.score / score.total) * 100);
               return (
-                <div key={score.id} className="flex items-center justify-between p-3.5 rounded-2xl bg-muted/40 border border-border/60">
+                <div key={score.id} className="flex items-center justify-between p-3.5 rounded-[8px] bg-muted/40 border border-border/60">
                   <div className="flex items-center gap-3">
                     <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold ${score.passed ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-600'
                       }`}>
@@ -1188,7 +1188,7 @@ export default function StudentHubClient() {
         </nav>
 
         {/* Active Contest Card (Compact) */}
-        <div className="p-4 mx-4 mb-4 border border-border bg-muted/20 rounded-2xl space-y-2">
+        <div className="p-4 mx-4 mb-4 border border-border bg-muted/20 rounded-[8px] space-y-2">
           <div className="flex items-center gap-2">
             <span className="text-lg">{activeConcurso.icon}</span>
             <div>
@@ -1338,7 +1338,7 @@ export default function StudentHubClient() {
               <div className="space-y-3">
                 <button
                   onClick={() => router.push('/premium-access-payment-screen')}
-                  className="w-full py-3.5 rounded-2xl bg-linear-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold text-sm shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-3.5 rounded-[8px] bg-linear-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold text-sm shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Crown size={16} />
                   <span>Obter Acesso Premium Agora</span>

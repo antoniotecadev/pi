@@ -282,7 +282,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                     placeholder="Pesquisar concurso por sigla ou nome (ex: MININT, MINSA, MED, AGT...)"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-full pl-11 pr-10 py-3.5 bg-card border border-border rounded-2xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary shadow-sm transition-all"
+                    className="w-full pl-11 pr-10 py-3.5 bg-card border border-border rounded-[8px] text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary shadow-sm transition-all"
                   />
                   {search && (
                     <button
@@ -314,7 +314,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
 
               {/* Concurso grid */}
               {filtered.length === 0 ? (
-                <div className="text-center py-16 bg-card/60 border border-border rounded-2xl max-w-lg mx-auto p-8 shadow-sm">
+                <div className="text-center py-16 bg-card/60 border border-border rounded-[8px] max-w-lg mx-auto p-8 shadow-sm">
                   <BookOpen size={48} className="mx-auto mb-3 text-muted-foreground opacity-60" />
                   <h3 className="text-foreground font-bold text-base mb-1">Nenhum Concurso Encontrado</h3>
                   <p className="text-muted-foreground text-xs mb-4">
@@ -342,7 +342,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                         whileHover={{ y: -4, scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => handleSelectConcurso(c)}
-                        className={`bg-card border rounded-2xl p-5 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col justify-between relative overflow-hidden ${
+                        className={`bg-card border rounded-[8px] p-5 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col justify-between relative overflow-hidden ${
                           !isActive ? 'opacity-85 hover:opacity-100' : ''
                         }`}
                         style={{ borderColor: c.borderColor || 'var(--border)' }}
@@ -371,7 +371,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                         <div>
                           {/* Icon Container */}
                           <div
-                            className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl mb-4 shadow-inner group-hover:scale-110 transition-transform duration-300"
+                            className="w-14 h-14 rounded-[8px] flex items-center justify-center text-3xl mb-4 shadow-inner group-hover:scale-110 transition-transform duration-300"
                             style={{ backgroundColor: c.bgLight }}
                           >
                             {c.icon}
@@ -461,11 +461,11 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
 
               {/* Selected Concurso Header Summary Card */}
               <div
-                className="rounded-2xl p-6 border shadow-sm flex items-center justify-between"
+                className="rounded-[8px] p-6 border shadow-sm flex items-center justify-between"
                 style={{ /* backgroundColor: selected.bgLight, */ borderColor: selected.borderColor }}
               >
                 <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-2xl bg-white/80 dark:bg-slate-900/80 flex items-center justify-center text-3xl shadow-sm">
+                  <div className="w-14 h-14 rounded-[8px] bg-white/80 dark:bg-slate-900/80 flex items-center justify-center text-3xl shadow-sm">
                     {selected.icon}
                   </div>
                   <div>
@@ -502,7 +502,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: idx * 0.05 }}
                       onClick={() => handleSelectArea(area)}
-                      className="w-full text-left bg-card border border-border/80 hover:border-primary/60 rounded-2xl p-4 shadow-sm hover:shadow-md transition-all duration-200 group flex items-center justify-between gap-4 cursor-pointer"
+                      className="w-full text-left bg-card border border-border/80 hover:border-primary/60 rounded-[8px] p-4 shadow-sm hover:shadow-md transition-all duration-200 group flex items-center justify-between gap-4 cursor-pointer"
                     >
                       <div className="flex items-center gap-3.5">
                         <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-sm shrink-0 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
@@ -581,7 +581,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                 <p className="text-sm font-semibold text-primary mb-6">{selectedArea.nome}</p>
 
                 {/* Key Metrics Banner */}
-                <div className="grid grid-cols-3 gap-2 bg-muted/50 rounded-2xl p-4 mb-6 border border-border/60">
+                <div className="grid grid-cols-3 gap-2 bg-muted/50 rounded-[8px] p-4 mb-6 border border-border/60">
                   <div>
                     <p className="text-xl sm:text-2xl font-extrabold text-foreground">
                       {selected.disciplinas}
@@ -603,7 +603,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                 </div>
 
                 {/* Included Features Checklist */}
-                <div className="space-y-3 text-left mb-8 bg-card/80 p-4 rounded-2xl border border-border/60">
+                <div className="space-y-3 text-left mb-8 bg-card/80 p-4 rounded-[8px] border border-border/60">
                   <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
                     Recursos inclusos no seu plano:
                   </p>
@@ -625,7 +625,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                 <button
                   onClick={handleStart}
                   disabled={isLoading}
-                  className="w-full py-4 rounded-2xl font-extrabold text-white text-base shadow-xl transition-all duration-300 hover:opacity-95 transform active:scale-95 disabled:opacity-70 flex items-center justify-center gap-3 cursor-pointer"
+                  className="w-full py-4 rounded-[8px] font-extrabold text-white text-base shadow-xl transition-all duration-300 hover:opacity-95 transform active:scale-95 disabled:opacity-70 flex items-center justify-center gap-3 cursor-pointer"
                   style={{ backgroundColor: selected.color }}
                 >
                   {isLoading ? (
@@ -668,7 +668,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                 <X size={18} />
               </button>
 
-              <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-4">
+              <div className="w-14 h-14 rounded-[8px] bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-4">
                 <AlertTriangle size={28} />
               </div>
 
@@ -734,7 +734,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                 <X size={18} />
               </button>
 
-              <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-4">
+              <div className="w-12 h-12 rounded-[8px] bg-primary/10 text-primary flex items-center justify-center mb-4">
                 <Building2 size={24} />
               </div>
 
@@ -746,7 +746,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
               </p>
 
               {requestSubmitted ? (
-                <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-center font-bold text-sm">
+                <div className="p-4 rounded-[8px] bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-center font-bold text-sm">
                   ✓ Solicitação enviada com sucesso! Nossa equipe analisará em breve.
                 </div>
               ) : (

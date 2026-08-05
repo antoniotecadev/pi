@@ -212,11 +212,11 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
   };
 
   return (
-    <div id="knowledge-gap-analyzer" className="bg-card border border-border rounded-2xl p-5 sm:p-6 space-y-6">
+    <div id="knowledge-gap-analyzer" className="bg-card border border-border rounded-[8px] p-5 sm:p-6 space-y-6">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-border">
         <div className="flex items-start gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0 text-xl font-800 shadow-xs">
+          <div className="w-11 h-11 rounded-[8px] bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0 text-xl font-800 shadow-xs">
             <Brain size={22} />
           </div>
           <div className="space-y-1">
@@ -245,7 +245,7 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
 
       {/* Summary Stat Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-red-500/5 border border-red-500/20 rounded-2xl p-4 flex flex-col justify-between space-y-2">
+        <div className="bg-red-500/5 border border-red-500/20 rounded-[8px] p-4 flex flex-col justify-between space-y-2">
           <div className="flex items-center justify-between text-xs font-700 text-red-600 dark:text-red-400">
             <span>Lacunas Críticas</span>
             <ShieldAlert size={16} />
@@ -257,7 +257,7 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
           <p className="text-[11px] text-muted-foreground font-500">Prioridade máxima de estudo</p>
         </div>
 
-        <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-4 flex flex-col justify-between space-y-2">
+        <div className="bg-amber-500/5 border border-amber-500/20 rounded-[8px] p-4 flex flex-col justify-between space-y-2">
           <div className="flex items-center justify-between text-xs font-700 text-amber-600 dark:text-amber-400">
             <span>Em Alerta</span>
             <AlertTriangle size={16} />
@@ -269,7 +269,7 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
           <p className="text-[11px] text-muted-foreground font-500">Necessita de revisão direcionada</p>
         </div>
 
-        <div className="bg-green-500/5 border border-green-500/20 rounded-2xl p-4 flex flex-col justify-between space-y-2">
+        <div className="bg-green-500/5 border border-green-500/20 rounded-[8px] p-4 flex flex-col justify-between space-y-2">
           <div className="flex items-center justify-between text-xs font-700 text-green-600 dark:text-green-400">
             <span>Tópicos Consolidados</span>
             <CheckCircle2 size={16} />
@@ -281,7 +281,7 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
           <p className="text-[11px] text-muted-foreground font-500">Nível competitivo mantido</p>
         </div>
 
-        <div className="bg-primary/5 border border-primary/20 rounded-2xl p-4 flex flex-col justify-between space-y-2">
+        <div className="bg-primary/5 border border-primary/20 rounded-[8px] p-4 flex flex-col justify-between space-y-2">
           <div className="flex items-center justify-between text-xs font-700 text-primary">
             <span>Rendimento Geral</span>
             <BarChart2 size={16} />
@@ -295,7 +295,7 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
       </div>
 
       {/* Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/40 p-3 rounded-2xl border border-border">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/40 p-3 rounded-[8px] border border-border">
         {/* Subject dropdown */}
         <div className="flex items-center gap-2">
           <Filter size={14} className="text-muted-foreground" />
@@ -361,7 +361,7 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
       {/* Gaps List */}
       <div className="space-y-3">
         {filteredGaps.length === 0 ? (
-          <div className="text-center py-10 bg-muted/20 border border-dashed border-border rounded-2xl space-y-2">
+          <div className="text-center py-10 bg-muted/20 border border-dashed border-border rounded-[8px] space-y-2">
             <CheckCircle2 size={32} className="text-green-500 mx-auto" />
             <p className="text-sm font-700 text-foreground">Nenhuma lacuna encontrada para este filtro!</p>
             <p className="text-xs text-muted-foreground">Tente alterar a matéria ou o nível de risco selecionado.</p>
@@ -373,7 +373,7 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
             return (
               <div
                 key={gap.id}
-                className={`bg-card border rounded-2xl transition-all ${
+                className={`bg-card border rounded-[8px] transition-all ${
                   gap.riskLevel === 'critical'
                     ? 'border-red-500/30 hover:border-red-500/50'
                     : gap.riskLevel === 'warning'
@@ -556,7 +556,7 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
                   const isCorrect = selectedIdx === q.correctIndex;
 
                   return (
-                    <div key={q.id} className="space-y-3 bg-muted/30 p-4 rounded-2xl border border-border">
+                    <div key={q.id} className="space-y-3 bg-muted/30 p-4 rounded-[8px] border border-border">
                       <p className="text-xs sm:text-sm font-700 text-foreground leading-relaxed">
                         <strong className="text-primary font-800">Q{idx + 1}.</strong> {q.question}
                       </p>

@@ -736,7 +736,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
   };
 
   return (
-    <div id="study-roadmap-container" className="bg-card border border-border rounded-2xl p-5 sm:p-6 space-y-6">
+    <div id="study-roadmap-container" className="bg-card border border-border rounded-[8px] p-5 sm:p-6 space-y-6">
       {/* Header Section */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-border">
         <div>
@@ -780,7 +780,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
       </div>
 
       {/* Selected Contest Banner & Roadmap Hero */}
-      <div className="rounded-2xl border p-5 relative overflow-hidden transition-all duration-300">
+      <div className="rounded-[8px] border p-5 relative overflow-hidden transition-all duration-300">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
             <div className="flex items-center gap-2 flex-wrap">
@@ -989,7 +989,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
       {/* Materials List Grid */}
       <div className="space-y-3">
         {filteredMaterials.length === 0 ? (
-          <div className="text-center py-10 border border-dashed border-border rounded-2xl p-6 bg-muted/20">
+          <div className="text-center py-10 border border-dashed border-border rounded-[8px] p-6 bg-muted/20">
             <GraduationCap size={28} className="mx-auto text-muted-foreground opacity-60 mb-2" />
             <p className="text-xs sm:text-sm font-600 text-foreground">Nenhum material de estudo encontrado.</p>
             <p className="text-xs text-muted-foreground mt-1">Tente ajustar os filtros ou pesquisar por outro termo.</p>
@@ -1015,7 +1015,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
               return (
                 <div
                   key={material.id}
-                  className={`group border rounded-2xl p-4 bg-card transition-all relative flex flex-col justify-between space-y-3 ${
+                  className={`group border rounded-[8px] p-4 bg-card transition-all relative flex flex-col justify-between space-y-3 ${
                       isConcluido
                         ? 'border-primary/20 bg-primary/5 opacity-95'
                         : isEmProgresso
@@ -1117,7 +1117,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
       {/* Modal for adding custom study material */}
       {showAddCustomModal && (
         <div className="fixed inset-0 z-50 bg-foreground/30 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-md shadow-2xl space-y-4 animate-scale-up">
+          <div className="bg-card border border-border rounded-[8px] p-6 w-full max-w-md shadow-2xl space-y-4 animate-scale-up">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h3 className="font-800 text-foreground text-base flex items-center gap-2">
                 <Plus size={16} className="text-primary" />

@@ -167,7 +167,7 @@ function PageLayout({ children }: { children: React.ReactNode }) {
 function PlanComparison({ onGetPremium }: { onGetPremium: () => void }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
-      <div className="bg-card border border-border rounded-2xl p-6 shadow-card">
+      <div className="bg-card border border-border rounded-[8px] p-6 shadow-card">
         <div className="mb-5">
           <p className="text-xs font-700 text-muted-foreground uppercase tracking-widest mb-1">Plano Gratuito</p>
           <div className="flex items-end gap-1">
@@ -194,7 +194,7 @@ function PlanComparison({ onGetPremium }: { onGetPremium: () => void }) {
         </button>
       </div>
 
-      <div className="bg-primary rounded-2xl p-6 shadow-card-hover relative overflow-hidden">
+      <div className="bg-primary rounded-[8px] p-6 shadow-card-hover relative overflow-hidden">
         <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2" />
         <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/2" />
         <div className="relative">
@@ -236,7 +236,7 @@ function PlanComparison({ onGetPremium }: { onGetPremium: () => void }) {
 
 function StatsBanner() {
   return (
-    <div className="bg-card border border-border rounded-2xl p-6 mb-12 shadow-card">
+    <div className="bg-card border border-border rounded-[8px] p-6 mb-12 shadow-card">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
         {[
           { value: '145.000+', label: 'Candidatos activos', icon: <BookOpen size={18} className="text-primary" /> },
@@ -428,7 +428,7 @@ export default function PremiumPaymentClient() {
 
       {step === 'form' && (
         <div className="max-w-2xl mx-auto">
-          <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-card">
+          <div className="bg-card border border-border rounded-[8px] p-6 sm:p-8 shadow-card">
             <h2 className="text-xl font-700 text-foreground mb-1">Os seus dados</h2>
             <p className="text-sm text-muted-foreground mb-6">
               Preencha os seus dados para gerar a referência de pagamento.
@@ -509,7 +509,7 @@ export default function PremiumPaymentClient() {
 
       {step === 'payment' && (
         <div className="max-w-lg mx-auto">
-          <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-card">
+          <div className="bg-card border border-border rounded-[8px] p-6 sm:p-8 shadow-card">
             <h2 className="text-xl font-700 text-foreground mb-1">Efectue o pagamento</h2>
             <p className="text-sm text-muted-foreground mb-6">
               Transfira <strong className="text-foreground">{PREMIUM_PRICE}</strong> usando a referência abaixo.
@@ -578,7 +578,7 @@ export default function PremiumPaymentClient() {
 
       {step === 'activation' && (
         <div className="max-w-lg mx-auto space-y-6">
-          <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-card">
+          <div className="bg-card border border-border rounded-[8px] p-6 sm:p-8 shadow-card">
             <h2 className="text-xl font-700 text-foreground mb-1">Aguardando confirmação</h2>
             <p className="text-sm text-muted-foreground mb-6">
               O seu comprovativo foi enviado. Após confirmarmos o pagamento, enviaremos o código de activação para o seu WhatsApp.

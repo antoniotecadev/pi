@@ -253,7 +253,7 @@ export default function ExamTimerWidget({ className = '', onTimerComplete }: Exa
 
       {/* Floating / Sticky Bar when Timer is Running and Minimized */}
       {isRunning && isMinimizedBar && (
-        <div className="fixed bottom-4 right-4 z-40 bg-card/95 backdrop-blur-md border border-border shadow-2xl rounded-2xl p-3 flex items-center gap-3 animate-slide-up">
+        <div className="fixed bottom-4 right-4 z-40 bg-card/95 backdrop-blur-md border border-border shadow-2xl rounded-[8px] p-3 flex items-center gap-3 animate-slide-up">
           <div className="flex items-center gap-2">
             <Timer size={16} className={`text-primary ${isUrgent ? 'text-red-500 animate-pulse' : ''}`} />
             <span className={`font-mono font-900 text-sm ${isUrgent ? 'text-red-500' : 'text-foreground'}`}>
@@ -306,7 +306,7 @@ export default function ExamTimerWidget({ className = '', onTimerComplete }: Exa
           </div>
 
           {/* Big Timer Display */}
-          <div className={`rounded-2xl p-6 text-center border relative overflow-hidden transition-colors ${
+          <div className={`rounded-[8px] p-6 text-center border relative overflow-hidden transition-colors ${
             isCritical
               ? 'bg-red-500/10 border-red-500/30 text-red-600 dark:text-red-400'
               : isUrgent
@@ -443,7 +443,7 @@ export default function ExamTimerWidget({ className = '', onTimerComplete }: Exa
               </p>
             </div>
 
-            <div className="bg-muted/50 border border-border rounded-2xl p-4 text-left space-y-2 text-xs">
+            <div className="bg-muted/50 border border-border rounded-[8px] p-4 text-left space-y-2 text-xs">
               <div className="flex items-center justify-between text-muted-foreground">
                 <span>Duração Total:</span>
                 <span className="font-800 text-foreground">{durationMinutes} minutos</span>
