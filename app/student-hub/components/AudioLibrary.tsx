@@ -481,7 +481,7 @@ export default function AudioLibrary() {
     <div className="space-y-6">
       {/* Audio Player Card (Sticky or Top Featured) */}
       {currentTrack && (
-        <div className="bg-linear-to-r from-primary/10 via-card to-card border border-primary/25 rounded-3xl p-6 shadow-xl relative overflow-hidden space-y-4">
+        <div className="bg-linear-to-r from-primary/10 via-card to-card border border-primary/25 rounded-3xl p-6 relative overflow-hidden space-y-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center text-2xl font-800 shadow-lg relative shrink-0">
@@ -520,11 +520,10 @@ export default function AudioLibrary() {
             <div className="flex items-center gap-2 self-start md:self-auto">
               <button
                 onClick={() => toggleOfflineSave(currentTrack.id, currentTrack.titulo)}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-700 transition-all cursor-pointer ${
-                  offlineTrackIds.includes(currentTrack.id)
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-700 transition-all cursor-pointer ${offlineTrackIds.includes(currentTrack.id)
                     ? 'bg-emerald-500/15 text-emerald-600 border border-emerald-500/30'
                     : 'bg-muted text-muted-foreground hover:text-foreground border border-border'
-                }`}
+                  }`}
                 title="Guardar para ouvir sem internet"
               >
                 <Download size={14} />
@@ -535,11 +534,10 @@ export default function AudioLibrary() {
 
               <button
                 onClick={() => setShowTranscript((v) => !v)}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-700 border transition-all cursor-pointer ${
-                  showTranscript
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-700 border transition-all cursor-pointer ${showTranscript
                     ? 'bg-primary text-primary-foreground border-primary'
                     : 'bg-muted text-muted-foreground hover:text-foreground border-border'
-                }`}
+                  }`}
               >
                 <FileText size={14} />
                 <span className="hidden sm:inline">Transcrição</span>
@@ -605,11 +603,10 @@ export default function AudioLibrary() {
 
               <button
                 onClick={() => toggleBookmark(currentTrack.id)}
-                className={`p-2.5 rounded-xl border transition-all cursor-pointer ${
-                  bookmarkedTrackIds.includes(currentTrack.id)
+                className={`p-2.5 rounded-xl border transition-all cursor-pointer ${bookmarkedTrackIds.includes(currentTrack.id)
                     ? 'bg-amber-500/15 text-amber-500 border-amber-500/30'
                     : 'bg-muted border-border text-muted-foreground'
-                }`}
+                  }`}
                 title="Marcar como favorito"
               >
                 {bookmarkedTrackIds.includes(currentTrack.id) ? (
@@ -670,7 +667,7 @@ export default function AudioLibrary() {
       )}
 
       {/* Main Section Header */}
-      <div className="bg-card border border-border rounded-3xl p-6 shadow-card space-y-6">
+      <div className="bg-card border border-border rounded-3xl p-6 space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border">
           <div>
             <div className="flex items-center gap-2">
@@ -698,11 +695,10 @@ export default function AudioLibrary() {
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-700 transition-all cursor-pointer whitespace-nowrap ${
-                  selectedCategory === cat
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-700 transition-all cursor-pointer whitespace-nowrap ${selectedCategory === cat
                     ? 'bg-primary text-primary-foreground shadow-sm'
                     : 'bg-muted text-muted-foreground hover:text-foreground'
-                }`}
+                  }`}
               >
                 {cat}
               </button>
@@ -732,11 +728,10 @@ export default function AudioLibrary() {
             return (
               <div
                 key={track.id}
-                className={`border rounded-2xl p-4.5 bg-card transition-all duration-200 relative flex flex-col justify-between space-y-3 ${
-                  isCurrent
+                className={`border rounded-2xl p-4.5 bg-card transition-all duration-200 relative flex flex-col justify-between space-y-3 ${isCurrent
                     ? 'border-primary ring-2 ring-primary/10 shadow-md'
                     : 'border-border hover:border-primary/40 hover:shadow-sm'
-                }`}
+                  }`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
@@ -793,11 +788,10 @@ export default function AudioLibrary() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => toggleOfflineSave(track.id, track.titulo)}
-                      className={`p-2 rounded-lg border transition-all cursor-pointer ${
-                        isOffline
+                      className={`p-2 rounded-lg border transition-all cursor-pointer ${isOffline
                           ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
                           : 'bg-muted text-muted-foreground hover:text-foreground border-border'
-                      }`}
+                        }`}
                       title={isOffline ? 'Disponível offline' : 'Guardar offline'}
                     >
                       <Download size={13} />
@@ -805,11 +799,10 @@ export default function AudioLibrary() {
 
                     <button
                       onClick={() => togglePlayTrack(track)}
-                      className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-800 text-xs transition-all cursor-pointer ${
-                        isPlayingThis
+                      className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-800 text-xs transition-all cursor-pointer ${isPlayingThis
                           ? 'bg-amber-500 text-white shadow-sm'
                           : 'bg-primary text-primary-foreground hover:opacity-90 shadow-sm'
-                      }`}
+                        }`}
                     >
                       {isPlayingThis ? (
                         <>
