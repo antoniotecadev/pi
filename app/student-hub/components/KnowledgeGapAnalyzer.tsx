@@ -212,7 +212,7 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
   };
 
   return (
-    <div id="knowledge-gap-analyzer" className="bg-card border border-border rounded-2xl p-5 sm:p-6 shadow-card space-y-6">
+    <div id="knowledge-gap-analyzer" className="bg-card border border-border rounded-2xl p-5 sm:p-6 space-y-6">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-border">
         <div className="flex items-start gap-3.5">
