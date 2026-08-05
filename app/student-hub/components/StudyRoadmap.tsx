@@ -77,8 +77,8 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     borderColor: '#FECACA',
     textColor: '#7F1D1D',
     icon: '🛡️',
-    dataExame: '15 de Setembro de 2026',
-    diasRestantes: calculateDaysUntil('2026-09-15'),
+    dataExame: '13 de Setembro de 2026',
+    diasRestantes: calculateDaysUntil('2026-09-13'),
     horasTotaisRecomendadas: 50,
     descricaoRoadmap: 'Roteiro oficial guiado para Carreiras de Segurança Nacional (PNA, SIC, SME, SPCB).',
     fases: [
@@ -625,6 +625,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
   }, [materialStatusMap]);
 
   const currentContest = contestRoadmaps.find(c => c.id === selectedContestId) || contestRoadmaps[0];
+  const primaryAccent = '#6D28D9';
 
   // Combine default contest materials with user custom materials
   const allCurrentMaterials: RoadmapMaterial[] = [
@@ -725,23 +726,23 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
 
   const getTipoLabel = (tipo: string) => {
     switch (tipo) {
-      case 'legisla': return { label: 'E-Book / Legislação', icon: <BookOpen size={12} />, bg: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20' };
-      case 'exercicio': return { label: 'Exercícios Práticos', icon: <ListTodo size={12} />, bg: 'bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20' };
-      case 'simulado': return { label: 'Simulado Temático', icon: <Award size={12} />, bg: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20' };
-      case 'resumo': return { label: 'Resumo / Ficha', icon: <FileText size={12} />, bg: 'bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20' };
-      case 'audio': return { label: 'Áudio & Reflexão', icon: <Sparkles size={12} />, bg: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20' };
+      case 'legisla': return { label: 'E-Book / Legislação', icon: <BookOpen size={12} />, bg: 'bg-muted text-muted-foreground border-border' };
+      case 'exercicio': return { label: 'Exercícios Práticos', icon: <ListTodo size={12} />, bg: 'bg-muted text-muted-foreground border-border' };
+      case 'simulado': return { label: 'Simulado Temático', icon: <Award size={12} />, bg: 'bg-muted text-muted-foreground border-border' };
+      case 'resumo': return { label: 'Resumo / Ficha', icon: <FileText size={12} />, bg: 'bg-muted text-muted-foreground border-border' };
+      case 'audio': return { label: 'Áudio & Reflexão', icon: <Sparkles size={12} />, bg: 'bg-muted text-muted-foreground border-border' };
       default: return { label: 'Material de Leitura', icon: <Bookmark size={12} />, bg: 'bg-muted text-muted-foreground border-border' };
     }
   };
 
   return (
-    <div id="study-roadmap-container" className="bg-card border border-border rounded-2xl p-5 sm:p-6 shadow-card space-y-6">
+    <div id="study-roadmap-container" className="bg-card border border-border rounded-2xl p-5 sm:p-6 space-y-6">
       {/* Header Section */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-border">
         <div>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-800 text-sm">
-              🗺️
+            <div className="w-8 h-8 rounded-xl bg-muted/20 text-primary flex items-center justify-center font-800 text-sm">
+              <Compass size={16} />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -767,12 +768,10 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
                 onClick={() => handleSwitchContest(c.id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-700 transition-all cursor-pointer whitespace-nowrap border ${
                   isSelected
-                    ? 'shadow-sm text-foreground'
+                    ? 'shadow-sm bg-primary text-primary-foreground border-transparent'
                     : 'bg-muted/50 border-border text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
-                style={isSelected ? { backgroundColor: c.bgLight, borderColor: c.borderColor, color: c.textColor } : {}}
               >
-                <span className="text-sm">{c.icon}</span>
                 <span>{c.sigla}</span>
               </button>
             );
@@ -781,17 +780,11 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
       </div>
 
       {/* Selected Contest Banner & Roadmap Hero */}
-      <div
-        className="rounded-2xl border p-5 relative overflow-hidden transition-all duration-300"
-        style={{ /* backgroundColor: currentContest.bgLight ,*/ borderColor: currentContest.borderColor }}
-      >
+      <div className="rounded-2xl border p-5 relative overflow-hidden transition-all duration-300">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
             <div className="flex items-center gap-2 flex-wrap">
-              <span
-                className="text-[10px] font-800 uppercase tracking-widest px-2.5 py-0.5 rounded-md border"
-                style={{ backgroundColor: currentContest.color + '15', borderColor: currentContest.borderColor, color: currentContest.color }}
-              >
+              <span className="text-[10px] font-800 uppercase tracking-widest px-2.5 py-0.5 rounded-md border bg-muted text-muted-foreground">
                 Concurso Selecionado
               </span>
               <span className="text-xs font-600 text-muted-foreground">
@@ -799,15 +792,15 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
               </span>
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-800 tracking-tight" style={{ color: currentContest.textColor }}>
-              {currentContest.icon} {currentContest.nome} ({currentContest.sigla})
+            <h2 className="text-xl sm:text-2xl font-800 tracking-tight text-foreground">
+              {currentContest.nome} ({currentContest.sigla})
             </h2>
 
-            <p className="text-xs sm:text-sm font-500 leading-relaxed" style={{ color: currentContest.textColor + 'DD' }}>
+            <p className="text-xs sm:text-sm font-500 leading-relaxed text-muted-foreground">
               {currentContest.descricaoRoadmap}
             </p>
 
-            <div className="flex items-center gap-4 pt-1 flex-wrap text-xs font-600" style={{ color: currentContest.textColor }}>
+            <div className="flex items-center gap-4 pt-1 flex-wrap text-xs font-600 text-muted-foreground">
               <div className="flex items-center gap-1.5">
                 <Clock size={13} />
                 <span>{currentContest.diasRestantes} dias até o exame ({currentContest.dataExame})</span>
@@ -836,7 +829,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
                   cx="32"
                   cy="32"
                   r="26"
-                  stroke={currentContest.color}
+                  stroke={primaryAccent}
                   strokeWidth="5"
                   strokeDasharray={163.36}
                   strokeDashoffset={163.36 - (163.36 * roadmapPct) / 100}
@@ -853,8 +846,8 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
               <p className="text-[11px] text-muted-foreground font-500">
                 {completedCount} de {totalMaterialsCount} módulos concluídos
               </p>
-              <div className="flex items-center gap-1 text-[11px] font-700 text-amber-600 bg-amber-500/10 px-2 py-0.5 rounded-md w-fit">
-                <Zap size={10} className="fill-amber-500" />
+              <div className="flex items-center gap-1 text-[11px] font-700 text-primary bg-primary/10 px-2 py-0.5 rounded-md w-fit">
+                <Zap size={10} className="fill-current" />
                 <span>+{totalEarnedXp} XP Acumulados</span>
               </div>
             </div>
@@ -890,19 +883,19 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
                   isActiveFilter
                     ? 'border-primary ring-2 ring-primary/20 bg-primary/5 shadow-sm'
                     : phasePct === 100
-                    ? 'border-green-500/30 bg-green-500/5 hover:border-green-500/50'
+                    ? 'border-primary/30 bg-primary/5 hover:border-primary/50'
                     : 'border-border bg-card hover:bg-muted/40'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-1 mb-1">
                     <span className={`text-[10px] font-800 px-2 py-0.5 rounded-md uppercase tracking-wider ${
-                      phasePct === 100 ? 'bg-green-500 text-white' : 'bg-muted text-muted-foreground'
+                      phasePct === 100 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
                     }`}>
                       Etapa {fase.numero}
                     </span>
                     {phasePct === 100 && (
-                      <CheckCircle2 size={14} className="text-green-600" />
+                      <CheckCircle2 size={14} className="text-primary" />
                     )}
                   </div>
                   <h5 className="text-xs font-700 text-foreground leading-snug line-clamp-1">
@@ -921,7 +914,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
                   <div className="h-1.5 bg-muted rounded-full overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
-                        phasePct === 100 ? 'bg-green-600' : 'bg-primary'
+                        phasePct === 100 ? 'bg-primary' : 'bg-primary'
                       }`}
                       style={{ width: `${phasePct}%` }}
                     />
@@ -1023,12 +1016,12 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
                 <div
                   key={material.id}
                   className={`group border rounded-2xl p-4 bg-card transition-all relative flex flex-col justify-between space-y-3 ${
-                    isConcluido
-                      ? 'border-green-500/20 bg-green-500/2 opacity-95'
-                      : isEmProgresso
-                      ? 'border-primary/40 ring-1 ring-primary/10 shadow-sm'
-                      : 'border-border hover:border-border/80'
-                  }`}
+                      isConcluido
+                        ? 'border-primary/20 bg-primary/5 opacity-95'
+                        : isEmProgresso
+                        ? 'border-primary/40 ring-1 ring-primary/10 shadow-sm'
+                        : 'border-border hover:border-border/80'
+                    }`}
                 >
                   <div className="space-y-2">
                     {/* Top Row Badges */}
@@ -1045,15 +1038,11 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
                       </div>
 
                       <div className="flex items-center gap-1">
-                        <span className={`text-[10px] font-800 px-2 py-0.5 rounded-md ${
-                          material.importancia === 'Essencial' ? 'bg-red-500/10 text-red-600 border border-red-500/20' :
-                          material.importancia === 'Importante' ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20' :
-                          'bg-muted text-muted-foreground'
-                        }`}>
+                        <span className="text-[10px] font-800 px-2 py-0.5 rounded-md bg-muted text-muted-foreground border border-border">
                           {material.importancia}
                         </span>
-                        <span className="text-[10px] font-700 text-amber-600 bg-amber-500/10 px-1.5 py-0.5 rounded-md flex items-center gap-0.5">
-                          <Zap size={9} fill="currentColor" />+{material.xp} XP
+                        <span className="text-[10px] font-700 text-primary bg-primary/10 px-1.5 py-0.5 rounded-md flex items-center gap-0.5">
+                          <Zap size={9} className="fill-current" />+{material.xp} XP
                         </span>
                       </div>
                     </div>
@@ -1082,9 +1071,9 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
                         onClick={() => handleToggleStatus(material.id, material.status)}
                         className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-700 transition-all cursor-pointer border ${
                           isConcluido
-                            ? 'bg-green-600 text-white border-green-600 hover:bg-green-700'
+                            ? 'bg-primary text-primary-foreground border-primary hover:opacity-95'
                             : isEmProgresso
-                            ? 'bg-amber-500 text-white border-amber-500 hover:bg-amber-600'
+                            ? 'bg-primary/80 text-primary-foreground border-primary/60 hover:opacity-95'
                             : 'bg-muted border-border text-muted-foreground hover:text-foreground'
                         }`}
                         title="Clique para alterar o estado de conclusão do material"

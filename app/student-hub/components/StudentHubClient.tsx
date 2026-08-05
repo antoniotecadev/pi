@@ -8,6 +8,7 @@ import { getContestMaterialData, CONTEST_IDS_WITH_MATERIALS } from '@/data/conte
 import type { SubjectProgressData, WeeklyTrendData, QuizScore, ChapterProgress, ActiveContestInfo } from '@/data/contest-materials';
 import { isPremiumActive } from '@/lib/premium';
 import {
+  LayoutDashboard,
   BookOpen,
   Trophy,
   Target,
@@ -40,7 +41,11 @@ import {
   Lock,
   Crown,
   Gamepad2,
-  AlertTriangle
+  AlertTriangle,
+  Search,
+  Filter,
+  Menu,
+  Map
 } from 'lucide-react';
 import {
   BarChart,
@@ -78,7 +83,7 @@ interface CustomTooltipProps {
 const CustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload, label, suffix = '%' }) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-card border border-border p-3 rounded-xl shadow-md">
+      <div className="bg-card border border-border p-3 rounded-[8px] shadow-md">
         <p className="text-xs font-bold text-foreground mb-1">{label}</p>
         {payload.map((entry, index) => (
           <div key={index} className="flex items-center gap-1.5 mt-0.5">
@@ -102,6 +107,8 @@ interface StudyGoal {
   period: 'daily' | 'weekly';
 }
 
+type TabType = 'overview' | 'chapters' | 'roadmap' | 'gap' | 'audio' | 'ranking';
+
 export default function StudentHubClient() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -110,6 +117,13 @@ export default function StudentHubClient() {
   // Active Contest Selection from LocalStorage
   const [selectedContestId, setSelectedContestId] = useState<string>('minint');
   const [selectedAreaId, setSelectedAreaId] = useState<string | null>(null);
+
+  // Navigation Tabs State
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
+
+  // Chapters Filters and Search Query
+  const [chapterSearch, setChapterSearch] = useState<string>('');
+  const [chapterFilter, setChapterFilter] = useState<'all' | 'completed' | 'in-progress' | 'locked'>('all');
 
   // Load contest & premium state from localStorage
   useEffect(() => {
@@ -130,18 +144,17 @@ export default function StudentHubClient() {
 
   // Material data for current contest
   const contestData = useMemo(() => getContestMaterialData(selectedContestId), [selectedContestId]);
-  const activeConcurso = contestData.activeContest;
+  // Override active contest color to a neutral blue accent site-wide
+  const activeConcurso = { ...contestData.activeContest, color: '#274473' };
   const subjectProgressList = contestData.subjectProgress;
   const weeklyTrendList = contestData.weeklyTrend;
 
   // Selected Area name
   const areaName = useMemo(() => {
     if (!selectedAreaId) return activeConcurso.area;
-    // Attempt matching with areas in activeConcurso if available
     return activeConcurso.area;
   }, [activeConcurso, selectedAreaId]);
 
-  const [chartTab, setChartTab] = useState<'subject' | 'trends' | 'confidence'>('subject');
   const [metricTab, setMetricTab] = useState<'completion' | 'averageScore'>('completion');
   const [studyTip, setStudyTip] = useState<string>('');
   const [loadingTip, setLoadingTip] = useState<boolean>(true);
@@ -219,7 +232,7 @@ export default function StudentHubClient() {
     }
   }, [selectedContestId, contestData]);
 
-  // Study Goals
+  // Study Goals State
   const [goals, setGoals] = useState<StudyGoal[]>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('preparacao_study_goals');
@@ -238,7 +251,7 @@ export default function StudentHubClient() {
     ];
   });
 
-  // User Logged Stats
+  // User Logged Stats State
   const [loggedHours, setLoggedHours] = useState<number>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('preparacao_logged_hours');
@@ -462,11 +475,50 @@ export default function StudentHubClient() {
       doc.setFontSize(12);
       doc.text('Resumo de Progresso', 15, y);
 
+      // Add actual data content to PDF
+      doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Candidato: Estudante Oficial`, 15, y + 10);
+      doc.text(`Capítulos Concluídos: ${completedCount} de ${totalCount}`, 15, y + 16);
+      doc.text(`Progresso Geral: ${overallProgress}%`, 15, y + 22);
+      doc.text(`Horas de Estudo Registradas: ${loggedHours.toFixed(1)}h`, 15, y + 28);
+      doc.text(`Média nos Simulados: ${averageQuizScore}%`, 15, y + 34);
+
+      // Add chapters table
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Detalhamento por Capítulo`, 15, y + 46);
+      doc.setFont('helvetica', 'normal');
+      let tableY = y + 54;
+      chapters.forEach((chapter, index) => {
+        if (tableY < pageHeight - 20) {
+          const status = chapter.concluido ? 'Concluído' : 'Não concluído';
+          const confidence = chapter.confidence ? `Confiança: ${chapter.confidence}` : 'Sem feedback';
+          doc.text(`Cap. ${chapter.numero} - ${chapter.titulo.substring(0, 50)}...`, 15, tableY);
+          doc.text(`[${status}] - ${confidence}`, pageWidth - 80, tableY);
+          tableY += 8;
+        }
+      });
+
       doc.save(`Relatorio_Progresso_${activeConcurso.sigla}.pdf`);
     } catch (error) {
       console.error('Erro ao gerar PDF:', error);
     }
   };
+
+  // Filter Chapters logic
+  const filteredChapters = useMemo(() => {
+    return chapters.filter(c => {
+      const matchesSearch = c.titulo.toLowerCase().includes(chapterSearch.toLowerCase()) ||
+        c.numero.toString().includes(chapterSearch);
+
+      if (chapterFilter === 'all') return matchesSearch;
+      if (chapterFilter === 'completed') return matchesSearch && c.concluido;
+      if (chapterFilter === 'in-progress') return matchesSearch && !c.concluido && (c.progresso ?? 0) > 0;
+      if (chapterFilter === 'locked') return matchesSearch && !isPremium && c.numero > 1;
+      return matchesSearch;
+    });
+  }, [chapters, chapterSearch, chapterFilter, isPremium]);
 
   const themeClasses = {
     day: 'bg-background text-foreground',
@@ -474,175 +526,152 @@ export default function StudentHubClient() {
     sepia: 'theme-sepia bg-background text-foreground',
   };
 
-  const primaryChartColor = theme === 'night' ? '#4FC3F7' : theme === 'sepia' ? '#7A6248' : '#1B3A6B';
+  const primaryChartColor = theme === 'night' ? '#4FC3F7' : theme === 'sepia' ? '#7A6248' : activeConcurso.color;
   const gridStrokeColor = theme === 'night' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0,0,0,0.06)';
   const tickFillColor = theme === 'night' ? '#94A3B8' : '#64748B';
-  const tooltipCursorColor = theme === 'night' ? 'rgba(255, 255, 255, 0.02)' : 'rgba(0,0,0,0.02)';
+
+  const navItems: { id: TabType; label: string; icon: React.ReactNode }[] = [
+    { id: 'overview', label: 'Visão Geral', icon: <LayoutDashboard size={18} /> },
+    { id: 'chapters', label: 'Capítulos', icon: <BookOpen size={18} /> },
+    { id: 'roadmap', label: 'Roteiro', icon: <Map size={18} /> },
+    { id: 'gap', label: 'Desempenho', icon: <BarChart3 size={18} /> },
+    { id: 'audio', label: 'Biblioteca Áudio', icon: <Headphones size={18} /> },
+    { id: 'ranking', label: 'Ranking & Streak', icon: <Trophy size={18} /> },
+  ];
 
   if (!mounted) return null;
 
-  return (
-    <div className={`min-h-screen ${themeClasses[theme]} transition-colors duration-300`}>
-      {/* Header */}
-      <header className="sticky top-0 z-30 bg-card border-b border-border shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <AppLogo size={32} onClick={() => router.push('/')} />
-            <span className="font-display text-base font-bold text-primary hidden sm:block">
-              Preparação Inteligente
-            </span>
-
-            {/* Account Tier Status */}
-            {isPremium ? (
-              <span className="inline-flex items-center gap-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
-                <Crown size={12} className="fill-amber-500" />
-                Membro Premium
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 bg-muted text-muted-foreground border border-border text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
-                Plano Gratuito
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3">
-            <ExamTimerWidget />
-            <ThemeToggle onChange={(t) => setTheme(t)} className="hidden sm:flex mr-1" />
-
-            <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 rounded-full px-3 py-1 text-amber-600 dark:text-amber-400">
-              <Zap size={13} className="text-amber-500 fill-amber-500/20" />
-              <span className="text-xs font-bold">{loggedXp} XP</span>
+  // View Render Functions
+  const renderOverview = () => (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="lg:col-span-2 space-y-6">
+        {/* Active Concurso Premium Card */}
+        <div
+          className="relative p-6 overflow-hidden border transition-all duration-300"
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div
+                className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shadow-sm bg-card"
+                style={{ border: `1px solid ${activeConcurso.color}20` }}
+              >
+                {activeConcurso.icon}
+              </div>
+              <div>
+                <span className="text-xs font-extrabold tracking-widest uppercase block" style={{ color: activeConcurso.color }}>
+                  {activeConcurso.sigla}
+                </span>
+                <h3 className="text-lg font-bold text-foreground">{activeConcurso.nome}</h3>
+                <p className="text-xs text-muted-foreground">{areaName}</p>
+              </div>
             </div>
 
-            {!isPremium && (
-              <button
-                onClick={() => router.push('/premium-access-payment-screen')}
-                className="inline-flex items-center gap-1.5 bg-linear-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-xs font-extrabold px-3.5 py-1.5 rounded-xl transition-all shadow-md active:scale-95"
-              >
-                <Crown size={13} />
-                <span className="hidden sm:inline">Seja Premium</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-8 xl:px-12 py-8 space-y-8">
-        
-        {/* Active Concurso Banner & Header */}
-        <section>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-3">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span
-                  className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
-                  style={{ backgroundColor: activeConcurso.bgLight, color: activeConcurso.textColor }}
-                >
-                  Concurso Alvo Selecionado
-                </span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground">
-                Painel de Estudo: {activeConcurso.nome}
-              </h1>
-              <p className="text-muted-foreground text-xs sm:text-sm mt-0.5">
-                Área de Candidatura: <strong className="text-foreground">{areaName}</strong>
+            <div className="text-right hidden sm:block">
+              <span className="text-xs text-muted-foreground font-semibold">Exame Previsto</span>
+              <p className="text-sm font-bold text-foreground">
+                {activeConcurso.dataExame}
               </p>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
-              <button
-                onClick={() => router.push('/onboarding-contest-selection-screen')}
-                className="flex items-center justify-center gap-1.5 bg-card hover:bg-muted border border-border text-foreground text-xs font-bold px-3.5 py-2.5 rounded-xl transition-all shadow-sm active:scale-95"
+              <span
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold mt-1"
+                style={{ backgroundColor: activeConcurso.color + '20', color: activeConcurso.color }}
               >
-                <BookOpen size={14} />
-                Trocar Concurso
-              </button>
-
-              <button
-                onClick={handleOpenPdfExport}
-                className="flex items-center justify-center gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-md active:scale-95 cursor-pointer"
-              >
-                <FileDown size={14} />
-                <span>Exportar Relatório PDF</span>
-                {!isPremium && <Lock size={12} className="ml-0.5 opacity-80" />}
-              </button>
+                <Clock size={11} />
+                {activeConcurso.diasRestantes} dias restantes
+              </span>
             </div>
           </div>
 
-          {/* Active Concurso Card */}
-          <div
-            className="mt-4 rounded-3xl border p-5 sm:p-6 relative overflow-hidden shadow-sm"
-            style={{ /* backgroundColor: activeConcurso.bgLight,*/ borderColor: activeConcurso.borderColor }}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div
-                  className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shadow-sm bg-white/80 dark:bg-slate-900/80"
-                >
-                  {activeConcurso.icon}
-                </div>
-                <div>
-                  <span className="text-xs font-extrabold tracking-widest uppercase block" style={{ color: activeConcurso.color }}>
-                    {activeConcurso.sigla}
-                  </span>
-                  <h3 className="text-lg font-bold text-foreground">{activeConcurso.nome}</h3>
-                  <p className="text-xs text-muted-foreground">{areaName}</p>
-                </div>
-              </div>
-
-              <div className="text-right hidden sm:block">
-                <span className="text-xs text-muted-foreground font-semibold">Exame Previsto</span>
-                <p className="text-sm font-bold" style={{ color: activeConcurso.textColor }}>
-                  {activeConcurso.dataExame}
-                </p>
-                <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold mt-1" style={{ backgroundColor: activeConcurso.color + '20', color: activeConcurso.color }}>
-                  <Clock size={11} />
-                  {activeConcurso.diasRestantes} dias restantes
-                </span>
-              </div>
+          {/* Overall Progress Bar */}
+          <div className="mt-6 pt-4 border-t border-border/40">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-xs font-bold text-foreground">
+                Progresso Geral no Concurso
+              </span>
+              <span className="text-xs font-extrabold" style={{ color: activeConcurso.color }}>
+                {overallProgress}%
+              </span>
             </div>
-
-            {/* Overall Progress Bar */}
-            <div className="mt-5 pt-4 border-t border-border/40">
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs font-bold" style={{ color: activeConcurso.textColor }}>
-                  Progresso Geral no Concurso
-                </span>
-                <span className="text-xs font-extrabold" style={{ color: activeConcurso.color }}>
-                  {overallProgress}%
-                </span>
-              </div>
-              <div className="h-2.5 rounded-full overflow-hidden bg-white/60 dark:bg-slate-900/40">
-                <div
-                  className="h-full rounded-full transition-all duration-700"
-                  style={{ width: `${overallProgress}%`, backgroundColor: activeConcurso.color }}
-                />
-              </div>
-              <p className="text-[11px] mt-1.5 text-muted-foreground">
+            <div className="h-2.5 rounded-full overflow-hidden bg-muted/40">
+              <div
+                className="h-full rounded-full transition-all duration-700"
+                style={{ width: `${overallProgress}%`, backgroundColor: activeConcurso.color }}
+              />
+            </div>
+            <div className="flex justify-between items-center mt-2">
+              <p className="text-[11px] text-muted-foreground">
                 {completedCount} de {totalCount} capítulos concluídos nesta disciplina.
               </p>
+              <button
+                onClick={handleOpenPdfExport}
+                className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1"
+              >
+                <FileDown size={12} />
+                <span>Exportar Relatório PDF</span>
+                {!isPremium && <Lock size={10} className="opacity-80" />}
+              </button>
             </div>
           </div>
-        </section>
+        </div>
 
+        {/* Continue Reading Card */}
+        <div className="bg-card border border-border rounded-[8px] p-6 transition-all duration-300 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <BookMarked size={16} className="text-primary" />
+              <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Continuar Leitura</span>
+            </div>
+            <h3 className="text-lg sm:text-xl font-extrabold text-foreground leading-snug">
+              Capítulo {currentChapter?.numero} — {currentChapter?.titulo}
+            </h3>
+            <p className="text-xs text-muted-foreground mt-1">
+              {activeConcurso.sigla} · Legislação & Editais Angolanos
+            </p>
+
+            {/* Progress */}
+            <div className="mt-5">
+              <div className="flex items-center justify-between mb-1.5 text-xs font-semibold">
+                <span className="text-muted-foreground">Progresso do capítulo atual</span>
+                <span className="text-primary font-bold">{currentChapter?.progresso ?? 0}%</span>
+              </div>
+              <div className="h-2 bg-muted rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-primary rounded-full transition-all duration-500"
+                  style={{ width: `${currentChapter?.progresso ?? 0}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={() => handleChapterClick(currentChapter?.numero || 1)}
+            className="mt-6 w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground font-bold py-3.5 rounded-[8px] hover:opacity-95 transition-all shadow-md active:scale-98 cursor-pointer"
+          >
+            <Play size={16} fill="currentColor" />
+            <span>Abrir no Leitor Inteligente</span>
+            <ArrowRight size={16} />
+          </button>
+        </div>
+      </div>
+
+      <div className="space-y-6">
         {/* Daily Study Tip Card */}
-        <section className="bg-linear-to-r from-primary/5 to-primary/10 border border-primary/20 rounded-2xl p-5 sm:p-6 shadow-sm relative overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
-            <div className="flex items-start gap-3.5">
+        <div className="bg-linear-to-r from-primary/5 to-primary/10 border border-primary/20  p-5 relative overflow-hidden">
+          <div className="flex flex-col gap-4 relative z-10">
+            <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-sm">
                 <Lightbulb size={20} className="text-amber-400" />
               </div>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-foreground text-sm sm:text-base">Dica de Estudo Personalizada</h3>
-                  <span className="bg-primary/10 text-primary text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                    IA Assistente
+                  <h3 className="font-bold text-foreground text-sm">Dica de Estudo IA</h3>
+                  <span className="bg-primary/10 text-primary text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
+                    Gemini
                   </span>
                 </div>
                 {loadingTip ? (
-                  <p className="text-xs text-muted-foreground animate-pulse">A gerar dica com base no edital do {activeConcurso.sigla}...</p>
+                  <p className="text-xs text-muted-foreground animate-pulse">A gerar dica com base no edital do ${activeConcurso.sigla}...</p>
                 ) : (
-                  <p className="text-xs sm:text-sm text-foreground/90 font-medium leading-relaxed max-w-3xl">
+                  <p className="text-xs text-foreground/90 font-medium leading-relaxed">
                     {studyTip}
                   </p>
                 )}
@@ -651,273 +680,650 @@ export default function StudentHubClient() {
             <button
               onClick={() => fetchStudyTip()}
               disabled={loadingTip}
-              className="flex items-center justify-center gap-1.5 bg-card hover:bg-muted border border-border text-foreground text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-sm shrink-0 cursor-pointer"
+              className="w-full flex items-center justify-center gap-1.5 bg-card hover:bg-muted border border-border text-foreground text-xs font-bold px-3 py-2 rounded-xl transition-all shadow-sm shrink-0 cursor-pointer"
             >
-              <RotateCcw size={13} className={loadingTip ? "animate-spin" : ""} />
-              Outra Dica
+              <RotateCcw size={12} className={loadingTip ? "animate-spin" : ""} />
+              <span>Outra Dica</span>
             </button>
           </div>
-        </section>
+        </div>
 
-        {/* Main Action Block & Real Stats */}
-        <section className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-          {/* Continue Reading Card */}
-          <div className="lg:col-span-3 bg-card border border-border rounded-3xl p-6 shadow-sm flex flex-col justify-between">
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <BookMarked size={16} className="text-primary" />
-                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Continuar Leitura</span>
-              </div>
-              <h3 className="text-lg sm:text-xl font-extrabold text-foreground leading-snug">
-                Capítulo {currentChapter?.numero} — {currentChapter?.titulo}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1">
-                {activeConcurso.sigla} · Legislação & Editais Angolanos
-              </p>
-
-              {/* Progress */}
-              <div className="mt-5">
-                <div className="flex items-center justify-between mb-1.5 text-xs font-semibold">
-                  <span className="text-muted-foreground">Progresso do capítulo actual</span>
-                  <span className="text-primary font-bold">{currentChapter?.progresso ?? 0}%</span>
-                </div>
-                <div className="h-2 bg-muted rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-primary rounded-full transition-all duration-500"
-                    style={{ width: `${currentChapter?.progresso ?? 0}%` }}
-                  />
-                </div>
-              </div>
+        {/* Real Metrics Grid */}
+        <div className="grid grid-cols-2 gap-4">
+          <div className="bg-card border border-border rounded-[8px] p-4 flex flex-col justify-between transition-all duration-200">
+            <div className="w-9 h-9 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center">
+              <Flame size={18} />
             </div>
+            <div>
+              <p className="text-2xl font-extrabold text-foreground mt-2">{contestData.stats.diasConsecutivos}</p>
+              <p className="text-xs text-muted-foreground font-medium">Dias Consecutivos</p>
+            </div>
+          </div>
 
+          <div className="bg-card border border-border rounded-[8px] p-4 flex flex-col justify-between transition-all duration-200">
+            <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center">
+              <Clock size={18} />
+            </div>
+            <div>
+              <p className="text-2xl font-extrabold text-foreground mt-2">{loggedHours.toFixed(1)}h</p>
+              <p className="text-xs text-muted-foreground font-medium">Horas de Estudo</p>
+            </div>
+          </div>
+
+          <div className="bg-card border border-border rounded-[8px] p-4 flex flex-col justify-between transition-all duration-200">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
+              <Target size={18} />
+            </div>
+            <div>
+              <p className="text-2xl font-extrabold text-foreground mt-2">{averageQuizScore}%</p>
+              <p className="text-xs text-muted-foreground font-medium">Média Real Quiz</p>
+            </div>
+          </div>
+
+          <div className="bg-card border border-border rounded-[8px] p-4 flex flex-col justify-between transition-all duration-200">
+            <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center">
+              <Gamepad2 size={18} />
+            </div>
+            <div>
+              <p className="text-2xl font-extrabold text-foreground mt-2">{gameStats.played}</p>
+              <p className="text-xs text-muted-foreground font-medium">Partidas de Jogos</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Log Action */}
+        <button
+          onClick={() => setShowLogSessionModal(true)}
+          className="w-full flex items-center justify-center gap-2 bg-secondary text-secondary-foreground font-bold py-3 rounded-[8px] border border-border hover:bg-muted transition-all text-xs"
+        >
+          <Plus size={14} />
+          <span>Registrar Sessão de Estudo</span>
+        </button>
+      </div>
+
+      {/* Recent Quiz Scores */}
+      <div className="col-span-1 lg:col-span-3 bg-card border border-border rounded-[8px] p-6 space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-border">
+          <div className="flex items-center gap-2">
+            <History className="text-primary size-5" />
+            <h3 className="font-extrabold text-foreground text-sm uppercase">
+              Histórico Recente de Quizzes
+            </h3>
+          </div>
+          <button
+            onClick={() => setActiveTab('ranking')}
+            className="text-xs font-bold text-primary hover:underline inline-flex items-center gap-1"
+          >
+            <span>Ver Tudo no Ranking</span>
+            <ChevronRight size={14} />
+          </button>
+        </div>
+
+        {realQuizScores.length === 0 ? (
+          <div className="text-center py-6 border border-dashed border-border/80 p-4">
+            <h4 className="font-bold text-foreground text-xs">Nenhum Quiz Realizado</h4>
+            <p className="text-[11px] text-muted-foreground max-w-sm mx-auto mt-1 mb-3">
+              Abra um capítulo no leitor inteligente e responda ao simulado para medir a sua nota!
+            </p>
             <button
-              onClick={() => handleChapterClick(currentChapter?.numero || 1)}
-              className="mt-6 w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground font-bold py-3.5 rounded-2xl hover:opacity-90 transition-all shadow-md active:scale-98 cursor-pointer"
+              onClick={() => setActiveTab('chapters')}
+              className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-bold px-3 py-1.5 rounded-[8px] text-[10px] shadow-sm"
             >
-              <Play size={16} fill="currentColor" />
-              <span>Abrir no Leitor Inteligente</span>
-              <ArrowRight size={16} />
+              <Play size={10} fill="currentColor" />
+              <span>Estudar Capítulos</span>
             </button>
           </div>
-
-          {/* Real Metrics Grid */}
-          <div className="lg:col-span-2 grid grid-cols-2 gap-3">
-            <div className="bg-card border border-border rounded-2xl p-4 shadow-sm flex flex-col justify-between">
-              <div className="w-9 h-9 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center">
-                <Flame size={18} />
-              </div>
-              <div>
-                <p className="text-2xl font-extrabold text-foreground mt-2">{contestData.stats.diasConsecutivos}</p>
-                <p className="text-xs text-muted-foreground font-medium">Dias de Estudo</p>
-              </div>
-            </div>
-
-            <div className="bg-card border border-border rounded-2xl p-4 shadow-sm flex flex-col justify-between">
-              <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center">
-                <Clock size={18} />
-              </div>
-              <div>
-                <p className="text-2xl font-extrabold text-foreground mt-2">{loggedHours.toFixed(1)}h</p>
-                <p className="text-xs text-muted-foreground font-medium">Horas Registradas</p>
-              </div>
-            </div>
-
-            <div className="bg-card border border-border rounded-2xl p-4 shadow-sm flex flex-col justify-between">
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
-                <Target size={18} />
-              </div>
-              <div>
-                <p className="text-2xl font-extrabold text-foreground mt-2">{averageQuizScore}%</p>
-                <p className="text-xs text-muted-foreground font-medium">Média Real Quizzes</p>
-              </div>
-            </div>
-
-            <div className="bg-card border border-border rounded-2xl p-4 shadow-sm flex flex-col justify-between">
-              <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center">
-                <Gamepad2 size={18} />
-              </div>
-              <div>
-                <p className="text-2xl font-extrabold text-foreground mt-2">{gameStats.played}</p>
-                <p className="text-xs text-muted-foreground font-medium">Partidas de Jogos</p>
-              </div>
-            </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {realQuizScores.slice(0, 3).map((score) => {
+              const pct = Math.round((score.score / score.total) * 100);
+              return (
+                <div key={score.id} className="flex items-center justify-between p-3.5 rounded-2xl bg-muted/40 border border-border/60">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold ${score.passed ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-600'
+                      }`}>
+                      {score.score}/{score.total}
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-foreground truncate max-w-[140px]">{score.capitulo}</p>
+                      <p className="text-[10px] text-muted-foreground">{score.data}</p>
+                    </div>
+                  </div>
+                  <span className={`text-xs font-extrabold ${score.passed ? 'text-emerald-600' : 'text-red-500'}`}>
+                    {pct}%
+                  </span>
+                </div>
+              );
+            })}
           </div>
-        </section>
+        )}
+      </div>
+    </div>
+  );
 
-        {/* Chapters List with Free vs Premium Restrictions */}
-        <section className="bg-card border border-border rounded-3xl p-6 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-border">
-            <div>
-              <h3 className="font-extrabold text-foreground text-base sm:text-lg">
-                Capítulos do Edital ({activeConcurso.sigla})
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                {completedCount} de {totalCount} capítulos concluídos
-              </p>
-            </div>
+  const renderChapters = () => (
+    <div className="space-y-6">
+      {/* Search and Filters Bar */}
+      <div className="bg-card border border-border rounded-[8px] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="relative flex-1">
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="text"
+            placeholder="Pesquisar capítulo pelo título ou número..."
+            value={chapterSearch}
+            onChange={(e) => setChapterSearch(e.target.value)}
+            className="w-full pl-10 pr-4 py-2 text-xs bg-muted/30 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary text-foreground"
+          />
+          {chapterSearch && (
+            <button
+              onClick={() => setChapterSearch('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
 
-            {!isPremium && (
-              <span className="text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
-                🔒 Capítulos 2+ requerem Premium
-              </span>
-            )}
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="text-[11px] font-bold text-muted-foreground mr-1 flex items-center gap-1">
+            <Filter size={12} /> Filtrar:
+          </span>
+          {(['all', 'completed', 'in-progress', 'locked'] as const).map((filter) => {
+            const labels = {
+              all: 'Todos',
+              completed: 'Concluídos',
+              'in-progress': 'Em Estudo',
+              locked: 'Premium'
+            };
+            const active = chapterFilter === filter;
+            return (
+              <button
+                key={filter}
+                onClick={() => setChapterFilter(filter)}
+                className={`px-3 py-1.5 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${active
+                  ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                  : 'bg-card border-border hover:bg-muted text-muted-foreground hover:text-foreground'
+                  }`}
+              >
+                {labels[filter]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Chapters Table List */}
+      <div className="bg-card border border-border rounded-[8px] overflow-hidden">
+        <div className="px-6 py-4 border-b border-border bg-muted/10 flex items-center justify-between">
+          <div>
+            <h3 className="font-extrabold text-foreground text-sm uppercase">Capítulos do Edital ({activeConcurso.sigla})</h3>
+            <p className="text-[11px] text-muted-foreground">Mostrando {filteredChapters.length} de {chapters.length} capítulos</p>
           </div>
+          {!isPremium && (
+            <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20">
+              Capítulos 2+ requerem Premium
+            </span>
+          )}
+        </div>
 
-          <div className="divide-y divide-border/60">
-            {chapters.map((chapter) => {
+        {filteredChapters.length === 0 ? (
+          <div className="text-center py-12 px-4">
+            <BookOpen size={36} className="mx-auto mb-2 text-muted-foreground opacity-40" />
+            <h4 className="font-bold text-foreground text-sm">Nenhum capítulo correspondente</h4>
+            <p className="text-xs text-muted-foreground max-w-xs mx-auto mt-1">
+              Tente alterar os termos de busca ou remover os filtros aplicados.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-border">
+            {filteredChapters.map((chapter) => {
               const isLocked = !isPremium && chapter.numero > 1;
-
               return (
                 <div
                   key={chapter.id}
-                  onClick={() => handleChapterClick(chapter.numero)}
-                  className={`py-3.5 flex items-center justify-between gap-4 cursor-pointer hover:bg-muted/40 px-3 rounded-xl transition-colors ${
-                    chapter.atual ? 'bg-primary/5 font-semibold' : ''
-                  }`}
+                  className={`p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors hover:bg-muted/20 ${chapter.atual ? 'bg-primary/5' : ''
+                    }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${
-                      chapter.concluido
-                        ? 'bg-emerald-500 text-white'
+                  <div className="flex items-start gap-4 min-w-0 flex-1">
+                    {/* Chapter status badge */}
+                    <div
+                      onClick={() => handleChapterClick(chapter.numero)}
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 cursor-pointer transition-transform hover:scale-105 ${chapter.concluido
+                        ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/20'
                         : isLocked
                           ? 'bg-muted text-muted-foreground'
-                          : 'bg-primary/10 text-primary'
-                    }`}>
-                      {chapter.concluido ? <Check size={14} /> : isLocked ? <Lock size={14} /> : chapter.numero}
+                          : 'bg-primary/10 text-primary border border-primary/15'
+                        }`}
+                    >
+                      {chapter.concluido ? <Check size={16} /> : isLocked ? <Lock size={14} /> : chapter.numero}
                     </div>
 
-                    <div>
-                      <p className={`text-sm font-bold ${isLocked ? 'text-muted-foreground' : 'text-foreground'}`}>
-                        Cap. {chapter.numero} — {chapter.titulo}
-                      </p>
-                      {chapter.confidence && (
-                        <span className="text-[10px] text-muted-foreground">
-                          Confiança: <strong>{chapter.confidence}</strong>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span
+                          onClick={() => handleChapterClick(chapter.numero)}
+                          className={`text-xs font-extrabold cursor-pointer hover:underline ${isLocked ? 'text-muted-foreground' : 'text-foreground'
+                            }`}
+                        >
+                          Capítulo {chapter.numero}
                         </span>
-                      )}
+                        {chapter.atual && (
+                          <span className="bg-primary/10 text-primary border border-primary/20 text-[8px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
+                            Foco Atual
+                          </span>
+                        )}
+                        {chapter.progresso && chapter.progresso > 0 && !chapter.concluido && (
+                          <span className="bg-amber-500/10 text-amber-600 border border-amber-500/20 text-[8px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
+                            Estudando ({chapter.progresso}%)
+                          </span>
+                        )}
+                      </div>
+                      <h4
+                        onClick={() => handleChapterClick(chapter.numero)}
+                        className={`text-sm font-bold mt-0.5 leading-snug cursor-pointer hover:text-primary transition-colors ${isLocked ? 'text-muted-foreground/80 line-through decoration-muted-foreground/30' : 'text-foreground'
+                          }`}
+                      >
+                        {chapter.titulo}
+                      </h4>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    {isLocked ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg">
-                        <Lock size={12} />
-                        <span>Premium</span>
-                      </span>
-                    ) : (
-                      <span className="text-xs font-bold text-primary inline-flex items-center gap-1 hover:underline">
-                        <span>Ler</span>
-                        <ChevronRight size={14} />
-                      </span>
+                  <div className="flex items-center gap-4 shrink-0 justify-end self-end sm:self-center">
+                    {/* Confidence Controller */}
+                    {!isLocked && (
+                      <div className="flex items-center gap-1.5 bg-muted/40 border border-border p-1 rounded-lg">
+                        <span className="text-[9px] font-bold text-muted-foreground px-1.5">Confiança:</span>
+                        {(['Baixo', 'Médio', 'Alto'] as const).map((conf) => {
+                          const active = chapter.confidence === conf;
+                          const colors = {
+                            Baixo: active ? 'bg-red-500 text-white shadow-sm shadow-red-500/15' : 'text-red-500 hover:bg-red-500/10',
+                            Médio: active ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/15' : 'text-amber-500 hover:bg-amber-500/10',
+                            Alto: active ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/15' : 'text-emerald-500 hover:bg-emerald-500/10',
+                          };
+                          return (
+                            <button
+                              key={conf}
+                              onClick={() => handleUpdateConfidence(chapter.id, conf)}
+                              className={`px-2 py-0.5 text-[9px] font-bold rounded-md transition-all cursor-pointer ${colors[conf]}`}
+                            >
+                              {conf}
+                            </button>
+                          );
+                        })}
+                      </div>
                     )}
+
+                    {/* Navigation trigger button */}
+                    <button
+                      onClick={() => handleChapterClick(chapter.numero)}
+                      className={`flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl transition-all cursor-pointer border ${isLocked
+                        ? 'bg-amber-500/10 hover:bg-amber-500/15 border-amber-500/20 text-amber-600 dark:text-amber-400'
+                        : 'bg-primary hover:bg-primary/95 text-primary-foreground border-primary shadow-sm hover:scale-102'
+                        }`}
+                    >
+                      {isLocked ? (
+                        <>
+                          <Lock size={12} />
+                          <span>Desbloquear</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Estudar</span>
+                          <ChevronRight size={14} />
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
               );
             })}
           </div>
-        </section>
+        )}
+      </div>
+    </div>
+  );
 
-        {/* Real Quiz Scores & History Section */}
-        <section className="bg-card border border-border rounded-3xl p-6 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-border">
+  const renderRoadmap = () => (
+    <div className="bg-card border border-border rounded-[8px] p-6">
+      <StudyRoadmap activeContestId={selectedContestId} onContestSelect={setSelectedContestId} />
+    </div>
+  );
+
+  const renderGapAnalysis = () => (
+    <div className="space-y-6">
+      {/* Performance Analytics Header Charts */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Confidence Stats Recharts Bar Chart */}
+        <div className="bg-card border border-border rounded-[8px] p-5 space-y-4">
+          <div>
+            <h3 className="font-extrabold text-foreground text-sm uppercase flex items-center gap-1.5">
+              <Target size={16} className="text-primary" /> Distribuição de Confiança
+            </h3>
+            <p className="text-[11px] text-muted-foreground">Número de capítulos do edital categorizados pelo seu feedback de confiança</p>
+          </div>
+          <div className="h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={confidenceData.filter(d => d.valor > 0)} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridStrokeColor} />
+                <XAxis dataKey="name" tick={{ fill: tickFillColor, fontSize: 10 }} />
+                <YAxis tick={{ fill: tickFillColor, fontSize: 10 }} />
+                <Tooltip content={<CustomTooltip suffix=" cap." />} />
+                <Bar dataKey="valor" radius={[8, 8, 0, 0]}>
+                  {confidenceData.filter(d => d.valor > 0).map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.cor} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Weekly Progress Trend Area Chart */}
+        <div className="bg-card border border-border rounded-[8px] p-5 space-y-4">
+          <div>
+            <h3 className="font-extrabold text-foreground text-sm uppercase flex items-center gap-1.5">
+              <TrendingUp size={16} className="text-primary" /> Rendimento Semanal (%)
+            </h3>
+            <p className="text-[11px] text-muted-foreground">Evolução do rendimento nos simulados em comparação com a meta definida</p>
+          </div>
+          <div className="h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={weeklyTrendList} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="colorRendimento" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={primaryChartColor} stopOpacity={0.2} />
+                    <stop offset="95%" stopColor={primaryChartColor} stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridStrokeColor} />
+                <XAxis dataKey="semana" tick={{ fill: tickFillColor, fontSize: 10 }} />
+                <YAxis tick={{ fill: tickFillColor, fontSize: 10 }} />
+                <Tooltip content={<CustomTooltip suffix="%" />} />
+                <Area type="monotone" name="Seu Rendimento" dataKey="rendimento" stroke={primaryChartColor} strokeWidth={2.5} fillOpacity={1} fill="url(#colorRendimento)" />
+                <Area type="monotone" name="Meta" dataKey="meta" stroke="#A7F3D0" strokeWidth={1.5} strokeDasharray="5 5" fill="none" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Knowledge Gap Analyzer */}
+      <div className="bg-card border border-border rounded-[8px] p-6">
+        <KnowledgeGapAnalyzer activeContestId={selectedContestId} />
+      </div>
+    </div>
+  );
+
+  const renderAudioLibrary = () => (
+    <div className="bg-card border border-border rounded-[8px] p-6">
+      <AudioLibrary />
+    </div>
+  );
+
+  const renderRanking = () => (
+    <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+      {/* Daily Streak and achievements widget */}
+      <div className="lg:col-span-2 space-y-6">
+        <DailyStreakWidget />
+
+        {/* Study Goals Widget Panel */}
+        <div className="bg-card border border-border rounded-[8px] p-5 space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-border">
             <div className="flex items-center gap-2">
-              <History className="text-primary size-5" />
-              <h3 className="font-extrabold text-foreground text-base sm:text-lg">
-                Seu Histórico Real de Quizzes
-              </h3>
+              <Target className="text-primary size-5" />
+              <h4 className="font-extrabold text-foreground text-xs uppercase">Metas de Estudo Semanais</h4>
             </div>
-
             <button
-              onClick={() => router.push('/quiz-history')}
-              className="text-xs font-bold text-primary hover:underline inline-flex items-center gap-1"
+              onClick={() => setShowAddGoalModal(true)}
+              className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center hover:bg-primary/15 transition-colors cursor-pointer"
             >
-              <span>Ver Histórico Completo</span>
-              <ChevronRight size={14} />
+              <Plus size={14} />
             </button>
           </div>
 
-          {realQuizScores.length === 0 ? (
-            <div className="text-center py-10 border border-dashed border-border/80 rounded-2xl p-6">
-              <History size={40} className="mx-auto mb-2 text-muted-foreground opacity-50" />
-              <h4 className="font-bold text-foreground text-sm">Nenhum Quiz Realizado Ainda</h4>
-              <p className="text-xs text-muted-foreground max-w-sm mx-auto mt-1 mb-4">
-                Você ainda não concluiu nenhum simulado para este concurso. Abra um capítulo no leitor inteligente para testar seu conhecimento!
-              </p>
-              <button
-                onClick={() => router.push('/smart-reader-interface')}
-                className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-bold px-4 py-2 rounded-xl text-xs shadow-md"
-              >
-                <Play size={13} fill="currentColor" />
-                <span>Fazer Primeiro Quiz</span>
-              </button>
+          <div className="space-y-4.5">
+            {goals.map((goal) => {
+              const current = getGoalProgress(goal.type);
+              const pct = Math.min(100, Math.round((current / goal.target) * 100));
+              return (
+                <div key={goal.id} className="space-y-1.5 p-3 rounded-xl bg-muted/30 border border-border/60">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-bold text-foreground">{goal.title}</p>
+                      <p className="text-[9px] text-muted-foreground uppercase">{goal.period === 'daily' ? 'Diário' : 'Semanal'}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-extrabold text-foreground">{current} / {goal.target}</span>
+                      <button
+                        onClick={() => handleDeleteGoal(goal.id)}
+                        className="text-muted-foreground hover:text-red-500 p-1 rounded-md"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="h-1.5 rounded-full overflow-hidden bg-muted">
+                    <div
+                      className="h-full bg-primary rounded-full transition-all duration-300"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Community Leaderboard */}
+      <div className="lg:col-span-3">
+        <Leaderboard
+          userStreak={contestData.stats.diasConsecutivos}
+          userQuizAverage={averageQuizScore}
+          userXp={loggedXp}
+        />
+      </div>
+    </div>
+  );
+
+  return (
+    <div className={`min-h-screen ${themeClasses[theme]} flex flex-col md:flex-row transition-colors duration-300`}>
+      {/* Sidebar Navigation - Desktop */}
+      <aside className="hidden md:flex md:flex-col md:w-62 bg-card border-r border-border shrink-0 sticky top-0 h-screen overflow-y-auto z-20">
+        {/* Sidebar Header: Logo & Member Tier */}
+        <div className="px-6 py-5 border-b border-border flex flex-col gap-3">
+          <div className="flex items-center gap-3">
+            <AppLogo size={34} onClick={() => router.push('/')} />
+            <span className="font-display text-base font-extrabold text-primary">
+              Prep. Inteligente
+            </span>
+          </div>
+
+          {/* Account Tier Status */}
+          {isPremium ? (
+            <div className="flex items-center justify-between bg-amber-500/10 border border-amber-500/20 px-3 py-1.5 rounded-xl">
+              <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 text-[10px] font-extrabold">
+                <Crown size={12} className="fill-amber-500" />
+                Membro Premium
+              </span>
+              <Sparkles size={11} className="text-amber-500 animate-pulse" />
             </div>
           ) : (
-            <div className="space-y-3">
-              {realQuizScores.map((score) => {
-                const pct = Math.round((score.score / score.total) * 100);
-                return (
-                  <div key={score.id} className="flex items-center justify-between p-3.5 rounded-2xl bg-muted/40 border border-border/60">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold ${
-                        score.passed ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-600'
-                      }`}>
-                        {score.score}/{score.total}
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-foreground">{score.capitulo}</p>
-                        <p className="text-[11px] text-muted-foreground">{score.data}</p>
-                      </div>
-                    </div>
-
-                    <span className={`text-xs font-extrabold ${score.passed ? 'text-emerald-600' : 'text-red-500'}`}>
-                      {pct}% ({score.passed ? 'Aprovado' : 'Rever'})
-                    </span>
-                  </div>
-                );
-              })}
+            <div
+              onClick={() => router.push('/premium-access-payment-screen')}
+              className="flex items-center justify-between bg-muted border border-border px-3 py-1.5 rounded-xl cursor-pointer hover:bg-muted/80 transition-colors"
+            >
+              <span className="inline-flex items-center gap-1 text-muted-foreground text-[10px] font-bold">
+                <Lock size={11} />
+                Plano Gratuito
+              </span>
+              <span className="text-[9px] font-bold text-primary hover:underline">Upgrade</span>
             </div>
           )}
-        </section>
+        </div>
 
-        {/* Knowledge Gap Analyzer */}
-        <section id="knowledge-gap-section">
-          <KnowledgeGapAnalyzer activeContestId={selectedContestId} />
-        </section>
+        {/* Navigation Links */}
+        <nav className="flex-1 px-4 py-6 space-y-1.5">
+          {navItems.map((item) => {
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-[8px] text-xs font-bold transition-all cursor-pointer ${active
+                  ? ''
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/30'
+                  }`}
+                style={{
+                  backgroundColor: active ? `${activeConcurso.color}33` : '',
+                  color: active ? activeConcurso.color : '',
+                  borderColor: active ? `${activeConcurso.color}66` : ''
+                }}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
 
-        {/* Daily Study Streak & Badges */}
-        <section id="daily-streak-section">
-          <DailyStreakWidget />
-        </section>
+        {/* Active Contest Card (Compact) */}
+        <div className="p-4 mx-4 mb-4 border border-border bg-muted/20 rounded-2xl space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="text-lg">{activeConcurso.icon}</span>
+            <div>
+              <p className="text-[10px] font-extrabold text-muted-foreground uppercase leading-none">Concurso Ativo</p>
+              <p className="text-xs font-bold text-foreground truncate max-w-[130px] mt-0.5">{activeConcurso.sigla}</p>
+            </div>
+          </div>
+          <button
+            onClick={() => router.push('/onboarding-contest-selection-screen')}
+            className="w-full py-1.5 bg-card hover:bg-muted border border-border rounded-lg text-[9px] font-bold text-foreground transition-all cursor-pointer"
+          >
+            Trocar Concurso
+          </button>
+        </div>
+      </aside>
 
-        {/* Study Roadmap */}
-        <section id="study-roadmap-section">
-          <StudyRoadmap activeContestId={selectedContestId} onContestSelect={setSelectedContestId} />
-        </section>
+      {/* Mobile Top Header Navigation */}
+      <div className="md:hidden flex items-center justify-between w-full bg-card border-b border-border sticky top-0 z-30 px-4 py-3 shadow-xs">
+        <div className="flex items-center gap-2">
+          <AppLogo size={28} onClick={() => router.push('/')} />
+          <span className="font-display text-sm font-extrabold text-primary">
+            Prep. Inteligente
+          </span>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <ExamTimerWidget />
+          <div className="flex items-center gap-1 bg-amber-500/10 border border-amber-500/20 rounded-full px-2.5 py-0.5 text-amber-600 dark:text-amber-400 text-xs">
+            <Zap size={11} className="text-amber-500 fill-amber-500/20" />
+            <span className="font-bold">{loggedXp} XP</span>
+          </div>
+        </div>
+      </div>
 
-        {/* Audio Library */}
-        <section id="audio-library-section">
-          <AudioLibrary />
-        </section>
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Top Header - Desktop only */}
+        <header className="hidden md:flex items-center justify-between px-8 py-4 bg-card border-b border-border sticky top-0 z-20">
+          <div className="flex items-center gap-3">
+            <div className="w-1.5 h-6 rounded-full" style={{ backgroundColor: activeConcurso.color }} />
+            <h2 className="text-sm font-extrabold text-foreground uppercase tracking-wider">
+              {activeTab === 'overview' && 'Visão Geral'}
+              {activeTab === 'chapters' && 'Capítulos & Edital'}
+              {activeTab === 'roadmap' && 'Roteiro de Estudos'}
+              {activeTab === 'gap' && 'Desempenho & Análise'}
+              {activeTab === 'audio' && 'Biblioteca de Áudio'}
+              {activeTab === 'ranking' && 'Ranking & Desafios'}
+            </h2>
+          </div>
 
-      </main>
+          <div className="flex items-center gap-4">
+            <ExamTimerWidget />
+            <ThemeToggle onChange={(t) => setTheme(t)} className="flex mr-1" />
+            <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 rounded-full px-3 py-1 text-amber-600 dark:text-amber-400">
+              <Zap size={13} className="text-amber-500 fill-amber-500/20" />
+              <span className="text-xs font-bold">{loggedXp} XP</span>
+            </div>
+
+            {!isPremium && (
+              <button
+                onClick={() => router.push('/premium-access-payment-screen')}
+                className="inline-flex items-center gap-1.5 bg-linear-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-xs font-extrabold px-3.5 py-1.5 rounded-xl transition-all shadow-md active:scale-95 cursor-pointer"
+              >
+                <Crown size={13} />
+                <span>Seja Premium</span>
+              </button>
+            )}
+            <button
+              onClick={() => router.push('/entrar')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-semibold text-sm transition-all border border-border bg-card text-foreground hover:bg-primary/10 hover:text-primary"
+            >
+              Entrar
+            </button>
+          </div>
+        </header>
+
+        {/* Content Body */}
+        <main className="flex-1 p-4 sm:p-8 space-y-6 overflow-y-auto pb-24 md:pb-8">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.15 }}
+              className="space-y-6"
+            >
+              {activeTab === 'overview' && renderOverview()}
+              {activeTab === 'chapters' && renderChapters()}
+              {activeTab === 'roadmap' && renderRoadmap()}
+              {activeTab === 'gap' && renderGapAnalysis()}
+              {activeTab === 'audio' && renderAudioLibrary()}
+              {activeTab === 'ranking' && renderRanking()}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
+
+      {/* Bottom Nav Bar - Mobile only */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-card/95 backdrop-blur-md border-t border-border flex items-center justify-around py-2 px-1 pb-safe shadow-lg">
+        {navItems.map((item) => {
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl transition-all cursor-pointer ${active ? 'text-primary font-extrabold' : 'text-muted-foreground'
+                }`}
+              style={{ color: active ? activeConcurso.color : '' }}
+            >
+              <div className="p-1 rounded-lg" style={{ backgroundColor: active ? `${activeConcurso.color}15` : 'transparent' }}>
+                {item.icon}
+              </div>
+              <span className="text-[9px] tracking-tight">{item.label.split(' ')[0]}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {/* Premium Upgrade Modal */}
       <AnimatePresence>
         {showPremiumUpgradeModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="bg-card border border-border rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative text-center">
+            <div className="bg-card border border-border rounded-[8px] p-6 sm:p-8 max-w-md w-full shadow-2xl relative text-center">
               <button
                 onClick={() => setShowPremiumUpgradeModal(false)}
-                className="absolute top-4 right-4 text-muted-foreground hover:text-foreground p-1 rounded-full"
+                className="absolute top-4 right-4 text-muted-foreground hover:text-foreground p-1 rounded-full cursor-pointer"
               >
                 <X size={18} />
               </button>
 
-              <div className="w-16 h-16 rounded-3xl bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto mb-4">
+              <div className="w-16 h-16 bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto mb-4 border border-amber-500/20">
                 <Crown size={32} />
               </div>
 
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-extrabold mb-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-extrabold mb-2 border border-amber-500/20">
                 Recurso Exclusivo Premium
               </span>
 
@@ -940,9 +1346,193 @@ export default function StudentHubClient() {
 
                 <button
                   onClick={() => setShowPremiumUpgradeModal(false)}
-                  className="w-full py-2.5 text-xs font-bold text-muted-foreground hover:text-foreground"
+                  className="w-full py-2.5 text-xs font-bold text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   Continuar no Plano Gratuito
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Log Study Session Modal */}
+      <AnimatePresence>
+        {showLogSessionModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+            <div className="bg-card border border-border rounded-[8px] p-6 max-w-sm w-full shadow-2xl relative">
+              <button
+                onClick={() => setShowLogSessionModal(false)}
+                className="absolute top-4 right-4 text-muted-foreground hover:text-foreground p-1 rounded-full cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+
+              <h3 className="text-base font-extrabold text-foreground mb-3 flex items-center gap-2">
+                <Clock size={18} className="text-primary" />
+                <span>Registrar Sessão de Estudo</span>
+              </h3>
+
+              <p className="text-xs text-muted-foreground mb-4">
+                Adicione as suas horas de leitura e estudo manual para acompanhar suas metas semanais.
+              </p>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="text-[10px] font-bold text-muted-foreground uppercase block mb-1">Tipo de Registro</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(['hours', 'chapters', 'xp'] as const).map((type) => {
+                      const labels = { hours: 'Horas', chapters: 'Capítulos', xp: 'XP' };
+                      return (
+                        <button
+                          key={type}
+                          onClick={() => { setLogType(type); setLogValue(type === 'xp' ? 100 : 1); }}
+                          className={`py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${logType === type
+                            ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                            : 'bg-card border-border hover:bg-muted text-muted-foreground'
+                            }`}
+                        >
+                          {labels[type]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-bold text-muted-foreground uppercase block mb-1">Quantidade</label>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => setLogValue(v => Math.max(1, v - (logType === 'xp' ? 50 : 1)))}
+                      className="w-10 h-10 rounded-xl border border-border flex items-center justify-center hover:bg-muted text-foreground font-bold cursor-pointer"
+                    >
+                      <Minus size={16} />
+                    </button>
+                    <span className="flex-1 text-center font-extrabold text-lg text-foreground">
+                      {logValue} {logType === 'hours' ? 'h' : logType === 'chapters' ? 'cap.' : 'XP'}
+                    </span>
+                    <button
+                      onClick={() => setLogValue(v => v + (logType === 'xp' ? 50 : 1))}
+                      className="w-10 h-10 rounded-xl border border-border flex items-center justify-center hover:bg-muted text-foreground font-bold cursor-pointer"
+                    >
+                      <Plus size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="pt-2 flex gap-3">
+                  <button
+                    onClick={() => {
+                      handleLogSession(logType, logValue);
+                      setShowLogSessionModal(false);
+                    }}
+                    className="flex-1 py-3 bg-primary text-primary-foreground font-bold rounded-xl text-xs shadow-md cursor-pointer"
+                  >
+                    Salvar Sessão
+                  </button>
+                  <button
+                    onClick={handleResetLogs}
+                    className="py-3 px-4 bg-muted hover:bg-red-500/10 hover:text-red-500 text-muted-foreground font-bold rounded-xl text-xs border border-border transition-colors cursor-pointer"
+                  >
+                    Limpar Tudo
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Add Study Goal Modal */}
+      <AnimatePresence>
+        {showAddGoalModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+            <div className="bg-card border border-border rounded-[8px] p-6 max-w-sm w-full shadow-2xl relative">
+              <button
+                onClick={() => setShowAddGoalModal(false)}
+                className="absolute top-4 right-4 text-muted-foreground hover:text-foreground p-1 rounded-full cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+
+              <h3 className="text-base font-extrabold text-foreground mb-3 flex items-center gap-2">
+                <Target size={18} className="text-primary" />
+                <span>Nova Meta de Estudos</span>
+              </h3>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="text-[10px] font-bold text-muted-foreground uppercase block mb-1">Título da Meta</label>
+                  <input
+                    type="text"
+                    placeholder="Ex: Leitura focada de Direito"
+                    value={newGoalTitle}
+                    onChange={(e) => setNewGoalTitle(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-muted/30 border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary text-foreground"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[10px] font-bold text-muted-foreground uppercase block mb-1">Métrica</label>
+                    <select
+                      value={newGoalType}
+                      onChange={(e) => {
+                        const t = e.target.value as 'chapters' | 'hours' | 'xp';
+                        setNewGoalType(t);
+                        setNewGoalTarget(t === 'hours' ? 5 : t === 'xp' ? 500 : 3);
+                      }}
+                      className="w-full px-3 py-2 text-xs bg-muted/30 border border-border rounded-xl text-foreground"
+                    >
+                      <option value="chapters">Capítulos</option>
+                      <option value="hours">Horas</option>
+                      <option value="xp">Pontos (XP)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-bold text-muted-foreground uppercase block mb-1">Período</label>
+                    <select
+                      value={newGoalPeriod}
+                      onChange={(e) => setNewGoalPeriod(e.target.value as 'daily' | 'weekly')}
+                      className="w-full px-3 py-2 text-xs bg-muted/30 border border-border rounded-xl text-foreground"
+                    >
+                      <option value="daily">Diário</option>
+                      <option value="weekly">Semanal</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-bold text-muted-foreground uppercase block mb-1">Meta Alvo (Valor)</label>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => setNewGoalTarget(v => Math.max(1, v - (newGoalType === 'xp' ? 100 : 1)))}
+                      className="w-10 h-10 rounded-xl border border-border flex items-center justify-center hover:bg-muted text-foreground font-bold cursor-pointer"
+                    >
+                      <Minus size={16} />
+                    </button>
+                    <span className="flex-1 text-center font-extrabold text-lg text-foreground">
+                      {newGoalTarget}
+                    </span>
+                    <button
+                      onClick={() => setNewGoalTarget(v => v + (newGoalType === 'xp' ? 100 : 1))}
+                      className="w-10 h-10 rounded-xl border border-border flex items-center justify-center hover:bg-muted text-foreground font-bold cursor-pointer"
+                    >
+                      <Plus size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => {
+                    handleAddGoal(newGoalTitle, newGoalType, newGoalTarget, newGoalPeriod);
+                    setNewGoalTitle('');
+                    setShowAddGoalModal(false);
+                  }}
+                  className="w-full py-3 bg-primary text-primary-foreground font-bold rounded-xl text-xs shadow-md cursor-pointer mt-2"
+                >
+                  Criar Meta de Estudo
                 </button>
               </div>
             </div>

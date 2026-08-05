@@ -110,13 +110,10 @@ export default function Leaderboard({
   };
 
   return (
-    <div className="bg-card border border-border rounded-2xl shadow-card overflow-hidden">
+    <div className="bg-card border border-border rounded-2xl overflow-hidden">
       {/* Header section with theme colors */}
       <div className="px-5 py-4 border-b border-border bg-linear-to-r from-primary/5 to-transparent flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-sm">
-            <Trophy size={18} className="fill-primary/10" />
-          </div>
           <div>
             <h3 className="font-800 text-foreground text-sm tracking-tight uppercase">Leaderboard da Comunidade</h3>
             <p className="text-[10px] text-muted-foreground font-500">Ranking anónimo de preparação para o Concurso Público</p>
