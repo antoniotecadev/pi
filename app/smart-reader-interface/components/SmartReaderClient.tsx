@@ -282,7 +282,7 @@ export default function SmartReaderClient() {
       isTtsSpeakingRef.current = false;
       synthRef.current.cancel();
       setTtsPlaying(false);
-      toast.info('Áudio-Leitura Pausada ⏸️');
+      toast.info('Áudio-Leitura Pausada');
     } else {
       isTtsSpeakingRef.current = false;
       synthRef.current.cancel();
@@ -311,7 +311,7 @@ export default function SmartReaderClient() {
   const handleSelectChapter = (chNum: number) => {
     if (!isPremium && chNum > 1) {
       setShowPremiumUpgradeModal(true);
-      toast.error('Recurso Exclusivo Premium 🔒', {
+      toast.error('Recurso Exclusivo Premium', {
         description: `O Capítulo ${chNum} requer uma subscrição Premium ativa.`,
         action: {
           label: 'Ver Planos',
@@ -715,7 +715,7 @@ export default function SmartReaderClient() {
   }
 
   return (
-    <div className={`min-h-screen flex flex-col ${themeClasses[theme]} transition-colors duration-300 relative`}>
+    <div className={`h-dvh flex flex-col ${themeClasses[theme]} transition-colors duration-300 relative`}>
       <AnimatePresence>
         {focusMode && (
           <>
@@ -1231,7 +1231,7 @@ export default function SmartReaderClient() {
               onClick={() => router.push('/premium-access-payment-screen')}
               className="w-full bg-primary text-primary-foreground text-xs font-600 py-2.5 rounded-xl hover:opacity-90 transition-opacity"
             >
-              🔓 Desbloquear Capítulos Premium
+              Desbloquear Capítulos Premium
             </button>
           </div>
         </aside>
@@ -1493,7 +1493,7 @@ export default function SmartReaderClient() {
             <div className="space-y-3 bg-muted/40 p-3 rounded-xl border border-border">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-700 text-foreground">
-                  {editingNoteId ? '✏️ Editar Reflexão' : '✍️ Nova Reflexão'}
+                  {editingNoteId ? 'Editar Reflexão' : 'Nova Reflexão'}
                 </span>
                 {editingNoteId && (
                   <button
