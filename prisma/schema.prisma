@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://postgres.qepzgmfnralsrjyoxiyr:passwodmmmaaa@aws-0-eu-north-1.pooler.supabase.com:6543/postgres?pgbouncer=true"
+}
+
+model User {
+  id         String   @id @default(cuid())
+  phone      String   @unique
+  name       String?
+  avatar     String?
+  createdAt  DateTime @default(now())
+  lastLogin  DateTime?
+  status     UserStatus @default(ACTIVE)
+  accountType AccountType @default(FREE)
+  accesses   Int      @default(0)
+  isPremium  Boolean  @default(false)
+  role       Role     @default(USER)
+  audits     AuditLog[]
+}
+
+model PhoneVerification {
+  id         String   @id @default(cuid())
+  phone      String
+  code       String
+  expiresAt  DateTime
+  attempts   Int      @default(0)
+  consumed   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  adminId     String
+  targetUserId String?
+  action      String
+  reason      String?
+  ip          String?
+  createdAt   DateTime @default(now())
+  admin       User     @relation(fields: [adminId], references: [id])
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  BANNED
+}
+
+enum AccountType {
+  PREMIUM
+  FREE
+}
+
+enum Role {
+  ADMIN
+  USER
+}
