@@ -1,326 +1,130 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Trophy, CheckCircle2, XCircle, ChevronDown, Filter, BarChart3, Star, RotateCcw, Calendar, BookOpen, TrendingUp, TrendingDown, Minus,  } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft, Trophy, CheckCircle2, XCircle, ChevronDown, Filter, BarChart3, Star, RotateCcw, Calendar, BookOpen, TrendingUp, TrendingDown, Minus, Trash2, Sparkles } from 'lucide-react';
 import AppLogo from '@/components/ui/AppLogo';
 import ThemeToggle from '@/components/ThemeToggle';
+import { loadQuizHistory, deleteQuizResult } from '@/lib/quiz-history';
+import type { QuizHistoryEntry } from '@/lib/quiz-history';
 
-interface QuizQuestion {
-  pergunta: string;
-  opcaoEscolhida: string;
-  opcaoCorreta: string;
-  correta: boolean;
-  explicacao: string;
-}
-
-interface QuizResult {
-  id: string;
+interface DisplayResult extends QuizHistoryEntry {
   capitulo: string;
-  disciplina: string;
-  concurso: string;
-  concursoSigla: string;
-  concursoColor: string;
-  score: number;
-  total: number;
   data: string;
-  dataISO: string;
-  passed: boolean;
   duracao: string;
-  perguntas: QuizQuestion[];
+  concursoColor: string;
 }
 
-const allQuizResults: QuizResult[] = [
-  {
-    id: 'qr-01',
-    capitulo: 'Cap. 3 — Princípios da Função Pública',
-    disciplina: 'Direito Administrativo',
-    concurso: 'Ministério do Interior',
-    concursoSigla: 'MININT',
-    concursoColor: '#B91C1C',
-    score: 4,
-    total: 4,
-    data: '24 Jul 2026',
-    dataISO: '2026-07-24',
-    passed: true,
-    duracao: '3min 42s',
-    perguntas: [
-      {
-        pergunta: 'Qual é o principal fundamento do direito à remuneração?',
-        opcaoEscolhida: 'A contrapartida do trabalho efectivamente prestado',
-        opcaoCorreta: 'A contrapartida do trabalho efectivamente prestado',
-        correta: true,
-        explicacao: 'A remuneração constitui a contrapartida do trabalho efectivamente prestado.',
-      },
-      {
-        pergunta: 'O dever de sigilo profissional cessa quando:',
-        opcaoEscolhida: 'A informação já é do domínio público',
-        opcaoCorreta: 'A informação já é do domínio público',
-        correta: true,
-        explicacao: 'O sigilo abrange factos que não sejam do domínio público.',
-      },
-      {
-        pergunta: 'Em que situação o regime de incompatibilidades NÃO impede o funcionário?',
-        opcaoEscolhida: 'Quando a lei prevê excepção expressa para o caso',
-        opcaoCorreta: 'Quando a lei prevê excepção expressa para o caso',
-        correta: true,
-        explicacao: 'A lei estabelece incompatibilidades gerais, mas prevê excepções legalmente expressas.',
-      },
-      {
-        pergunta: 'O dever de assiduidade inclui qual obrigação?',
-        opcaoEscolhida: 'Justificar as faltas nos prazos e termos legais',
-        opcaoCorreta: 'Justificar as faltas nos prazos e termos legais',
-        correta: true,
-        explicacao: 'O dever de assiduidade inclui comparecer regularmente e justificar faltas.',
-      },
-    ],
-  },
-  {
-    id: 'qr-02',
-    capitulo: 'Cap. 2 — Estrutura Orgânica do Estado Angolano',
-    disciplina: 'Direito Constitucional',
-    concurso: 'Ministério do Interior',
-    concursoSigla: 'MININT',
-    concursoColor: '#B91C1C',
-    score: 3,
-    total: 4,
-    data: '23 Jul 2026',
-    dataISO: '2026-07-23',
-    passed: true,
-    duracao: '4min 15s',
-    perguntas: [
-      {
-        pergunta: 'Qual é o órgão máximo do poder executivo em Angola?',
-        opcaoEscolhida: 'O Presidente da República',
-        opcaoCorreta: 'O Presidente da República',
-        correta: true,
-        explicacao: 'O Presidente da República é o Chefe de Estado e do Governo em Angola.',
-      },
-      {
-        pergunta: 'Quantas províncias tem Angola?',
-        opcaoEscolhida: '16 províncias',
-        opcaoCorreta: '18 províncias',
-        correta: false,
-        explicacao: 'Angola é dividida em 18 províncias desde a reorganização administrativa.',
-      },
-      {
-        pergunta: 'O poder legislativo em Angola é exercido por:',
-        opcaoEscolhida: 'A Assembleia Nacional',
-        opcaoCorreta: 'A Assembleia Nacional',
-        correta: true,
-        explicacao: 'A Assembleia Nacional é o órgão legislativo da República de Angola.',
-      },
-      {
-        pergunta: 'O Tribunal Constitucional tem como função principal:',
-        opcaoEscolhida: 'Fiscalizar a constitucionalidade das leis',
-        opcaoCorreta: 'Fiscalizar a constitucionalidade das leis',
-        correta: true,
-        explicacao: 'O Tribunal Constitucional é o órgão supremo de fiscalização da constitucionalidade.',
-      },
-    ],
-  },
-  {
-    id: 'qr-03',
-    capitulo: 'Cap. 1 — Introdução à Administração Pública',
-    disciplina: 'Direito Administrativo',
-    concurso: 'Ministério do Interior',
-    concursoSigla: 'MININT',
-    concursoColor: '#B91C1C',
-    score: 2,
-    total: 4,
-    data: '22 Jul 2026',
-    dataISO: '2026-07-22',
-    passed: false,
-    duracao: '5min 02s',
-    perguntas: [
-      {
-        pergunta: 'O princípio da legalidade na Administração Pública significa:',
-        opcaoEscolhida: 'A administração pode agir livremente',
-        opcaoCorreta: 'A administração só pode agir com base na lei',
-        correta: false,
-        explicacao: 'O princípio da legalidade impõe que toda a actuação administrativa tenha fundamento legal.',
-      },
-      {
-        pergunta: 'O princípio da imparcialidade exige que o funcionário:',
-        opcaoEscolhida: 'Trate todos os cidadãos de forma igual e sem favoritismos',
-        opcaoCorreta: 'Trate todos os cidadãos de forma igual e sem favoritismos',
-        correta: true,
-        explicacao: 'A imparcialidade proíbe discriminações e favoritismos na actuação administrativa.',
-      },
-      {
-        pergunta: 'A hierarquia administrativa implica:',
-        opcaoEscolhida: 'Que os superiores podem dar ordens aos subordinados',
-        opcaoCorreta: 'Que os superiores podem dar ordens aos subordinados',
-        correta: true,
-        explicacao: 'A hierarquia cria uma relação de subordinação entre superiores e inferiores hierárquicos.',
-      },
-      {
-        pergunta: 'O princípio da proporcionalidade exige que as medidas administrativas sejam:',
-        opcaoEscolhida: 'As mais severas possíveis',
-        opcaoCorreta: 'Adequadas, necessárias e proporcionais ao fim visado',
-        correta: false,
-        explicacao: 'A proporcionalidade exige que as medidas não excedam o necessário para atingir o objectivo.',
-      },
-    ],
-  },
-  {
-    id: 'qr-04',
-    capitulo: 'Cap. 1 — Anatomia e Fisiologia Básica',
-    disciplina: 'Ciências da Saúde',
-    concurso: 'Ministério da Saúde',
-    concursoSigla: 'MINSA',
-    concursoColor: '#15803D',
-    score: 5,
-    total: 5,
-    data: '20 Jul 2026',
-    dataISO: '2026-07-20',
-    passed: true,
-    duracao: '6min 18s',
-    perguntas: [
-      {
-        pergunta: 'Qual é a função principal do sistema circulatório?',
-        opcaoEscolhida: 'Transportar oxigénio e nutrientes pelo organismo',
-        opcaoCorreta: 'Transportar oxigénio e nutrientes pelo organismo',
-        correta: true,
-        explicacao: 'O sistema circulatório é responsável pelo transporte de substâncias vitais pelo corpo.',
-      },
-      {
-        pergunta: 'O coração humano possui quantas câmaras?',
-        opcaoEscolhida: '4 câmaras',
-        opcaoCorreta: '4 câmaras',
-        correta: true,
-        explicacao: 'O coração tem 4 câmaras: 2 aurículas e 2 ventrículos.',
-      },
-      {
-        pergunta: 'Qual é o órgão responsável pela filtração do sangue?',
-        opcaoEscolhida: 'Os rins',
-        opcaoCorreta: 'Os rins',
-        correta: true,
-        explicacao: 'Os rins filtram o sangue e produzem urina para eliminar resíduos.',
-      },
-      {
-        pergunta: 'O sistema nervoso central é composto por:',
-        opcaoEscolhida: 'Encéfalo e medula espinal',
-        opcaoCorreta: 'Encéfalo e medula espinal',
-        correta: true,
-        explicacao: 'O SNC é formado pelo encéfalo (cérebro, cerebelo e tronco) e medula espinal.',
-      },
-      {
-        pergunta: 'A pressão arterial normal em adultos é aproximadamente:',
-        opcaoEscolhida: '120/80 mmHg',
-        opcaoCorreta: '120/80 mmHg',
-        correta: true,
-        explicacao: 'A pressão arterial normal é de 120 mmHg sistólica e 80 mmHg diastólica.',
-      },
-    ],
-  },
-  {
-    id: 'qr-05',
-    capitulo: 'Cap. 2 — Legislação Tributária Angolana',
-    disciplina: 'Direito Fiscal',
-    concurso: 'Autoridade Geral Tributária',
-    concursoSigla: 'AGT',
-    concursoColor: '#B45309',
-    score: 3,
-    total: 5,
-    data: '18 Jul 2026',
-    dataISO: '2026-07-18',
-    passed: false,
-    duracao: '7min 45s',
-    perguntas: [
-      {
-        pergunta: 'O Imposto Industrial incide sobre:',
-        opcaoEscolhida: 'Os rendimentos das actividades comerciais e industriais',
-        opcaoCorreta: 'Os rendimentos das actividades comerciais e industriais',
-        correta: true,
-        explicacao: 'O Imposto Industrial tributa os lucros das empresas e actividades económicas.',
-      },
-      {
-        pergunta: 'O IVA em Angola tem uma taxa geral de:',
-        opcaoEscolhida: '14%',
-        opcaoCorreta: '14%',
-        correta: true,
-        explicacao: 'A taxa geral do IVA em Angola é de 14% sobre o valor acrescentado.',
-      },
-      {
-        pergunta: 'A AGT foi criada para substituir:',
-        opcaoEscolhida: 'O Ministério das Finanças',
-        opcaoCorreta: 'A DNID e a DNCI',
-        correta: false,
-        explicacao: 'A AGT foi criada para substituir a Direcção Nacional de Impostos e Direcção Nacional de Contribuições.',
-      },
-      {
-        pergunta: 'O prazo de prescrição das dívidas fiscais em Angola é de:',
-        opcaoEscolhida: '5 anos',
-        opcaoCorreta: '10 anos',
-        correta: false,
-        explicacao: 'As dívidas fiscais prescrevem em 10 anos contados a partir da data de constituição.',
-      },
-      {
-        pergunta: 'O Imposto sobre o Rendimento do Trabalho (IRT) é retido na fonte por:',
-        opcaoEscolhida: 'A entidade empregadora',
-        opcaoCorreta: 'A entidade empregadora',
-        correta: true,
-        explicacao: 'O IRT é retido mensalmente pela entidade empregadora antes do pagamento do salário.',
-      },
-    ],
-  },
-];
+const SIGLA_COLORS: Record<string, string> = {
+  MININT: '#B91C1C',
+  MINSA: '#15803D',
+  MED: '#1D4ED8',
+  AGT: '#B45309',
+  INSS: '#6D28D9',
+  BNA: '#0F766E',
+  TRIBUNAL: '#475569',
+  INEFOP: '#A16207',
+};
 
-const concursos = ['Todos', ...Array.from(new Set(allQuizResults.map((r) => r.concursoSigla)))];
-const disciplinas = ['Todas', ...Array.from(new Set(allQuizResults.map((r) => r.disciplina)))];
+function formatDate(dataISO: string): string {
+  const d = new Date(dataISO);
+  if (Number.isNaN(d.getTime())) return '';
+  const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function formatDuration(seg: number): string {
+  const min = Math.floor(seg / 60);
+  const s = seg % 60;
+  return `${min}min ${String(s).padStart(2, '0')}s`;
+}
+
+function toDisplay(r: QuizHistoryEntry): DisplayResult {
+  return {
+    ...r,
+    capitulo: r.chapterTitle,
+    data: formatDate(r.dataISO),
+    duracao: formatDuration(r.duracaoSeg),
+    concursoColor: SIGLA_COLORS[r.contestSigla] || '#334155',
+  };
+}
 
 export default function QuizHistoryClient() {
   const router = useRouter();
-  const [activeContestId, setActiveContestId] = useState<string | null>(null);
   const [filterConcurso, setFilterConcurso] = useState('Todos');
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('preparacao_active_contest');
-      if (saved) {
-        setActiveContestId(saved);
-        // Map contest ID to sigla for default filter
-        const siglaMap: Record<string, string> = {
-          minint: 'MININT',
-          med: 'MED',
-          minsa: 'MINSA',
-          agt: 'AGT',
-          inss: 'INSS',
-          bna: 'BNA',
-          tribunal: 'Tribunal',
-          inefop: 'INEFOP',
-        };
-        if (siglaMap[saved]) {
-          setFilterConcurso(siglaMap[saved]);
-        }
-      }
-    }
-  }, []);
   const [filterDisciplina, setFilterDisciplina] = useState('Todas');
   const [filterStatus, setFilterStatus] = useState<'todos' | 'aprovado' | 'reprovado'>('todos');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
 
+  const quizHistoryQuery = useQuery({
+    queryKey: ['quiz-history'],
+    queryFn: loadQuizHistory,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const results = useMemo(
+    () => (quizHistoryQuery.data ?? []).map(toDisplay),
+    [quizHistoryQuery.data],
+  );
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && results.length > 0) {
+      const saved = localStorage.getItem('preparacao_active_contest');
+      if (saved) {
+        const siglaMap: Record<string, string> = {
+          minint: 'MININT', med: 'MED', minsa: 'MINSA', agt: 'AGT',
+          inss: 'INSS', bna: 'BNA', tribunal: 'Tribunal', inefop: 'INEFOP',
+        };
+        const sigla = siglaMap[saved];
+        if (sigla && results.some((e) => e.contestSigla === sigla)) {
+          setFilterConcurso(sigla);
+        }
+      }
+    }
+  }, [results]);
+
+  const concursos = useMemo(
+    () => ['Todos', ...Array.from(new Set(results.map((r) => r.contestSigla)))],
+    [results],
+  );
+  const disciplinas = useMemo(
+    () => ['Todas', ...Array.from(new Set(results.map((r) => r.chapterId)))],
+    [results],
+  );
+
   const filtered = useMemo(() => {
-    return allQuizResults.filter((r) => {
-      const matchConcurso = filterConcurso === 'Todos' || r.concursoSigla === filterConcurso;
-      const matchDisciplina = filterDisciplina === 'Todas' || r.disciplina === filterDisciplina;
+    return results.filter((r) => {
+      const matchConcurso = filterConcurso === 'Todos' || r.contestSigla === filterConcurso;
+      const matchDisciplina = filterDisciplina === 'Todas' || r.chapterId === filterDisciplina;
       const matchStatus =
         filterStatus === 'todos' ||
         (filterStatus === 'aprovado' && r.passed) ||
         (filterStatus === 'reprovado' && !r.passed);
       return matchConcurso && matchDisciplina && matchStatus;
     });
-  }, [filterConcurso, filterDisciplina, filterStatus]);
+  }, [results, filterConcurso, filterDisciplina, filterStatus]);
 
   const totalScore = filtered.reduce((acc, r) => acc + r.score, 0);
   const totalQuestions = filtered.reduce((acc, r) => acc + r.total, 0);
   const overallPct = totalQuestions > 0 ? Math.round((totalScore / totalQuestions) * 100) : 0;
   const passedCount = filtered.filter((r) => r.passed).length;
 
+  const hasFilters = filterConcurso !== 'Todos' || filterDisciplina !== 'Todas' || filterStatus !== 'todos';
+  const loading = quizHistoryQuery.isLoading || quizHistoryQuery.isFetching;
+  const empty = !loading && results.length === 0 && !hasFilters;
+
   function toggleExpand(id: string) {
     setExpandedId((prev) => (prev === id ? null : id));
+  }
+
+  async function handleDelete(id: string) {
+    await deleteQuizResult(id);
+    setResults((prev) => prev.filter((r) => r.id !== id));
+    if (expandedId === id) setExpandedId(null);
+    quizHistoryQuery.refetch();
   }
 
   const activeFiltersCount = [
@@ -345,7 +149,7 @@ export default function QuizHistoryClient() {
             <AppLogo size={28} onClick={() => router.push('/')} />
             <div className="hidden sm:block">
               <h1 className="font-display text-sm font-700 text-foreground leading-none">Histórico de Quizzes</h1>
-              <p className="text-xs text-muted-foreground mt-0.5">Todos os resultados dos capítulos</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Resultados reais dos teus simulados</p>
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
@@ -374,9 +178,8 @@ export default function QuizHistoryClient() {
 
         {/* Filter Panel */}
         {showFilters && (
-          <div className="bg-card border border-border rounded-[8px] p-5 shadow-card animate-slide-up">
+          <div className="bg-card border border-border rounded-2xl p-5 shadow-card animate-slide-up">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {/* Concurso filter */}
               <div>
                 <label className="text-xs font-600 text-muted-foreground uppercase tracking-wider block mb-2">
                   Concurso
@@ -398,10 +201,9 @@ export default function QuizHistoryClient() {
                 </div>
               </div>
 
-              {/* Disciplina filter */}
               <div>
                 <label className="text-xs font-600 text-muted-foreground uppercase tracking-wider block mb-2">
-                  Disciplina
+                  Capítulo
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {disciplinas.map((d) => (
@@ -420,7 +222,6 @@ export default function QuizHistoryClient() {
                 </div>
               </div>
 
-              {/* Status filter */}
               <div>
                 <label className="text-xs font-600 text-muted-foreground uppercase tracking-wider block mb-2">
                   Resultado
@@ -456,45 +257,69 @@ export default function QuizHistoryClient() {
         )}
 
         {/* Summary Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="bg-card border border-border rounded-[8px] p-4 shadow-card">
-            <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center mb-2">
-              <BarChart3 size={15} className="text-blue-600" />
+        {!empty && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="bg-card border border-border rounded-2xl p-4 shadow-card">
+              <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center mb-2">
+                <BarChart3 size={15} className="text-blue-600" />
+              </div>
+              <p className="text-2xl font-800 text-foreground">{filtered.length}</p>
+              <p className="text-xs text-muted-foreground font-500 mt-0.5">Quizzes realizados</p>
             </div>
-            <p className="text-2xl font-800 text-foreground">{filtered.length}</p>
-            <p className="text-xs text-muted-foreground font-500 mt-0.5">Quizzes realizados</p>
-          </div>
 
-          <div className="bg-card border border-border rounded-[8px] p-4 shadow-card">
-            <div className="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center mb-2">
-              <Trophy size={15} className="text-green-600" />
+            <div className="bg-card border border-border rounded-2xl p-4 shadow-card">
+              <div className="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center mb-2">
+                <Trophy size={15} className="text-green-600" />
+              </div>
+              <p className="text-2xl font-800 text-foreground">{passedCount}</p>
+              <p className="text-xs text-muted-foreground font-500 mt-0.5">Aprovações</p>
             </div>
-            <p className="text-2xl font-800 text-foreground">{passedCount}</p>
-            <p className="text-xs text-muted-foreground font-500 mt-0.5">Aprovações</p>
-          </div>
 
-          <div className="bg-card border border-border rounded-[8px] p-4 shadow-card">
-            <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center mb-2">
-              <Star size={15} className="text-amber-600" />
+            <div className="bg-card border border-border rounded-2xl p-4 shadow-card">
+              <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center mb-2">
+                <Star size={15} className="text-amber-600" />
+              </div>
+              <p className="text-2xl font-800 text-foreground">{overallPct}%</p>
+              <p className="text-xs text-muted-foreground font-500 mt-0.5">Média geral</p>
             </div>
-            <p className="text-2xl font-800 text-foreground">{overallPct}%</p>
-            <p className="text-xs text-muted-foreground font-500 mt-0.5">Média geral</p>
-          </div>
 
-          <div className="bg-card border border-border rounded-[8px] p-4 shadow-card">
-            <div className="w-8 h-8 rounded-lg bg-purple-100 flex items-center justify-center mb-2">
-              <BookOpen size={15} className="text-purple-600" />
+            <div className="bg-card border border-border rounded-2xl p-4 shadow-card">
+              <div className="w-8 h-8 rounded-lg bg-purple-100 flex items-center justify-center mb-2">
+                <BookOpen size={15} className="text-purple-600" />
+              </div>
+              <p className="text-2xl font-800 text-foreground">{totalScore}/{totalQuestions}</p>
+              <p className="text-xs text-muted-foreground font-500 mt-0.5">Respostas certas</p>
             </div>
-            <p className="text-2xl font-800 text-foreground">{totalScore}/{totalQuestions}</p>
-            <p className="text-xs text-muted-foreground font-500 mt-0.5">Respostas certas</p>
           </div>
-        </div>
+        )}
 
         {/* Results List */}
         <div className="space-y-3">
-          {filtered.length === 0 ? (
-            <div className="bg-card border border-border rounded-[8px] p-12 text-center shadow-card">
-              <div className="w-14 h-14 rounded-[8px] bg-muted flex items-center justify-center mx-auto mb-4">
+          {loading ? (
+            <div className="bg-card border border-border rounded-2xl p-12 text-center shadow-card">
+              <div className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-4" />
+              <p className="text-sm text-muted-foreground">A carregar o teu histórico...</p>
+            </div>
+          ) : empty ? (
+            <div className="bg-card border border-border rounded-2xl p-12 text-center shadow-card">
+              <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                <Sparkles size={24} className="text-primary" />
+              </div>
+              <p className="font-700 text-foreground mb-1">Ainda não fizeste nenhum quiz</p>
+              <p className="text-sm text-muted-foreground max-w-sm mx-auto mb-5">
+                Conclui um quiz num capítulo do Leitor Inteligente e o resultado vai aparecer aqui — junto com a média no teu painel.
+              </p>
+              <button
+                onClick={() => router.push('/smart-reader-interface')}
+                className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-bold px-5 py-2.5 rounded-xl text-sm shadow-md hover:opacity-90 transition-opacity"
+              >
+                <BookOpen size={15} />
+                Fazer Primeiro Quiz
+              </button>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="bg-card border border-border rounded-2xl p-12 text-center shadow-card">
+              <div className="w-14 h-14 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-4">
                 <BarChart3 size={24} className="text-muted-foreground" />
               </div>
               <p className="font-700 text-foreground mb-1">Nenhum resultado encontrado</p>
@@ -508,15 +333,13 @@ export default function QuizHistoryClient() {
               return (
                 <div
                   key={result.id}
-                  className="bg-card border border-border rounded-[8px] shadow-card overflow-hidden transition-all duration-200"
+                  className="bg-card border border-border rounded-2xl shadow-card overflow-hidden transition-all duration-200"
                 >
-                  {/* Result Header Row */}
                   <button
                     onClick={() => toggleExpand(result.id)}
                     className="w-full text-left px-5 py-4 hover:bg-muted/30 transition-colors"
                   >
                     <div className="flex items-center gap-4">
-                      {/* Score Badge */}
                       <div
                         className={`w-14 h-14 rounded-xl flex flex-col items-center justify-center flex-shrink-0 border ${
                           result.passed
@@ -539,7 +362,6 @@ export default function QuizHistoryClient() {
                         </span>
                       </div>
 
-                      {/* Info */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap mb-1">
                           <span
@@ -549,13 +371,14 @@ export default function QuizHistoryClient() {
                               color: result.concursoColor,
                             }}
                           >
-                            {result.concursoSigla}
+                            {result.contestSigla}
                           </span>
-                          <span className="text-xs text-muted-foreground font-500">{result.disciplina}</span>
+                          {result.chapterId && (
+                            <span className="text-xs text-muted-foreground font-500">{result.chapterId}</span>
+                          )}
                         </div>
                         <p className="text-sm font-700 text-foreground truncate">{result.capitulo}</p>
 
-                        {/* Progress bar */}
                         <div className="mt-2 flex items-center gap-2">
                           <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden max-w-[140px]">
                             <div
@@ -581,7 +404,6 @@ export default function QuizHistoryClient() {
                         </div>
                       </div>
 
-                      {/* Date + expand */}
                       <div className="flex-shrink-0 text-right flex flex-col items-end gap-2">
                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
                           <Calendar size={11} />
@@ -595,7 +417,6 @@ export default function QuizHistoryClient() {
                     </div>
                   </button>
 
-                  {/* Expanded Question Breakdown */}
                   {isExpanded && (
                     <div className="border-t border-border animate-slide-up">
                       <div className="px-5 py-3 bg-muted/30 flex items-center justify-between">
@@ -614,7 +435,6 @@ export default function QuizHistoryClient() {
                         {result.perguntas.map((pergunta, idx) => (
                           <div key={`${result.id}-q-${idx}`} className="px-5 py-4">
                             <div className="flex items-start gap-3">
-                              {/* Status icon */}
                               <div className="flex-shrink-0 mt-0.5">
                                 {pergunta.correta ? (
                                   <div className="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center">
@@ -628,7 +448,6 @@ export default function QuizHistoryClient() {
                               </div>
 
                               <div className="flex-1 min-w-0">
-                                {/* Question number + text */}
                                 <p className="text-xs font-600 text-muted-foreground mb-1">
                                   Pergunta {idx + 1}
                                 </p>
@@ -636,7 +455,6 @@ export default function QuizHistoryClient() {
                                   {pergunta.pergunta}
                                 </p>
 
-                                {/* Answer comparison */}
                                 <div className="space-y-2">
                                   <div
                                     className={`flex items-start gap-2 rounded-lg px-3 py-2 text-xs font-500 ${
@@ -666,7 +484,6 @@ export default function QuizHistoryClient() {
                                   )}
                                 </div>
 
-                                {/* Explanation */}
                                 {!pergunta.correta && (
                                   <div className="mt-2 flex items-start gap-2 rounded-lg px-3 py-2 bg-amber-50 border border-amber-100">
                                     <Minus size={12} className="text-amber-500 flex-shrink-0 mt-0.5" />
@@ -681,7 +498,6 @@ export default function QuizHistoryClient() {
                         ))}
                       </div>
 
-                      {/* Footer actions */}
                       <div className="px-5 py-3 border-t border-border bg-muted/20 flex items-center justify-between">
                         <button
                           onClick={() => router.push('/smart-reader-interface')}
@@ -690,15 +506,24 @@ export default function QuizHistoryClient() {
                           <BookOpen size={13} />
                           Reler capítulo
                         </button>
-                        {!result.passed && (
+                        <div className="flex items-center gap-3">
+                          {!result.passed && (
+                            <button
+                              onClick={() => router.push('/smart-reader-interface')}
+                              className="flex items-center gap-1.5 text-xs font-700 text-white bg-primary px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
+                            >
+                              <RotateCcw size={12} />
+                              Refazer quiz
+                            </button>
+                          )}
                           <button
-                            onClick={() => router.push('/smart-reader-interface')}
-                            className="flex items-center gap-1.5 text-xs font-700 text-white bg-primary px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
+                            onClick={() => handleDelete(result.id)}
+                            className="flex items-center gap-1.5 text-xs font-600 text-muted-foreground hover:text-red-500 transition-colors"
                           >
-                            <RotateCcw size={12} />
-                            Refazer quiz
+                            <Trash2 size={12} />
+                            Eliminar
                           </button>
-                        )}
+                        </div>
                       </div>
                     </div>
                   )}

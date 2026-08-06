@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Menu, X, Sun, Moon, Coffee, VolumeX, Play, Pause, Bookmark, BookmarkCheck, CheckCircle2, AlertCircle, ZoomIn, ZoomOut, Settings2, Home, CreditCard, BookOpen, Clock, Target, Eye, EyeOff, Sparkles, Mic, MicOff, FileText, Trash2, Copy, Check, Save, Edit, RefreshCw, Printer, Lock, Crown } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Menu, X, Sun, Moon, Coffee, VolumeX, Play, Pause, Bookmark, BookmarkCheck, CheckCircle2, AlertCircle, ZoomIn, ZoomOut, Settings2, Home, CreditCard, BookOpen, Clock, Target, Eye, EyeOff, Sparkles, Mic, MicOff, FileText, Trash2, Copy, Check, Save, Edit, RefreshCw, Printer, Lock, Crown, ArrowLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
 import AppLogo from '@/components/ui/AppLogo';
@@ -42,14 +42,18 @@ interface ISpeechRecognition {
   interimResults: boolean;
   lang: string;
   onstart: (() => void) | null;
-  onresult: ((event: { resultIndex: number; results: { length: number; [index: number]: { isFinal: boolean; [index: number]: { transcript: string } } } }) => void) | null;
+  onresult: ((event: { resultIndex: number; results: { length: number;[index: number]: { isFinal: boolean;[index: number]: { transcript: string } } } }) => void) | null;
   onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
 }
 
-export default function SmartReaderClient() {
+interface SmartReaderClientProps {
+  initialIsPremium?: boolean;
+}
+
+export default function SmartReaderClient({ initialIsPremium = false }: SmartReaderClientProps) {
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>('day');
@@ -61,12 +65,10 @@ export default function SmartReaderClient() {
   const [currentChapter, setCurrentChapter] = useState<Chapter | null>(null);
   const [currentChapterNumero, setCurrentChapterNumero] = useState<number>(1);
   const [loading, setLoading] = useState(true);
-  const [isPremium, setIsPremium] = useState(false);
-
+  const [isPremium, setIsPremium] = useState(initialIsPremium);
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const premium = isPremiumActive();
-    setIsPremium(premium);
+    setIsPremium(initialIsPremium || isPremiumActive());
     const savedContestId = localStorage.getItem('preparacao_active_contest') || 'minint';
     const savedSubCareerKey = localStorage.getItem('preparacao_active_sub_career') || undefined;
     setContestId(savedContestId);
@@ -76,6 +78,7 @@ export default function SmartReaderClient() {
     const activeChapter = materialData.chapters.find(c => c.atual) || materialData.chapters[0];
     if (!activeChapter) { setLoading(false); return; }
     // Free users: force to chapter 1 only
+    const premium = initialIsPremium || isPremiumActive();
     const chapterNum = premium ? activeChapter.numero : 1;
     setCurrentChapterNumero(chapterNum);
 
@@ -509,15 +512,15 @@ export default function SmartReaderClient() {
   };
 
   // Web Speech API initialization & toggle
-  const SpeechRecognitionAPI = typeof window !== 'undefined' 
-    ? ((window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition || 
-       (window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).webkitSpeechRecognition) as new () => ISpeechRecognition
+  const SpeechRecognitionAPI = typeof window !== 'undefined'
+    ? ((window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition ||
+      (window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).webkitSpeechRecognition) as new () => ISpeechRecognition
     : null;
 
   const startRecording = () => {
     setRecordingError(null);
     setRecordingUnsupported(false);
-    
+
     if (!SpeechRecognitionAPI) {
       setRecordingUnsupported(true);
       return;
@@ -534,7 +537,7 @@ export default function SmartReaderClient() {
           setIsRecording(true);
         };
 
-        recognition.onresult = (event: { resultIndex: number; results: { length: number; [index: number]: { isFinal: boolean; [index: number]: { transcript: string } } } }) => {
+        recognition.onresult = (event: { resultIndex: number; results: { length: number;[index: number]: { isFinal: boolean;[index: number]: { transcript: string } } } }) => {
           let finalTranscript = '';
 
           for (let i = event.resultIndex; i < event.results.length; ++i) {
@@ -606,10 +609,10 @@ export default function SmartReaderClient() {
     setIsRecording(true);
     setRecordingError(null);
     setRecordingUnsupported(false);
-    
+
     let index = 0;
     setCurrentNoteText(prev => prev ? prev + ' ' : '');
-    
+
     const interval = setInterval(() => {
       if (index < text.length) {
         const nextChars = text.slice(index, index + 3);
@@ -786,13 +789,12 @@ export default function SmartReaderClient() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className={`fixed inset-0 pointer-events-none z-30 transition-all duration-500 ${
-                dimLevel === 'deep'
-                  ? 'bg-black/75 backdrop-blur-[2px]'
-                  : dimLevel === 'soft'
+              className={`fixed inset-0 pointer-events-none z-30 transition-all duration-500 ${dimLevel === 'deep'
+                ? 'bg-black/75 backdrop-blur-[2px]'
+                : dimLevel === 'soft'
                   ? 'bg-black/40 backdrop-blur-[1px]'
                   : 'bg-transparent'
-              }`}
+                }`}
             />
 
             {/* Floating Focus Mode Bar */}
@@ -822,33 +824,30 @@ export default function SmartReaderClient() {
                 </span>
                 <button
                   onClick={() => setDimLevel('none')}
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-700 transition-colors cursor-pointer ${
-                    dimLevel === 'none'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:bg-muted'
-                  }`}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-700 transition-colors cursor-pointer ${dimLevel === 'none'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-muted'
+                    }`}
                   title="Modo Normal (Sem escurecimento do fundo)"
                 >
                   Claro
                 </button>
                 <button
                   onClick={() => setDimLevel('soft')}
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-700 transition-colors cursor-pointer ${
-                    dimLevel === 'soft'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:bg-muted'
-                  }`}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-700 transition-colors cursor-pointer ${dimLevel === 'soft'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-muted'
+                    }`}
                   title="Escurecimento Suave do Fundo"
                 >
                   Suave
                 </button>
                 <button
                   onClick={() => setDimLevel('deep')}
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-700 transition-colors cursor-pointer ${
-                    dimLevel === 'deep'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:bg-muted'
-                  }`}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-700 transition-colors cursor-pointer ${dimLevel === 'deep'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-muted'
+                    }`}
                   title="Escurecimento Intenso do Fundo"
                 >
                   Intenso
@@ -883,9 +882,8 @@ export default function SmartReaderClient() {
 
                 <button
                   onClick={toggleTtsSpeech}
-                  className={`p-1.5 rounded-full transition-colors cursor-pointer ${
-                    ttsPlaying ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
-                  }`}
+                  className={`p-1.5 rounded-full transition-colors cursor-pointer ${ttsPlaying ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                    }`}
                   title="Leitura em voz alta (Português)"
                 >
                   {ttsPlaying ? <Pause size={14} /> : <Play size={14} />}
@@ -912,11 +910,11 @@ export default function SmartReaderClient() {
         <header className="sticky top-0 z-40 bg-card border-b border-border shadow-card">
           <div className="flex items-center h-14 px-3 sm:px-5 gap-3">
             <button
-              onClick={() => setSidebarOpen(!sidebarOpen)}
+              onClick={() => router.back()}
               className="p-2 rounded-lg hover:bg-muted transition-colors cursor-pointer"
               aria-label="Abrir índice"
             >
-              <Menu size={18} className="text-muted-foreground" />
+              <ArrowLeft size={18} className="text-muted-foreground" />
             </button>
 
             <div className="flex items-center gap-2 mr-auto cursor-pointer">
@@ -1094,10 +1092,9 @@ export default function SmartReaderClient() {
                 <button
                   key={`font-${f.key}`}
                   onClick={() => setFontFamily(f.key)}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all border ${
-                    fontFamily === f.key
-                      ? 'bg-primary/10 border-primary text-primary' :'border-transparent hover:bg-muted text-foreground'
-                  }`}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all border ${fontFamily === f.key
+                    ? 'bg-primary/10 border-primary text-primary' : 'border-transparent hover:bg-muted text-foreground'
+                    }`}
                 >
                   <span className="font-500">{f.label}</span>
                   <CheckCircle2
@@ -1168,11 +1165,10 @@ export default function SmartReaderClient() {
                   <button
                     key={`speed-${s}`}
                     onClick={() => handleChangeTtsSpeed(s)}
-                    className={`text-xs px-1.5 py-0.5 rounded font-500 transition-all cursor-pointer ${
-                      ttsSpeed === s
-                        ? 'bg-primary text-primary-foreground'
-                        : 'text-muted-foreground hover:bg-border'
-                    }`}
+                    className={`text-xs px-1.5 py-0.5 rounded font-500 transition-all cursor-pointer ${ttsSpeed === s
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:bg-border'
+                      }`}
                   >
                     {s}×
                   </button>
@@ -1186,15 +1182,12 @@ export default function SmartReaderClient() {
       <div className="flex flex-1 overflow-hidden">
         {/* Sidebar TOC */}
         <aside
-          className={`fixed inset-y-0 left-0 z-30 w-72 bg-card border-r border-border flex flex-col transition-transform duration-300 ease-in-out pt-14 ${
-            sidebarOpen && !focusMode ? 'translate-x-0' : '-translate-x-full'
-          } ${
-            focusMode 
-              ? 'hidden pointer-events-none' 
+          className={`fixed inset-y-0 left-0 z-30 w-72 bg-card border-r border-border flex flex-col transition-transform duration-300 ease-in-out pt-14 ${sidebarOpen && !focusMode ? 'translate-x-0' : '-translate-x-full'
+            } ${focusMode
+              ? 'hidden pointer-events-none'
               : 'lg:relative lg:translate-x-0 lg:pt-0 lg:flex'
-          } ${
-            !focusMode && !sidebarOpen ? 'lg:hidden xl:flex' : ''
-          }`}
+            } ${!focusMode && !sidebarOpen ? 'lg:hidden xl:flex' : ''
+            }`}
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <div>
@@ -1230,7 +1223,7 @@ export default function SmartReaderClient() {
               </div>
               <div className="flex items-center gap-1 text-xs text-muted-foreground">
                 <Target size={11} />
-                <span>🔥 5 dias seguidos</span>
+                <span>5 dias seguidos</span>
               </div>
             </div>
           </div>
@@ -1241,21 +1234,19 @@ export default function SmartReaderClient() {
               <button
                 key={ch.id}
                 onClick={() => handleSelectChapter(ch.numero)}
-                className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors cursor-pointer ${
-                  ch.atual
-                    ? 'bg-primary/10 border-r-2 border-primary'
-                    : ch.bloqueado
+                className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors cursor-pointer ${ch.atual
+                  ? 'bg-primary/10 border-r-2 border-primary'
+                  : ch.bloqueado
                     ? 'opacity-60 hover:bg-amber-500/10' : 'hover:bg-muted'
-                }`}
+                  }`}
               >
                 <div
-                  className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
-                    ch.concluido
-                      ? 'bg-green-500 text-white'
-                      : ch.atual
+                  className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${ch.concluido
+                    ? 'bg-green-500 text-white'
+                    : ch.atual
                       ? 'bg-primary text-primary-foreground'
                       : 'bg-muted border border-border text-muted-foreground'
-                  }`}
+                    }`}
                 >
                   {ch.concluido ? (
                     <CheckCircle2 size={12} />
@@ -1265,9 +1256,8 @@ export default function SmartReaderClient() {
                 </div>
                 <div className="min-w-0">
                   <p
-                    className={`text-xs leading-snug ${
-                      ch.atual ? 'font-600 text-primary' : ch.concluido ? 'text-muted-foreground' : 'text-foreground'
-                    }`}
+                    className={`text-xs leading-snug ${ch.atual ? 'font-600 text-primary' : ch.concluido ? 'text-muted-foreground' : 'text-foreground'
+                      }`}
                   >
                     {ch.titulo}
                   </p>
@@ -1350,12 +1340,11 @@ export default function SmartReaderClient() {
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,var(--primary)_0%,transparent_60%)] opacity-5" />
                 <div className="relative z-10">
                   <div className="flex items-center gap-2 mb-2">
-                    <Sparkles size={16} className="text-primary" />
-                    <p className="text-sm font-700 text-foreground">🔥 Só falta desbloquear o acesso completo!</p>
+                    <p className="text-sm font-700 text-foreground">Só falta desbloquear o acesso completo!</p>
                   </div>
                   <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
-                    Você está a estudar apenas o <strong className="text-foreground font-600">1º capítulo</strong> gratuito. 
-                    Para aceder a todos os <strong className="text-foreground font-600">{chapters.length} capítulos</strong>, 
+                    Você está a estudar apenas o <strong className="text-foreground font-600">1º capítulo</strong> gratuito.
+                    Para aceder a todos os <strong className="text-foreground font-600">{chapters.length} capítulos</strong>,
                     simulados completos e quizzes ilimitados — faça o upgrade para Premium.
                   </p>
                   <div className="flex items-center gap-3">
@@ -1478,7 +1467,13 @@ export default function SmartReaderClient() {
                     <p className="text-xs text-muted-foreground">Teste o que aprendeu antes de avançar</p>
                   </div>
                 </div>
-                <ReaderQuiz contestId={contestId} chapterId={currentChapter?.id || `cap-${String(currentChapterNumero).padStart(2, '0')}`} subCareerKey={subCareerKey} />
+                <ReaderQuiz
+                  contestId={contestId}
+                  chapterId={currentChapter?.id || `cap-${String(currentChapterNumero).padStart(2, '0')}`}
+                  chapterTitle={currentChapter?.titulo}
+                  subCareerKey={subCareerKey}
+                  initialIsPremium={isPremium}
+                />
               </div>
             )}
 
@@ -1511,15 +1506,12 @@ export default function SmartReaderClient() {
 
         {/* Right Sidebar - Study Notes */}
         <aside
-          className={`fixed inset-y-0 right-0 z-30 w-80 sm:w-96 bg-card border-l border-border flex flex-col transition-transform duration-300 ease-in-out pt-14 ${
-            notesOpen && !focusMode ? 'translate-x-0' : 'translate-x-full'
-          } ${
-            focusMode 
-              ? 'hidden pointer-events-none' 
+          className={`fixed inset-y-0 right-0 z-30 w-80 sm:w-96 bg-card border-l border-border flex flex-col transition-transform duration-300 ease-in-out pt-14 ${notesOpen && !focusMode ? 'translate-x-0' : 'translate-x-full'
+            } ${focusMode
+              ? 'hidden pointer-events-none'
               : 'xl:relative xl:translate-x-0 xl:pt-0 xl:flex'
-          } ${
-            !focusMode && !notesOpen ? 'xl:hidden' : ''
-          }`}
+            } ${!focusMode && !notesOpen ? 'xl:hidden' : ''
+            }`}
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <div className="flex items-center gap-2">
@@ -1587,7 +1579,7 @@ export default function SmartReaderClient() {
                         {isSimulating ? 'A simular ditado...' : 'A ouvir voz...'}
                       </span>
                     </div>
-                    
+
                     {/* Simulated Voice Audio Wave Visualizer */}
                     <div className="flex items-end gap-1 h-6">
                       {[1, 2, 3, 4, 3, 2, 1, 2, 3, 4, 5, 3, 2, 1].map((h, i) => (
@@ -1602,7 +1594,7 @@ export default function SmartReaderClient() {
                         />
                       ))}
                     </div>
-                    
+
                     <p className="text-[10px] text-muted-foreground px-4 line-clamp-2 italic font-500">
                       {currentNoteText || 'Fale agora. O que disser será transcrito...'}
                     </p>
@@ -1636,11 +1628,10 @@ export default function SmartReaderClient() {
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={toggleRecording}
-                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[10px] font-700 border transition-all cursor-pointer ${
-                      isRecording
-                        ? 'bg-red-500 border-red-500 text-white animate-pulse shadow-md'
-                        : 'bg-primary/10 border-primary/20 text-primary hover:bg-primary/15'
-                    }`}
+                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-[10px] font-700 border transition-all cursor-pointer ${isRecording
+                      ? 'bg-red-500 border-red-500 text-white animate-pulse shadow-md'
+                      : 'bg-primary/10 border-primary/20 text-primary hover:bg-primary/15'
+                      }`}
                     title="Ditar reflexão em voz alta (Voice-to-Text)"
                   >
                     {isRecording ? <MicOff size={11} /> : <Mic size={11} />}
@@ -1656,7 +1647,7 @@ export default function SmartReaderClient() {
                       <RefreshCw size={10} className="text-primary" />
                       <span>Simular Voz</span>
                     </button>
-                    
+
                     {/* Simulated Speech Choices Dropdown */}
                     <div className="absolute left-0 bottom-full mb-1 w-64 bg-card border border-border rounded-xl shadow-xl p-2 hidden group-hover:block hover:block z-20 space-y-1">
                       <p className="text-[9px] font-700 text-muted-foreground uppercase tracking-wider px-2 py-1 border-b border-border/60">

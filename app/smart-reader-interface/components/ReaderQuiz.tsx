@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { CheckCircle2, XCircle, ArrowRight, Trophy, RotateCcw, Lock, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { getContestQuizQuestions, getContestSubCareerQuizzes } from '@/data/contest-materials';
-import type { SubCareerQuizQuestion } from '@/data/sub-career-content';
 import { isPremiumActive } from '@/lib/premium';
+import { saveQuizResult, newQuizEntryId, contestSiglaById } from '@/lib/quiz-history';
+import type { QuizHistoryEntry } from '@/lib/quiz-history';
 
 interface Question {
   id: string;
@@ -19,12 +20,14 @@ interface Question {
 interface ReaderQuizProps {
   contestId?: string;
   chapterId?: string;
+  chapterTitle?: string;
   subCareerKey?: string;
+  initialIsPremium?: boolean;
 }
 
 type AnswerState = 'unanswered' | 'correct' | 'wrong';
 
-export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01', subCareerKey }: ReaderQuizProps) {
+export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01', chapterTitle, subCareerKey, initialIsPremium = false }: ReaderQuizProps) {
   const router = useRouter();
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentQ, setCurrentQ] = useState(0);
@@ -34,32 +37,60 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
   const [finished, setFinished] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isPremium, setIsPremium] = useState(false);
+  const startedAtRef = useRef<number>(0);
+  const savedRef = useRef(false);
+
+  function sourceCategoryForContest(id: string) {
+    if (id === 'mintrans') return 'mintrans-transportes';
+    if (id === 'minint') return 'minint-seguranca';
+    if (id === 'minsa') return 'minsa-saude';
+    if (id === 'med') return 'med-educacao';
+    return 'geral';
+  }
 
   useEffect(() => {
-    const premium = isPremiumActive();
+    let cancelled = false;
+    startedAtRef.current = Date.now();
+    savedRef.current = false;
+    const premium = initialIsPremium || isPremiumActive();
     setIsPremium(premium);
-    // Prefer sub-career quizzes if subCareerKey is provided
-    let loadedQuestions: Question[] = [];
-    if (subCareerKey) {
-      const subQuizzes = getContestSubCareerQuizzes(contestId, subCareerKey);
-      loadedQuestions = subQuizzes.map(q => ({
-        id: q.id,
-        pergunta: q.pergunta,
-        opcoes: q.opcoes,
-        correta: q.correta,
-        explicacao: q.explicacao,
-        trecho: '',
-      }));
+    async function loadQuestions() {
+      // Prefer the specific quizzes already written for the chapter.
+      let loadedQuestions: Question[] = [];
+      if (subCareerKey) {
+        const subQuizzes = getContestSubCareerQuizzes(contestId, subCareerKey);
+        loadedQuestions = subQuizzes.map(q => ({
+          id: q.id,
+          pergunta: q.pergunta,
+          opcoes: q.opcoes,
+          correta: q.correta,
+          explicacao: q.explicacao,
+          trecho: '',
+        }));
+      }
+      if (loadedQuestions.length === 0) loadedQuestions = getContestQuizQuestions(contestId, chapterId);
+
+      // Complete short quizzes with questions automatically catalogued from
+      // perguntas_limpo.md, using the category recommended for the contest.
+      try {
+        const category = sourceCategoryForContest(contestId);
+        const response = await fetch(`/api/question-bank?category=${category}&seed=${encodeURIComponent(`${contestId}:${chapterId}:${subCareerKey || ''}`)}&limit=8`);
+        if (response.ok) {
+          const data = await response.json();
+          const existingIds = new Set(loadedQuestions.map(q => q.id));
+          const imported = (data.questions || []).filter((q: Question) => !existingIds.has(q.id));
+          loadedQuestions = [...loadedQuestions, ...imported];
+        }
+      } catch {
+        // The built-in chapter quiz remains available if the catalog endpoint is offline.
+      }
+
+      if (!cancelled) setQuestions(premium ? loadedQuestions : loadedQuestions.slice(0, 2));
+      if (!cancelled) setLoading(false);
     }
-    if (loadedQuestions.length === 0) {
-      loadedQuestions = getContestQuizQuestions(contestId, chapterId);
-    }
-    if (loadedQuestions && loadedQuestions.length > 0) {
-      // Free users: limit to 2 questions
-      const limitedQuestions = premium ? loadedQuestions : loadedQuestions.slice(0, 2);
-      setQuestions(limitedQuestions);
-    }
-    setLoading(false);
+
+    void loadQuestions();
+    return () => { cancelled = true; };
   }, [contestId, chapterId, subCareerKey]);
 
   const q = questions[currentQ];
@@ -81,8 +112,46 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
     if (currentQ < questions.length - 1) {
       setCurrentQ((prev) => prev + 1);
     } else {
+      persistResult();
       setFinished(true);
     }
+  }
+
+  function persistResult() {
+    if (savedRef.current || questions.length === 0) return;
+    savedRef.current = true;
+
+    const totalCorrect = Object.entries(states).filter(([, v]) => v === 'correct').length;
+    const pct = Math.round((totalCorrect / questions.length) * 100);
+    const optionText = (opcoes: Question['opcoes'], id: string) =>
+      opcoes.find((o) => o.id === id)?.texto ?? '';
+
+    const entry: QuizHistoryEntry = {
+      id: newQuizEntryId(),
+      contestId,
+      contestSigla: contestSiglaById(contestId),
+      areaId: subCareerKey ?? null,
+      chapterId,
+      chapterTitle: chapterTitle || 'Capítulo',
+      score: totalCorrect,
+      total: questions.length,
+      pct,
+      passed: pct >= 70,
+      duracaoSeg: Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000)),
+      dataISO: new Date().toISOString(),
+      perguntas: questions.map((q) => {
+        const chosenId = answers[q.id];
+        return {
+          pergunta: q.pergunta,
+          opcaoEscolhida: chosenId ? optionText(q.opcoes, chosenId) : 'Sem resposta',
+          opcaoCorreta: optionText(q.opcoes, q.correta),
+          correta: states[q.id] === 'correct',
+          explicacao: q.explicacao,
+        };
+      }),
+    };
+
+    saveQuizResult(entry);
   }
 
   function handleReset() {
@@ -91,6 +160,8 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
     setStates({});
     setShowExplanation({});
     setFinished(false);
+    savedRef.current = false;
+    startedAtRef.current = Date.now();
   }
 
   if (loading) {
