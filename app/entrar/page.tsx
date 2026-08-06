@@ -1,71 +1,49 @@
-"use client";
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import EntryForm from './components/EntryForm';
+import AppLogo from '@/components/ui/AppLogo';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
-
-const EntrarPage: React.FC = () => {
-  const router = useRouter();
-  const [bi, setBi] = useState('');
-  const [phone, setPhone] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!bi.trim() || !phone.trim()) {
-      toast.error('Por favor preencha o BI e o telefone.');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      // Placeholder: enviar ao backend ou validar aqui
-      console.log('Entrar submit', { bi, phone });
-      toast.success('Dados recebidos. Bem-vindo!');
-      setTimeout(() => router.push('/'), 900);
-    } catch (err) {
-      toast.error('Ocorreu um erro. Tente novamente.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="w-full max-w-md bg-card border border-border rounded-[8px] p-8 shadow-lg">
-        <h1 className="text-2xl font-extrabold mb-3">Entrar</h1>
-        <p className="text-sm text-muted-foreground mb-6">Informe o número do BI e o número de telefone para entrar.</p>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="text-sm font-medium block mb-1">Número do BI</label>
-            <input
-              value={bi}
-              onChange={(e) => setBi(e.target.value)}
-              placeholder="Ex: 12345678AA"
-              className="w-full px-4 py-3 rounded-lg border border-border bg-input text-foreground"
-            />
-          </div>
-
-          <div>
-            <label className="text-sm font-medium block mb-1">Número de Telefone</label>
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="Ex: +244 923 000 000"
-              className="w-full px-4 py-3 rounded-lg border border-border bg-input text-foreground"
-            />
-          </div>
-
-          <div className="pt-2">
-            <button type="submit" disabled={loading} className="w-full inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground font-bold px-4 py-3 rounded-xl">
-              {loading ? 'Entrando...' : 'Entrar'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
+export const metadata: Metadata = {
+  title: 'Entrar',
+  description:
+    'Entra com o teu número do bilhete de identidade e recebe o código por SMS para aceder à tua conta na Preparação Inteligente.',
 };
 
-export default EntrarPage;
+export default function EntrarPage() {
+  return (
+    <div className="min-h-screen bg-background text-foreground flex flex-col relative overflow-hidden">
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-125 pointer-events-none z-0">
+        <div className="absolute top-10 left-1/4 w-80 h-80 bg-primary/10 rounded-full blur-3xl" />
+        <div className="absolute top-20 right-1/4 w-80 h-80 bg-accent/15 rounded-full blur-3xl" />
+      </div>
+
+      <header className="sticky top-0 z-30 bg-card/90 backdrop-blur-md border-b border-border px-4 sm:px-8 py-3.5 flex items-center justify-between shadow-sm">
+        <Link href="/" className="flex items-center gap-2">
+          <AppLogo size={36} />
+          <span className="font-display text-base sm:text-lg font-bold text-primary">
+            Preparação Inteligente
+          </span>
+        </Link>
+        <Link
+          href="/onboarding-contest-selection-screen"
+          className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-primary border border-primary/30 bg-primary/5 hover:bg-primary/10 px-3.5 py-2 rounded-xl transition-all cursor-pointer shadow-sm"
+        >
+          Explorar concursos
+        </Link>
+      </header>
+
+      <main className="flex-1 flex flex-col justify-center py-10 relative z-10">
+        <div className="text-center mb-8 px-4">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
+            Entra e continua a tua preparação
+          </h1>
+        </div>
+        <EntryForm />
+      </main>
+
+      <footer className="py-6 text-center text-xs text-muted-foreground border-t border-border/60">
+        Ao entrares, o teu histórico de estudos e resultados ficam guardados na tua conta.
+      </footer>
+    </div>
+  );
+}

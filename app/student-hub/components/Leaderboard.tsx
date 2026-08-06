@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Trophy, Flame, Target, Sparkles, TrendingUp, TrendingDown, Minus, Info, Award, Zap } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+
+const RANKING_CACHE_KEY = 'preparacao_ranking_cache';
 
 interface Competitor {
   id: string;
@@ -20,45 +22,119 @@ interface LeaderboardProps {
   userQuizAverage: number;
   userXp: number;
   userEmail?: string;
+  userName?: string | null;
+  userLocation?: string | null;
 }
 
-const otherCompetitors: Competitor[] = [
-  { id: 'comp-1', name: 'Kilandu_Luanda', location: 'Luanda', quizAverage: 92, streak: 15, xp: 1850, avatarSeed: 'A' },
-  { id: 'comp-2', name: 'Nzaji_Huambo', location: 'Huambo', quizAverage: 88, streak: 12, xp: 1620, avatarSeed: 'B' },
-  { id: 'comp-3', name: 'Chitaka_Benguela', location: 'Benguela', quizAverage: 84, streak: 8, xp: 1450, avatarSeed: 'C' },
-  { id: 'comp-4', name: 'Mona_Cabinda', location: 'Cabinda', quizAverage: 82, streak: 7, xp: 1390, avatarSeed: 'D' },
-  { id: 'comp-5', name: 'Mwene_Lubango', location: 'Huíla', quizAverage: 78, streak: 6, xp: 1290, avatarSeed: 'E' },
-  { id: 'comp-6', name: 'Soba_Uige', location: 'Uíge', quizAverage: 72, streak: 4, xp: 1150, avatarSeed: 'F' },
-  { id: 'comp-7', name: 'Kassanji_Malanje', location: 'Malanje', quizAverage: 68, streak: 3, xp: 980, avatarSeed: 'G' },
-  { id: 'comp-8', name: 'Muxima_Namibe', location: 'Namibe', quizAverage: 64, streak: 2, xp: 820, avatarSeed: 'H' },
-  { id: 'comp-9', name: 'Admin_PNA_Futuro', location: 'Luanda', quizAverage: 60, streak: 1, xp: 710, avatarSeed: 'I' },
-];
+type RankingApiEntry = {
+  id: string;
+  name?: string | null;
+  location?: string | null;
+  quizAverage: number;
+  streak: number;
+  xp: number;
+  avatarSeed?: string | null;
+};
 
 export default function Leaderboard({
   userStreak,
   userQuizAverage,
   userXp,
   userEmail = 'antoniojosebuaioteca@gmail.com',
+  userName,
+  userLocation,
 }: LeaderboardProps) {
   type FilterType = 'performance' | 'consistency' | 'xp';
   const [activeFilter, setActiveFilter] = useState<FilterType>('performance');
+  const [communityCompetitors, setCommunityCompetitors] = useState<Competitor[]>([]);
 
-  // Anonymize the active user's email
+  const readCachedRanking = () => {
+    if (typeof window === 'undefined') return [] as Competitor[];
+    try {
+      const raw = localStorage.getItem(RANKING_CACHE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw) as Competitor[];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const writeCachedRanking = (items: Competitor[]) => {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.setItem(RANKING_CACHE_KEY, JSON.stringify(items));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadRanking = async () => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setCommunityCompetitors(readCachedRanking());
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/ranking', { signal: controller.signal });
+        if (!response.ok) {
+          setCommunityCompetitors(readCachedRanking());
+          return;
+        }
+
+        const payload = await response.json() as { ranking?: RankingApiEntry[] };
+        const items = Array.isArray(payload.ranking) ? payload.ranking : [];
+
+        const mapped = items.map((item, index) => ({
+          id: item.id,
+          name: item.name?.trim() || '-----',
+          location: item.location?.trim() || '-----',
+          quizAverage: Number(item.quizAverage) || 0,
+          streak: Number(item.streak) || 0,
+          xp: Number(item.xp) || 0,
+          avatarSeed: item.avatarSeed?.trim() || String.fromCharCode(65 + (index % 26)),
+        }));
+
+        setCommunityCompetitors(mapped);
+        writeCachedRanking(mapped);
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === 'AbortError')) {
+          console.error('Failed to load ranking', error);
+          setCommunityCompetitors(readCachedRanking());
+        }
+      }
+    };
+
+    loadRanking();
+
+    return () => controller.abort();
+  }, []);
+
+  // Anonymize the active user's email or use the profile name if it exists.
   const userNickname = useMemo(() => {
+    if (userName?.trim()) {
+      return userName.trim();
+    }
+
     const parts = userEmail.split('@');
     const username = parts[0];
     if (username.length > 8) {
       return `${username.substring(0, 8)}... (Você)`;
     }
     return `${username} (Você)`;
-  }, [userEmail]);
+  }, [userEmail, userName]);
+
+  const userLocationLabel = userLocation?.trim() || '-----';
 
   // Combine and sort dynamically
   const rankedList = useMemo(() => {
     const currentUser: Competitor = {
       id: 'current-user',
       name: userNickname,
-      location: 'Sua Localização',
+      location: userLocationLabel,
       quizAverage: userQuizAverage,
       streak: userStreak,
       xp: userXp,
@@ -66,7 +142,7 @@ export default function Leaderboard({
       isCurrentUser: true,
     };
 
-    const combined = [...otherCompetitors, currentUser];
+    const combined = [...communityCompetitors, currentUser];
 
     // Sort based on active filter
     if (activeFilter === 'performance') {
@@ -84,7 +160,7 @@ export default function Leaderboard({
     }
 
     return combined;
-  }, [activeFilter, userQuizAverage, userStreak, userXp, userNickname]);
+  }, [activeFilter, communityCompetitors, userQuizAverage, userStreak, userXp, userNickname, userLocationLabel]);
 
   const userRank = useMemo(() => {
     return rankedList.findIndex(item => item.isCurrentUser) + 1;
@@ -99,12 +175,8 @@ export default function Leaderboard({
 
   const runnerUps = rankedList.slice(3, 10);
 
-  // Mock static rank trends to make it feel alive
+  // Neutral trend until we persist real rank deltas.
   const getTrend = (id: string) => {
-    if (id === 'current-user') return 'up';
-    const hash = id.charCodeAt(id.length - 1) || 0;
-    if (hash % 3 === 0) return 'up';
-    if (hash % 3 === 1) return 'down';
     return 'same';
   };
 
@@ -190,7 +262,7 @@ export default function Leaderboard({
                 <div className="relative mb-2">
                   <div
                     className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-sm font-900 border-2 select-none ${competitor.isCurrentUser
-                      ? 'bg-primary text-primary-foreground border-primary animate-pulse'
+                      ? 'bg-primary text-primary-foreground border-primary'
                       : is1st
                         ? 'bg-amber-100 text-amber-800 border-amber-400'
                         : is2nd

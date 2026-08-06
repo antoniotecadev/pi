@@ -1,44 +1,80 @@
-"use client";
-
 import React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { redirect } from "next/navigation";
+import { ArrowLeft, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
+import AppLogo from "@/components/ui/AppLogo";
+import ThemeToggle from "@/components/ThemeToggle";
+import { getAdminSessionUser } from "@/lib/session";
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
+const navItems = [
+  { href: "/admin", label: "Visão Geral", icon: <LayoutDashboard size={18} /> },
+  { href: "/admin/users", label: "Usuários", icon: <Users size={18} /> },
+];
 
-  React.useEffect(() => {
-    try {
-      const role = localStorage.getItem("role");
-      if (role !== "admin") {
-        router.push("/");
-      }
-    } catch (e) {
-      router.push("/");
-    }
-  }, [router]);
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const adminUser = await getAdminSessionUser();
+  if (!adminUser) redirect("/");
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex">
-      <aside className="w-64 border-r border-border p-4 hidden md:block">
-        <div className="mb-6">
-          <Link href="/" className="text-lg font-semibold">
-            Admin
-          </Link>
+    <div className="min-h-screen bg-background text-foreground">
+      <aside className="hidden lg:block w-64 border-r border-border bg-card fixed inset-y-0 left-0 z-30">
+        <div className="flex-1 flex flex-col h-screen sticky top-0">
+          <div className="flex items-center gap-3 px-5 h-16 border-b border-border shrink-0">
+            <AppLogo size={36} />
+            <div className="min-w-0">
+              <span className="font-bold text-sm leading-tight block truncate">Preparação Inteligente</span>
+              <span className="block text-[10px] font-semibold text-primary uppercase tracking-wide">Painel de Administração</span>
+            </div>
+          </div>
+
+          <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+            <div className="px-3 pt-1 pb-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Gestão</div>
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-[8px] text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              >
+                {item.icon}
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="p-3 border-t border-border shrink-0 space-y-2">
+            <div className="px-3 py-2.5 bg-muted/60 rounded-[8px] text-[11px] text-muted-foreground">
+              <div className="flex items-center gap-1.5 font-bold text-foreground mb-0.5">
+                <ShieldCheck size={13} className="text-primary" /> Modo administrador
+              </div>
+              Acesso restrito. Ações sensíveis são registadas.
+            </div>
+            <Link
+              href="/"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-[8px] text-sm font-bold text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            >
+              <ArrowLeft size={18} />
+              Voltar ao site
+            </Link>
+          </div>
         </div>
-        <nav className="space-y-2">
-          <Link href="/admin" className="block py-2 px-3 rounded hover:bg-muted">
-            Overview
-          </Link>
-          <Link href="/admin/users" className="block py-2 px-3 rounded hover:bg-muted">
-            Users
-          </Link>
-        </nav>
       </aside>
 
-      <main className="flex-1 p-6">
-        <div className="max-w-full mx-auto">{children}</div>
-      </main>
+      <div className="lg:ml-64 min-h-screen flex flex-col">
+        <header className="sticky top-0 z-20 w-full border-b border-border bg-background/60 backdrop-blur-md">
+          <div className="flex items-center justify-between h-14 px-4 sm:px-6">
+            <div className="flex items-center gap-3">
+              <div>
+                <span className="text-[11px] font-semibold text-primary uppercase tracking-wide">Admin</span>
+                <span className="block text-sm font-bold">Visão Geral</span>
+              </div>
+            </div>
+
+            <ThemeToggle variant="compact" />
+          </div>
+        </header>
+
+        <main className="flex-1 w-full mx-auto px-4 sm:px-6 py-4">{children}</main>
+      </div>
     </div>
   );
 }

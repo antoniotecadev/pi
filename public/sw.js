@@ -2,11 +2,13 @@ const CACHE_NAME = 'preparacao-app-v1';
 const DYNAMIC_CACHE = 'preparacao-dynamic-v1';
 const OFFLINE_URLS = [
   '/',
+  '/entrar',
   '/student-hub',
   '/smart-reader-interface',
   '/quiz-history',
   '/premium-access-payment-screen',
-  '/onboarding-contest-selection-screen'
+  '/onboarding-contest-selection-screen',
+  '/settings'
 ];
 
 // Install event: Pre-cache core shell pages

@@ -566,7 +566,7 @@ interface StudyRoadmapProps {
 
 export default function StudyRoadmap({ activeContestId = 'minint', onContestSelect }: StudyRoadmapProps) {
   const router = useRouter();
-  
+
   const [selectedContestId, setSelectedContestId] = useState<string>(activeContestId);
   const [filterFase, setFilterFase] = useState<number>(0); // 0 = todas
   const [filterStatus, setFilterStatus] = useState<'todos' | 'pendente' | 'em_progresso' | 'concluido'>('todos');
@@ -673,7 +673,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
   const inProgressHours = allCurrentMaterials
     .filter(m => m.status === 'em_progresso')
     .reduce((acc, m) => acc + (m.duracaoHoras * 0.5), 0);
-  
+
   const totalEarnedXp = allCurrentMaterials
     .filter(m => m.status === 'concluido')
     .reduce((acc, m) => acc + m.xp, 0);
@@ -766,11 +766,10 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
               <button
                 key={c.id}
                 onClick={() => handleSwitchContest(c.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-700 transition-all cursor-pointer whitespace-nowrap border ${
-                  isSelected
-                    ? 'shadow-sm bg-primary text-primary-foreground border-transparent'
-                    : 'bg-muted/50 border-border text-muted-foreground hover:bg-muted hover:text-foreground'
-                }`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-700 transition-all cursor-pointer whitespace-nowrap border ${isSelected
+                  ? 'shadow-sm bg-primary text-primary-foreground border-transparent'
+                  : 'bg-muted/50 border-border text-muted-foreground hover:bg-muted hover:text-foreground'
+                  }`}
               >
                 <span>{c.sigla}</span>
               </button>
@@ -879,19 +878,17 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
               <button
                 key={`fase-card-${fase.numero}`}
                 onClick={() => setFilterFase(isActiveFilter ? 0 : fase.numero)}
-                className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between space-y-3 ${
-                  isActiveFilter
-                    ? 'border-primary ring-2 ring-primary/20 bg-primary/5 shadow-sm'
-                    : phasePct === 100
+                className={`text-left p-3.5 rounded-[8px] border transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between space-y-3 ${isActiveFilter
+                  ? 'border-primary ring-2 ring-primary/20 bg-primary/5 shadow-sm'
+                  : phasePct === 100
                     ? 'border-primary/30 bg-primary/5 hover:border-primary/50'
                     : 'border-border bg-card hover:bg-muted/40'
-                }`}
+                  }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className={`text-[10px] font-800 px-2 py-0.5 rounded-md uppercase tracking-wider ${
-                      phasePct === 100 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
-                    }`}>
+                    <span className={`text-[10px] font-800 px-2 py-0.5 rounded-[8px] uppercase tracking-wider ${phasePct === 100 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+                      }`}>
                       Etapa {fase.numero}
                     </span>
                     {phasePct === 100 && (
@@ -911,11 +908,10 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
                     <span className="text-muted-foreground font-500">{phaseDone}/{phaseTotal} módulos</span>
                     <span className="font-700 text-foreground">{phasePct}%</span>
                   </div>
-                  <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                  <div className="h-1.5 bg-muted rounded-[8px] overflow-hidden">
                     <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        phasePct === 100 ? 'bg-primary' : 'bg-primary'
-                      }`}
+                      className={`h-full rounded-[8px] transition-all duration-500 ${phasePct === 100 ? 'bg-primary' : 'bg-primary'
+                        }`}
                       style={{ width: `${phasePct}%` }}
                     />
                   </div>
@@ -936,7 +932,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Pesquisar leis, temas ou módulos no roteiro..."
-              className="w-full pl-9 pr-3 py-2 bg-muted/40 border border-border rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+              className="w-full pl-9 pr-3 py-2 bg-muted/40 border border-border rounded-[8px] text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
             />
           </div>
           {searchQuery && (
@@ -1015,12 +1011,11 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
               return (
                 <div
                   key={material.id}
-                  className={`group border rounded-[8px] p-4 bg-card transition-all relative flex flex-col justify-between space-y-3 ${
-                      isConcluido
-                        ? 'border-primary/20 bg-primary/5 opacity-95'
-                        : isEmProgresso
-                        ? 'border-primary/40 ring-1 ring-primary/10 shadow-sm'
-                        : 'border-border hover:border-border/80'
+                  className={`group border rounded-[8px] p-4 bg-card transition-all relative flex flex-col justify-between space-y-3 ${isConcluido
+                    ? 'border-primary/20 bg-primary/5 opacity-95'
+                    : isEmProgresso
+                      ? 'border-primary/40 ring-1 ring-primary/10 shadow-sm'
+                      : 'border-border hover:border-border/80'
                     }`}
                 >
                   <div className="space-y-2">
@@ -1069,13 +1064,12 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
                       {/* Status Toggle Button */}
                       <button
                         onClick={() => handleToggleStatus(material.id, material.status)}
-                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-700 transition-all cursor-pointer border ${
-                          isConcluido
-                            ? 'bg-primary text-primary-foreground border-primary hover:opacity-95'
-                            : isEmProgresso
+                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-700 transition-all cursor-pointer border ${isConcluido
+                          ? 'bg-primary text-primary-foreground border-primary hover:opacity-95'
+                          : isEmProgresso
                             ? 'bg-primary/80 text-primary-foreground border-primary/60 hover:opacity-95'
                             : 'bg-muted border-border text-muted-foreground hover:text-foreground'
-                        }`}
+                          }`}
                         title="Clique para alterar o estado de conclusão do material"
                       >
                         {isConcluido ? (

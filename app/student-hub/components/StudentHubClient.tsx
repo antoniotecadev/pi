@@ -2,11 +2,14 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { jsPDF } from 'jspdf';
 import { getContestMaterialData, CONTEST_IDS_WITH_MATERIALS } from '@/data/contest-materials';
 import type { SubjectProgressData, WeeklyTrendData, QuizScore, ChapterProgress, ActiveContestInfo } from '@/data/contest-materials';
 import { isPremiumActive } from '@/lib/premium';
+import { loadQuizHistory } from '@/lib/quiz-history';
+import { readOfflineValue, writeOfflineValue } from '@/lib/offline-store';
 import {
   LayoutDashboard,
   BookOpen,
@@ -45,7 +48,8 @@ import {
   Search,
   Filter,
   Menu,
-  Map
+  Map,
+  LogOut
 } from 'lucide-react';
 import {
   BarChart,
@@ -109,14 +113,20 @@ interface StudyGoal {
 
 type TabType = 'overview' | 'chapters' | 'roadmap' | 'gap' | 'audio' | 'ranking';
 
-export default function StudentHubClient() {
+interface StudentHubClientProps {
+  initialIsPremium?: boolean;
+  initialUser?: { bi?: string | null; phone?: string; name?: string | null; isPremium: boolean; role: string } | null;
+}
+
+export default function StudentHubClient({ initialIsPremium = false, initialUser = null }: StudentHubClientProps) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
-  const [isPremium, setIsPremium] = useState(false);
+  const [isPremium, setIsPremium] = useState(initialIsPremium);
 
   // Active Contest Selection from LocalStorage
   const [selectedContestId, setSelectedContestId] = useState<string>('minint');
   const [selectedAreaId, setSelectedAreaId] = useState<string | null>(null);
+  const [user, setUser] = useState<{ bi?: string | null; phone?: string; name?: string | null } | null>(initialUser);
 
   // Navigation Tabs State
   const [activeTab, setActiveTab] = useState<TabType>('overview');
@@ -124,6 +134,112 @@ export default function StudentHubClient() {
   // Chapters Filters and Search Query
   const [chapterSearch, setChapterSearch] = useState<string>('');
   const [chapterFilter, setChapterFilter] = useState<'all' | 'completed' | 'in-progress' | 'locked'>('all');
+
+  type SessionUser = { id: string; phone: string; bi?: string | null; name?: string | null; isPremium: boolean; role: string } | null;
+
+  const authQuery = useQuery<SessionUser>({
+    queryKey: ['auth-me'],
+    queryFn: async () => {
+      const fallback = initialUser
+        ? {
+            id: 'initial-user',
+            phone: initialUser.phone || '',
+            bi: initialUser.bi ?? null,
+            name: initialUser.name ?? null,
+            isPremium: initialUser.isPremium,
+            role: initialUser.role,
+          }
+        : null;
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        const cached = await readOfflineValue<SessionUser>('auth-user');
+        return cached ?? fallback;
+      }
+
+      try {
+        const response = await fetch('/api/auth/me');
+        if (!response.ok) {
+          const cached = await readOfflineValue<SessionUser>('auth-user');
+          return cached ?? fallback;
+        }
+
+        const data = await response.json() as { ok?: boolean; user?: SessionUser };
+        if (data.user) {
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('preparacao_user', JSON.stringify(data.user));
+          }
+          await writeOfflineValue('auth-user', data.user);
+          return data.user;
+        }
+      } catch {
+        const cached = await readOfflineValue<SessionUser>('auth-user');
+        return cached ?? fallback;
+      }
+
+      return fallback;
+    },
+    initialData: initialUser
+      ? {
+          id: 'initial-user',
+          phone: initialUser.phone || '',
+          bi: initialUser.bi ?? null,
+          name: initialUser.name ?? null,
+          isPremium: initialUser.isPremium,
+          role: initialUser.role,
+        }
+      : null,
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const quizHistoryQuery = useQuery({
+    queryKey: ['quiz-history'],
+    queryFn: loadQuizHistory,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const studyTipQuery = useQuery({
+    queryKey: ['study-tip', selectedContestId],
+    queryFn: async () => {
+      const cacheKey = `preparacao_study_tip_${selectedContestId}`;
+
+      const readCache = async () => {
+        const indexed = await readOfflineValue<string>(cacheKey);
+        if (indexed) return indexed;
+        if (typeof window === 'undefined') return null;
+        return localStorage.getItem(cacheKey);
+      };
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        return readCache() ?? getStudyTipFallback();
+      }
+
+      try {
+        const userApiKey = typeof window !== 'undefined' ? localStorage.getItem('preparacao_gemini_api_key') : null;
+        const response = await fetch('/api/study-tip', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ apiKey: userApiKey, contestId: selectedContestId }),
+        });
+        if (!response.ok) {
+          return readCache() ?? getStudyTipFallback();
+        }
+        const data = await response.json();
+        const nextTip = data.tip || getStudyTipFallback();
+        await writeOfflineValue(cacheKey, nextTip);
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(cacheKey, nextTip);
+        }
+        return nextTip;
+      } catch {
+        return readCache() ?? getStudyTipFallback();
+      }
+    },
+    initialData: getStudyTipFallback(),
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
 
   // Load contest & premium state from localStorage
   useEffect(() => {
@@ -138,9 +254,20 @@ export default function StudentHubClient() {
         setSelectedAreaId(savedArea);
       }
 
-      setIsPremium(isPremiumActive());
+      const savedUser = localStorage.getItem('preparacao_user');
+      if (savedUser) {
+        try {
+          setUser(JSON.parse(savedUser));
+        } catch (e) {
+          console.error('Error parsing user:', e);
+        }
+      } else if (initialUser) {
+        setUser(initialUser);
+      }
+
+      setIsPremium(initialIsPremium || isPremiumActive());
     }
-  }, []);
+  }, [initialIsPremium, initialUser]);
 
   // Material data for current contest
   const contestData = useMemo(() => getContestMaterialData(selectedContestId), [selectedContestId]);
@@ -149,6 +276,12 @@ export default function StudentHubClient() {
   const subjectProgressList = contestData.subjectProgress;
   const weeklyTrendList = contestData.weeklyTrend;
 
+  function getStudyTipFallback() {
+    return `Foque no edital do ${getContestMaterialData(selectedContestId).activeContest.sigla} e resolva os exercícios dos primeiros capítulos.`;
+  }
+
+  const fallbackStudyTip = useMemo(() => `Foque no edital do ${activeConcurso.sigla} e resolva os exercícios dos primeiros capítulos.`, [activeConcurso.sigla]);
+
   // Selected Area name
   const areaName = useMemo(() => {
     if (!selectedAreaId) return activeConcurso.area;
@@ -156,12 +289,7 @@ export default function StudentHubClient() {
   }, [activeConcurso, selectedAreaId]);
 
   const [metricTab, setMetricTab] = useState<'completion' | 'averageScore'>('completion');
-  const [studyTip, setStudyTip] = useState<string>('');
-  const [loadingTip, setLoadingTip] = useState<boolean>(true);
   const [theme, setTheme] = useState<'day' | 'night' | 'sepia'>('day');
-
-  // Real user quiz scores from localStorage or empty array
-  const [realQuizScores, setRealQuizScores] = useState<QuizScore[]>([]);
 
   // Real Game Statistics from localStorage
   const [gameStats, setGameStats] = useState<{ played: number; victories: number; totalXp: number }>({
@@ -172,34 +300,30 @@ export default function StudentHubClient() {
 
   // Load Quiz History and Game Stats
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedQuizzes = localStorage.getItem('preparacao_quiz_history');
-      if (savedQuizzes) {
-        try {
-          const parsed = JSON.parse(savedQuizzes);
-          if (Array.isArray(parsed)) {
-            setRealQuizScores(parsed);
-          }
-        } catch (e) {
-          console.error('Error parsing quiz history:', e);
-        }
-      }
+    if (typeof window === 'undefined') return;
 
-      const savedGames = localStorage.getItem('preparacao_game_stats');
-      if (savedGames) {
-        try {
-          setGameStats(JSON.parse(savedGames));
-        } catch (e) {
-          console.error('Error parsing game stats:', e);
-        }
-      }
-
-      const savedTheme = localStorage.getItem('preparacao_theme');
-      if (savedTheme === 'day' || savedTheme === 'night' || savedTheme === 'sepia') {
-        setTheme(savedTheme as 'day' | 'night' | 'sepia');
+    const savedGames = localStorage.getItem('preparacao_game_stats');
+    if (savedGames) {
+      try {
+        setGameStats(JSON.parse(savedGames));
+      } catch (e) {
+        console.error('Error parsing game stats:', e);
       }
     }
-  }, []);
+
+    const savedTheme = localStorage.getItem('preparacao_theme');
+    if (savedTheme === 'day' || savedTheme === 'night' || savedTheme === 'sepia') {
+      setTheme(savedTheme as 'day' | 'night' | 'sepia');
+    }
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'preparacao_quiz_history') {
+        quizHistoryQuery.refetch();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [quizHistoryQuery]);
 
   // Chapters Progress State
   const [chapters, setChapters] = useState<ChapterProgress[]>(() => {
@@ -276,7 +400,28 @@ export default function StudentHubClient() {
     return 0;
   });
 
-  // Modal States
+  const realQuizScoresMemo = useMemo(() => {
+    const entries = quizHistoryQuery.data ?? [];
+    return entries.map((e) => ({
+      id: e.id,
+      capitulo: e.chapterTitle,
+      score: e.score,
+      total: e.total,
+      data: formatQuizDate(e.dataISO),
+      passed: e.passed,
+    }));
+  }, [quizHistoryQuery.data]);
+
+  useEffect(() => {
+    if (authQuery.data) {
+      setUser(authQuery.data);
+      setIsPremium(Boolean(authQuery.data.isPremium));
+    }
+  }, [authQuery.data]);
+
+  const loadingTip = studyTipQuery.isLoading || studyTipQuery.isFetching;
+  const studyTip = studyTipQuery.data ?? getStudyTipFallback();
+
   const [showAddGoalModal, setShowAddGoalModal] = useState(false);
   const [showLogSessionModal, setShowLogSessionModal] = useState(false);
   const [showPremiumUpgradeModal, setShowPremiumUpgradeModal] = useState(false);
@@ -331,32 +476,18 @@ export default function StudentHubClient() {
     });
   };
 
-  const fetchStudyTip = async (isInitial = false) => {
-    if (!isInitial) setLoadingTip(true);
-    try {
-      const userApiKey = typeof window !== 'undefined' ? localStorage.getItem('preparacao_gemini_api_key') : null;
-      const response = await fetch('/api/study-tip', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ apiKey: userApiKey, contestId: selectedContestId }),
-      });
-      const data = await response.json();
-      setStudyTip(data.tip);
-    } catch (err) {
-      console.error('Erro ao buscar dica:', err);
-      setStudyTip(`Foque no edital do ${activeConcurso.sigla} e resolva os exercícios dos primeiros capítulos.`);
-    } finally {
-      setLoadingTip(false);
-    }
-  };
-
   useEffect(() => {
     const timer = setTimeout(() => {
       setMounted(true);
-      fetchStudyTip(true);
     }, 0);
     return () => clearTimeout(timer);
-  }, [selectedContestId]);
+  }, []);
+
+  function formatQuizDate(dataISO: string): string {
+    const d = new Date(dataISO);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' });
+  }
 
   // Real Calculated Metrics
   const completedCount = chapters.filter((c) => c.concluido).length;
@@ -366,10 +497,10 @@ export default function StudentHubClient() {
 
   // Real Average Quiz Score
   const averageQuizScore = useMemo(() => {
-    if (realQuizScores.length === 0) return 0;
-    const sum = realQuizScores.reduce((acc, q) => acc + Math.round((q.score / q.total) * 100), 0);
-    return Math.round(sum / realQuizScores.length);
-  }, [realQuizScores]);
+    if (realQuizScoresMemo.length === 0) return 0;
+    const sum = realQuizScoresMemo.reduce((acc, q) => acc + Math.round((q.score / q.total) * 100), 0);
+    return Math.round(sum / realQuizScoresMemo.length);
+  }, [realQuizScoresMemo]);
 
   // Handle Chapter Access Click (Free vs Premium Check)
   const handleChapterClick = (chapterNum: number) => {
@@ -678,7 +809,7 @@ export default function StudentHubClient() {
               </div>
             </div>
             <button
-              onClick={() => fetchStudyTip()}
+              onClick={() => studyTipQuery.refetch()}
               disabled={loadingTip}
               className="w-full flex items-center justify-center gap-1.5 bg-card hover:bg-muted border border-border text-foreground text-xs font-bold px-3 py-2 rounded-[8px] transition-all shadow-sm shrink-0 cursor-pointer"
             >
@@ -759,7 +890,7 @@ export default function StudentHubClient() {
           </button>
         </div>
 
-        {realQuizScores.length === 0 ? (
+        {realQuizScoresMemo.length === 0 ? (
           <div className="text-center py-6 border border-dashed border-border/80 p-4">
             <h4 className="font-bold text-foreground text-xs">Nenhum Quiz Realizado</h4>
             <p className="text-[11px] text-muted-foreground max-w-sm mx-auto mt-1 mb-3">
@@ -775,7 +906,7 @@ export default function StudentHubClient() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {realQuizScores.slice(0, 3).map((score) => {
+            {realQuizScoresMemo.slice(0, 3).map((score) => {
               const pct = Math.round((score.score / score.total) * 100);
               return (
                 <div key={score.id} className="flex items-center justify-between p-3.5 rounded-[8px] bg-muted/40 border border-border/60">
@@ -929,30 +1060,6 @@ export default function StudentHubClient() {
                   </div>
 
                   <div className="flex items-center gap-4 shrink-0 justify-end self-end sm:self-center">
-                    {/* Confidence Controller */}
-                    {!isLocked && (
-                      <div className="flex items-center gap-1.5 bg-muted/40 border border-border p-1 rounded-lg">
-                        <span className="text-[9px] font-bold text-muted-foreground px-1.5">Confiança:</span>
-                        {(['Baixo', 'Médio', 'Alto'] as const).map((conf) => {
-                          const active = chapter.confidence === conf;
-                          const colors = {
-                            Baixo: active ? 'bg-red-500 text-white shadow-sm shadow-red-500/15' : 'text-red-500 hover:bg-red-500/10',
-                            Médio: active ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/15' : 'text-amber-500 hover:bg-amber-500/10',
-                            Alto: active ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-500/15' : 'text-emerald-500 hover:bg-emerald-500/10',
-                          };
-                          return (
-                            <button
-                              key={conf}
-                              onClick={() => handleUpdateConfidence(chapter.id, conf)}
-                              className={`px-2 py-0.5 text-[9px] font-bold rounded-md transition-all cursor-pointer ${colors[conf]}`}
-                            >
-                              {conf}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-
                     {/* Navigation trigger button */}
                     <button
                       onClick={() => handleChapterClick(chapter.numero)}
@@ -1121,6 +1228,7 @@ export default function StudentHubClient() {
           userStreak={contestData.stats.diasConsecutivos}
           userQuizAverage={averageQuizScore}
           userXp={loggedXp}
+          userName={user?.name ?? undefined}
         />
       </div>
     </div>
@@ -1219,6 +1327,26 @@ export default function StudentHubClient() {
             <Zap size={11} className="text-amber-500 fill-amber-500/20" />
             <span className="font-bold">{loggedXp} XP</span>
           </div>
+          {user ? (
+            <button
+              onClick={async () => {
+                await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+                localStorage.removeItem('preparacao_user');
+                setUser(null);
+              }}
+              title="Sair da conta"
+              className="w-8 h-8 rounded-xl border border-border bg-card text-muted-foreground hover:text-red-500 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <LogOut size={14} />
+            </button>
+          ) : (
+            <button
+              onClick={() => router.push('/entrar')}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-bold text-xs border border-border bg-card text-foreground hover:bg-primary/10 hover:text-primary transition-colors cursor-pointer"
+            >
+              Entrar
+            </button>
+          )}
         </div>
       </div>
 
@@ -1255,12 +1383,39 @@ export default function StudentHubClient() {
                 <span>Seja Premium</span>
               </button>
             )}
-            <button
-              onClick={() => router.push('/entrar')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-semibold text-sm transition-all border border-border bg-card text-foreground hover:bg-primary/10 hover:text-primary"
-            >
-              Entrar
-            </button>
+            {user ? (
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-border bg-card">
+                  <div className="w-6 h-6 rounded-[8px] bg-primary/10 text-primary flex items-center justify-center text-[10px] font-extrabold">
+                    {user.name ? user.name.charAt(0).toUpperCase() : 'BI'}
+                  </div>
+                  <div className="leading-tight">
+                    <p className="text-xs font-extrabold text-foreground">
+                      {user.name || (user.bi ? `BI ${user.bi}` : user.phone)}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">Conta verificada</p>
+                  </div>
+                </div>
+                <button
+                  onClick={async () => {
+                    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+                    localStorage.removeItem('preparacao_user');
+                    setUser(null);
+                  }}
+                  title="Sair da conta"
+                  className="w-8 h-8 rounded-xl border border-border bg-card text-muted-foreground hover:text-red-500 hover:border-red-300 flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <LogOut size={14} />
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => router.push('/entrar')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-semibold text-sm transition-all border border-border bg-card text-foreground hover:bg-primary/10 hover:text-primary"
+              >
+                Entrar
+              </button>
+            )}
           </div>
         </header>
 

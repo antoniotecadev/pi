@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { Toaster } from 'sonner';
 import OfflineManager from '@/components/OfflineManager';
+import Providers from './providers';
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -118,9 +119,11 @@ export default function RootLayout({
         />
       </head>
       <body className={plusJakartaSans.className}>
-        <OfflineManager />
-        {children}
-        <Toaster position="bottom-right" richColors closeButton />
+        <Providers>
+          <OfflineManager />
+          {children}
+          <Toaster position="bottom-right" richColors closeButton />
+        </Providers>
       </body>
     </html>
   );

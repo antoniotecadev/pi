@@ -201,7 +201,6 @@ function PlanComparison({ onGetPremium }: { onGetPremium: () => void }) {
           <div className="flex items-center justify-between mb-5">
             <div>
               <div className="flex items-center gap-1.5 mb-1">
-                <Star size={13} className="text-yellow-300" />
                 <p className="text-xs font-700 text-white/80 uppercase tracking-widest">Plano Premium</p>
               </div>
               <div className="flex items-end gap-1">
@@ -295,12 +294,16 @@ function FAQSection({
 
 // ─── Main Component ─────────────────────────────────────────────
 
-export default function PremiumPaymentClient() {
+interface PremiumPaymentClientProps {
+  initialAlreadyPremium?: boolean;
+}
+
+export default function PremiumPaymentClient({ initialAlreadyPremium = false }: PremiumPaymentClientProps) {
   const router = useRouter();
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [openFaq, setOpenFaq] = useState<string | null>(null);
   const [step, setStep] = useState<Step>('plans');
-  const [alreadyPremium, setAlreadyPremium] = useState(false);
+  const [alreadyPremium, setAlreadyPremium] = useState(initialAlreadyPremium);
 
   const [name, setName] = useState('');
   const [bi, setBi] = useState('');
@@ -311,10 +314,10 @@ export default function PremiumPaymentClient() {
   const [activated, setActivated] = useState(false);
 
   useEffect(() => {
-    if (isPremiumActive()) {
+    if (initialAlreadyPremium || isPremiumActive()) {
       setAlreadyPremium(true);
     }
-  }, []);
+  }, [initialAlreadyPremium]);
 
   function handleCopy(value: string, fieldId: string) {
     navigator.clipboard.writeText(value).then(() => {
@@ -533,7 +536,7 @@ export default function PremiumPaymentClient() {
               <p className="text-xs font-600 text-muted-foreground uppercase tracking-wider">Dados bancários</p>
               <PaymentMethods
                 selected={paymentMethod}
-                onSelect={() => {}}
+                onSelect={() => { }}
                 copiedField={copiedField}
                 onCopy={handleCopy}
               />

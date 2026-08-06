@@ -137,11 +137,13 @@ export default function OfflineManager() {
         type: 'PRE_CACHE_MATERIAL',
         urls: [
           '/',
+          '/entrar',
           '/student-hub',
           '/smart-reader-interface',
           '/quiz-history',
           '/premium-access-payment-screen',
-          '/onboarding-contest-selection-screen'
+          '/onboarding-contest-selection-screen',
+          '/settings'
         ]
       });
     }
