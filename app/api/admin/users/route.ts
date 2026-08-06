@@ -1,43 +1,36 @@
-import { NextResponse } from "next/server";
-
-const now = new Date();
-
-const sampleUsers = [
-  {
-    id: "u_1",
-    name: "Alice Silva",
-    email: "alice@example.com",
-    avatar: undefined,
-    createdAt: new Date(now.getTime() - 1000 * 60 * 60 * 24 * 40).toISOString(),
-    lastLogin: new Date(now.getTime() - 1000 * 60 * 60 * 2).toISOString(),
-    status: "active",
-    accountType: "premium",
-    accesses: 124,
-  },
-  {
-    id: "u_2",
-    name: "Bruno Costa",
-    email: "bruno@example.com",
-    avatar: undefined,
-    createdAt: new Date(now.getTime() - 1000 * 60 * 60 * 24 * 10).toISOString(),
-    lastLogin: new Date(now.getTime() - 1000 * 60 * 60 * 24).toISOString(),
-    status: "inactive",
-    accountType: "free",
-    accesses: 12,
-  },
-  {
-    id: "u_3",
-    name: "Carla Mendes",
-    email: "carla@example.com",
-    avatar: undefined,
-    createdAt: new Date(now.getTime() - 1000 * 60 * 60 * 24 * 2).toISOString(),
-    lastLogin: new Date(now.getTime() - 1000 * 60 * 10).toISOString(),
-    status: "active",
-    accountType: "free",
-    accesses: 7,
-  },
-];
+import { NextResponse } from 'next/server'
+import prisma from '@/lib/prisma'
+import { getAdminSessionUser } from '@/lib/session'
 
 export async function GET() {
-  return NextResponse.json({ users: sampleUsers });
+  try {
+    const sessionUser = await getAdminSessionUser()
+    if (!sessionUser) {
+      return NextResponse.json({ users: [] }, { status: 401 })
+    }
+
+    const users = await prisma.$queryRaw`
+      SELECT
+        "id",
+        "phone",
+        "bi",
+        "name",
+        "avatar",
+        "createdAt",
+        "lastLogin",
+        "status"::text AS "status",
+        "accountType"::text AS "accountType",
+        "accesses",
+        "isPremium",
+        "premiumActivatedAt",
+        "role"::text AS "role"
+      FROM "User"
+      ORDER BY "createdAt" DESC
+    `
+
+    return NextResponse.json({ users })
+  } catch (err) {
+    console.error(err)
+    return NextResponse.json({ users: [] })
+  }
 }

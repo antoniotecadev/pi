@@ -4,46 +4,100 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = "postgresql://postgres.qepzgmfnralsrjyoxiyr:passwodmmmaaa@aws-0-eu-north-1.pooler.supabase.com:6543/postgres?pgbouncer=true"
+  url      = env("DATABASE_URL")
 }
 
 model User {
-  id         String   @id @default(cuid())
-  phone      String   @unique
-  name       String?
-  avatar     String?
-  createdAt  DateTime @default(now())
-  lastLogin  DateTime?
-  status     UserStatus @default(ACTIVE)
-  accountType AccountType @default(FREE)
-  accesses   Int      @default(0)
-  isPremium  Boolean  @default(false)
-  role       Role     @default(USER)
-  audits     AuditLog[]
+  id                String        @id @default(cuid())
+  phone             String        @unique
+  bi                String?       @unique
+  name              String?
+  avatar            String?
+  createdAt         DateTime      @default(now())
+  lastLogin         DateTime?
+  status            UserStatus    @default(PENDING)
+  accountType       AccountType   @default(FREE)
+  accesses          Int           @default(0)
+  isPremium         Boolean       @default(false)
+  premiumActivatedAt DateTime?
+  role              Role          @default(USER)
+  audits            AuditLog[]
+  sessions          Session[]
+  quizResults       QuizResult[]
+  premiumCodes      PremiumCode[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model QuizResult {
+  id           String   @id
+  userId       String
+  contestId    String
+  contestSigla String
+  areaId       String?
+  chapterId    String
+  chapterTitle String
+  score        Int
+  total        Int
+  pct          Int
+  passed       Boolean
+  duracaoSeg   Int
+  perguntas    Json
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model PremiumCode {
+  id           String    @id @default(cuid())
+  code         String    @unique
+  phone        String
+  reference    String
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  usedAt       DateTime?
+  usedByDevice String?
+  userId       String?
+  user         User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([phone])
+  @@index([usedAt])
 }
 
 model PhoneVerification {
-  id         String   @id @default(cuid())
-  phone      String
-  code       String
-  expiresAt  DateTime
-  attempts   Int      @default(0)
-  consumed   Boolean  @default(false)
-  createdAt  DateTime @default(now())
+  id        String   @id @default(cuid())
+  phone     String
+  code      String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  consumed  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  bi        String?
 }
 
 model AuditLog {
   id          String   @id @default(cuid())
-  adminId     String
+  adminId     String?
   targetUserId String?
   action      String
   reason      String?
   ip          String?
   createdAt   DateTime @default(now())
-  admin       User     @relation(fields: [adminId], references: [id])
+  admin       User?    @relation(fields: [adminId], references: [id], onDelete: SetNull)
 }
 
 enum UserStatus {
+  PENDING
   ACTIVE
   INACTIVE
   BANNED

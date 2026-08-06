@@ -1,117 +1,90 @@
 // ──────────────────────────────────────────────────────────────
 // app/api/premium/validate-code/route.ts
-// API para validar código de activação Premium (server-side)
+// Valida código de activação Premium (server-side, BD)
 // ──────────────────────────────────────────────────────────────
 
 import { NextResponse } from 'next/server';
-import { readFileSync, writeFileSync } from 'fs';
-import path from 'path';
-
-const CODES_FILE = path.join(process.cwd(), 'data', 'premium-codes.json');
-
-interface StoredCode {
-  code: string;
-  phone: string;
-  reference: string;
-  createdAt: string;
-  expiresAt: string;
-  usedAt: string | null;
-  usedByDevice: string | null;
-}
-
-function readCodes(): StoredCode[] {
-  try {
-    const raw = readFileSync(CODES_FILE, 'utf-8');
-    const data = JSON.parse(raw);
-    return data.codes || [];
-  } catch {
-    return [];
-  }
-}
-
-function writeCodes(codes: StoredCode[]): void {
-  writeFileSync(CODES_FILE, JSON.stringify({ codes }, null, 2), 'utf-8');
-}
+import prisma from '@/lib/prisma';
+import { getSessionUser, normalizePhone } from '@/lib/session';
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { code, phone, fingerprint } = body;
+    const code = String(body.code || '').toUpperCase().trim();
+    const phone = normalizePhone(String(body.phone || ''));
+    const fingerprint = String(body.fingerprint || 'unknown').slice(0, 200);
 
-    // Validar formato do código (server-side também)
-    if (!code || !/^ACT-[A-Z0-9]{6}$/i.test(code)) {
-      return NextResponse.json({
-        valid: false,
-        error: 'Código de activação inválido. Use o formato ACT-XXXXX.',
-      });
+    if (!/^ACT-[A-Z0-9]{6}$/.test(code)) {
+      return NextResponse.json({ valid: false, error: 'Código de activação inválido. Use o formato ACT-XXXXXX.' });
     }
 
     if (!phone) {
-      return NextResponse.json({
-        valid: false,
-        error: 'Telefone é obrigatório.',
-      });
+      return NextResponse.json({ valid: false, error: 'Telefone é obrigatório.' });
     }
 
-    const codes = readCodes();
-    const normalizedCode = code.toUpperCase();
-
-    // Procurar o código no armazenamento
-    const storedCode = codes.find(c => c.code === normalizedCode);
+    const storedCode = await prisma.premiumCode.findUnique({ where: { code } });
 
     if (!storedCode) {
-      return NextResponse.json({
-        valid: false,
-        error: 'Código de activação não encontrado. Verifique se o código está correcto.',
-      });
+      return NextResponse.json({ valid: false, error: 'Código de activação não encontrado. Verifique se o código está correcto.' });
     }
 
-    // Verificar se já foi usado
     if (storedCode.usedAt !== null) {
-      return NextResponse.json({
-        valid: false,
-        error: 'Este código de activação já foi utilizado. Cada código só pode ser usado uma vez.',
-      });
+      return NextResponse.json({ valid: false, error: 'Este código de activação já foi utilizado. Cada código só pode ser usado uma vez.' });
     }
 
-    // Verificar se expirou (24h)
-    const now = new Date();
-    const expiresAt = new Date(storedCode.expiresAt);
-    if (now > expiresAt) {
-      return NextResponse.json({
-        valid: false,
-        error: 'Este código de activação expirou. Solicite um novo código via WhatsApp.',
-      });
+    if (new Date() > storedCode.expiresAt) {
+      return NextResponse.json({ valid: false, error: 'Este código de activação expirou. Solicite um novo código via WhatsApp.' });
     }
 
-    // Verificar se o telefone corresponde ao código gerado
-    // NOTA: O telefone vem do pendingActivation, que foi preenchido pelo utilizador
-    // O código foi gerado com o telefone que o admin viu no WhatsApp
-    // Se não bater, pode ser fraude ou erro
-    const cleanPhone = phone.replace(/\D/g, '');
-    const cleanStoredPhone = storedCode.phone.replace(/\D/g, '');
-    
-    if (cleanPhone !== cleanStoredPhone) {
-      return NextResponse.json({
-        valid: false,
-        error: 'Este código não corresponde ao seu número de telefone. Verifique o código ou contacte o suporte.',
-      });
+    if (storedCode.phone !== phone) {
+      return NextResponse.json({ valid: false, error: 'Este código não corresponde ao seu número de telefone. Verifique o código ou contacte o suporte.' });
     }
 
     // Marcar código como usado
-    storedCode.usedAt = now.toISOString();
-    storedCode.usedByDevice = fingerprint || 'unknown';
-    writeCodes(codes);
+    const sessionUser = await getSessionUser();
+    const targetUserId = sessionUser ? sessionUser.id : undefined;
+
+    await prisma.premiumCode.update({
+      where: { id: storedCode.id },
+      data: {
+        usedAt: new Date(),
+        usedByDevice: fingerprint,
+        ...(targetUserId ? { userId: targetUserId } : {}),
+      },
+    });
+
+    // Ligar premium ao utilizador (sessão atual ou criar/atualizar por telefone)
+    let user = sessionUser && sessionUser.phone === phone
+      ? sessionUser
+      : await prisma.user.findUnique({ where: { phone } });
+
+    if (!user) {
+      user = await prisma.user.create({ data: { phone } });
+    }
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        isPremium: true,
+        premiumActivatedAt: new Date(),
+        accountType: 'PREMIUM',
+      },
+    });
 
     return NextResponse.json({
       valid: true,
       phone: storedCode.phone,
+      user: {
+        id: user.id,
+        phone: user.phone,
+        bi: user.bi,
+        name: user.name,
+        isPremium: true,
+        role: user.role,
+      },
     });
   } catch (err) {
     console.error('Erro ao validar código:', err);
-    return NextResponse.json(
-      { valid: false, error: 'Erro interno do servidor. Tente novamente.' },
-      { status: 500 }
-    );
+    return NextResponse.json({ valid: false, error: 'Erro interno do servidor. Tente novamente.' }, { status: 500 });
   }
 }

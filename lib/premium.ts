@@ -197,66 +197,89 @@ export function openWhatsApp(message: string): void {
 }
 
 // ──────────────────────────────────────────────────────────────
-// 5. ACTIVAÇÃO PREMIUM (localStorage)
+// 5. ACTIVAÇÃO PREMIUM (localStorage + BD)
 // ──────────────────────────────────────────────────────────────
 
 const STORAGE_KEY = 'preparacao_premium';
+const USER_KEY = 'preparacao_user';
 
+export interface PremiumUser {
+  id: string;
+  phone: string;
+  bi: string | null;
+  name: string | null;
+  isPremium: boolean;
+  role: string;
+}
+
+function readStoredUser(): PremiumUser | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(USER_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+export function writeStoredUser(user: PremiumUser) {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+}
+
+/**
+ * Premium activo se a conta (BD) o indica, ou por registo local legado.
+ * A fonte principal é a BD sincronizada através de /api/auth/me.
+ */
 export function isPremiumActive(): boolean {
   if (typeof window === 'undefined') return false;
-  
+
+  const user = readStoredUser();
+  if (user?.isPremium) return true;
+
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return false;
-    
     const data: PremiumActivation = JSON.parse(raw);
-    
-    // Verifica se o código foi inserido (não apenas se existe dados)
     if (!data.code || !data.activatedAt) return false;
-    
-    // Verifica validade do dispositivo
     const currentFingerprint = generateDeviceFingerprint();
     const deviceType = detectDeviceType();
-    
-    const deviceMatch = data.devices.some(
-      d => d.fingerprint === currentFingerprint && d.type === deviceType
+    return data.devices.some(
+      (d) => d.fingerprint === currentFingerprint && d.type === deviceType
     );
-    
-    if (!deviceMatch) {
-      // Se o dispositivo não está registado, tenta registar (se houver slots)
-      const pcCount = data.devices.filter(d => d.type === 'pc').length;
-      const phoneCount = data.devices.filter(d => d.type === 'phone').length;
-      const totalDevices = data.devices.length;
-      
-      // Permite registar se não excedeu o limite total E o limite por tipo
-      const canAddPc = deviceType === 'pc' && pcCount < 1;
-      const canAddPhone = deviceType === 'phone' && phoneCount < 1;
-      
-      if (totalDevices < MAX_DEVICES && (canAddPc || canAddPhone)) {
-        data.devices.push({
-          fingerprint: currentFingerprint,
-          type: deviceType,
-          lastAccess: new Date().toISOString(),
-        });
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        return true;
-      }
-      
-      return false;
-    }
-    
-    // Actualizar último acesso do dispositivo
-    data.devices = data.devices.map(d =>
-      d.fingerprint === currentFingerprint
-        ? { ...d, lastAccess: new Date().toISOString() }
-        : d
-    );
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    
-    return true;
   } catch {
     return false;
   }
+}
+
+/**
+ * Sincroniza o estado premium da BD para o armazenamento local.
+ * Chamar no carregamento do painel. Nunca rebaixa o premium local.
+ */
+export async function refreshPremiumStatus(): Promise<boolean> {
+  if (typeof window === 'undefined') return isPremiumActive();
+  try {
+    const res = await fetch('/api/auth/me');
+    if (!res.ok) return isPremiumActive();
+    const data = await res.json();
+    if (data.user) {
+      const stored = readStoredUser();
+      const merged: PremiumUser = {
+        id: data.user.id,
+        phone: data.user.phone,
+        bi: data.user.bi ?? stored?.bi ?? null,
+        name: data.user.name ?? stored?.name ?? null,
+        isPremium: Boolean(data.user.isPremium),
+        role: data.user.role ?? stored?.role ?? 'USER',
+      };
+      writeStoredUser(merged);
+      return merged.isPremium;
+    }
+  } catch {
+    // offline — usa o estado local
+  }
+  return isPremiumActive();
 }
 
 export function getPremiumData(): PremiumActivation | null {
@@ -313,7 +336,20 @@ export async function activatePremium(code: string): Promise<{ success: boolean;
     if (!validateResult.valid) {
       return { success: false, error: validateResult.error || 'Código inválido.' };
     }
-    
+
+    // Sincronizar premium da BD para a conta local
+    if (validateResult.user) {
+      const stored = readStoredUser();
+      writeStoredUser({
+        id: validateResult.user.id,
+        phone: validateResult.user.phone,
+        bi: validateResult.user.bi ?? stored?.bi ?? null,
+        name: validateResult.user.name ?? stored?.name ?? pending.name ?? null,
+        isPremium: true,
+        role: validateResult.user.role ?? stored?.role ?? 'USER',
+      });
+    }
+
     const deviceType = detectDeviceType();
     
     const activation: PremiumActivation = {

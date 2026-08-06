@@ -4,7 +4,7 @@
 // Uso: npx tsx scripts/generate-premium-code.ts
 // ──────────────────────────────────────────────────────────────
 
-const ADMIN_KEY = process.env.ADMIN_KEY || 'admin_premiun_2026';
+const ADMIN_KEY = process.env.ADMIN_SECRET || '';
 const API_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
 async function main() {
@@ -36,11 +36,13 @@ async function main() {
 
     const response = await fetch(`${API_URL}/api/premium/generate-code`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-admin-secret': ADMIN_KEY,
+      },
       body: JSON.stringify({
         phone: phone.trim(),
         reference: reference.trim(),
-        adminKey: ADMIN_KEY,
       }),
     });
 
