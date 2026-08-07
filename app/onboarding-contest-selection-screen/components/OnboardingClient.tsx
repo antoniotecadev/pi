@@ -8,11 +8,9 @@ import {
   ChevronRight,
   ArrowLeft,
   CheckCircle2,
-  Users,
   BookOpen,
   Star,
   Zap,
-  Award,
   X,
   HelpCircle,
   Briefcase,
@@ -60,7 +58,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
 
   // Categories list
   const categories = [
-    { id: 'decorrer', label: `🟢 Em Decorrer (${activeContestCopy})` },
+    { id: 'decorrer', label: `Em Decorrer (${activeContestCopy})` },
     { id: 'todos', label: 'Todos os Órgãos' },
     { id: 'indisponivel', label: '⏳ Indisponíveis (Sem Edital)' }
   ];
@@ -396,12 +394,12 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                           {/* Stats Row */}
                           <div className="grid grid-cols-2 gap-2 pt-3 border-t border-border/60 text-xs text-muted-foreground mb-4">
                             <div className="flex items-center gap-1.5">
-                              <Users size={13} className="text-primary shrink-0" />
-                              <span className="font-semibold text-foreground">{c.candidatos}</span>
+                              <Briefcase size={13} className="text-primary shrink-0" />
+                              <span><strong className="text-foreground">{c.areas.length}</strong> áreas</span>
                             </div>
                             <div className="flex items-center gap-1.5">
                               <BookOpen size={13} className="text-accent shrink-0" />
-                              <span>{c.disciplinas} disciplinas</span>
+                              <span>Material específico</span>
                             </div>
                           </div>
 
@@ -483,8 +481,8 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                 </div>
 
                 <div className="hidden sm:block text-right">
-                  <span className="text-xs text-muted-foreground font-medium">Disciplinas</span>
-                  <p className="text-lg font-bold text-foreground">{selected.disciplinas}</p>
+                  <span className="text-xs text-muted-foreground font-medium">Áreas disponíveis</span>
+                  <p className="text-lg font-bold text-foreground">{selected.areas.length}</p>
                 </div>
               </div>
 
@@ -519,12 +517,6 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted font-medium">
                                 <GraduationCap size={12} />
                                 {area.nivel}
-                              </span>
-                            )}
-                            {area.vagas && (
-                              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-                                <Award size={12} />
-                                {area.vagas} vagas
                               </span>
                             )}
                           </div>
@@ -583,24 +575,18 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                 <p className="text-sm font-semibold text-primary mb-6">{selectedArea.nome}</p>
 
                 {/* Key Metrics Banner */}
-                <div className="grid grid-cols-3 gap-2 bg-muted/50 rounded-[8px] p-4 mb-6 border border-border/60">
+                <div className="grid grid-cols-2 gap-2 bg-muted/50 rounded-[8px] p-4 mb-6 border border-border/60">
                   <div>
                     <p className="text-xl sm:text-2xl font-extrabold text-foreground">
-                      {selected.disciplinas}
+                      {selected.areas.length}
                     </p>
-                    <p className="text-[11px] text-muted-foreground font-medium">Disciplinas</p>
+                    <p className="text-[11px] text-muted-foreground font-medium">Áreas disponíveis</p>
                   </div>
                   <div className="border-x border-border/80">
-                    <p className="text-xl sm:text-2xl font-extrabold text-foreground">
-                      {selected.candidatos}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground font-medium">Candidatos</p>
-                  </div>
-                  <div>
                     <p className="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                      Grátis
+                      Disponível
                     </p>
-                    <p className="text-[11px] text-muted-foreground font-medium">Acesso inicial</p>
+                    <p className="text-[11px] text-muted-foreground font-medium">Material inicial</p>
                   </div>
                 </div>
 

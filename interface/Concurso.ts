@@ -5,8 +5,6 @@ export interface Concurso {
   sigla: string;
   nome: string;
   ministerio: string;
-  candidatos: string;
-  disciplinas: number;
   color: string;
   bgLight: string;
   borderColor: string;
