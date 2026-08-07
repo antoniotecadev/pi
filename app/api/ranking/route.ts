@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getSessionUser } from '@/lib/session'
+import { getActiveSessionUser } from '@/lib/session'
 
 type RankingEntry = {
   id: string
@@ -19,6 +19,11 @@ function formatDay(date: Date) {
 function calculateStreak(createdAtValues: Date[]) {
   const uniqueDays = Array.from(new Set(createdAtValues.map(formatDay))).sort().reverse()
   if (uniqueDays.length === 0) return 0
+
+  const today = new Date()
+  const latest = new Date(`${uniqueDays[0]}T00:00:00.000Z`)
+  const todayUTC = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
+  if (Math.floor((todayUTC - latest.getTime()) / 86400000) > 1) return 0
 
   let streak = 1
   let previous = new Date(`${uniqueDays[0]}T00:00:00.000Z`)
@@ -47,7 +52,12 @@ function getAvatarSeed(name: string, fallbackIndex: number) {
 
 export async function GET() {
   try {
-    const sessionUser = await getSessionUser()
+    // O ranking é uma funcionalidade comunitária e deve estar disponível
+    // para contas gratuitas. Apenas é necessário estar autenticado e activo.
+    const sessionUser = await getActiveSessionUser()
+    if (!sessionUser) {
+      return NextResponse.json({ ranking: [], error: 'Sessão necessária.' }, { status: 401 })
+    }
 
     const quizResults = await prisma.quizResult.findMany({
       orderBy: { createdAt: 'desc' },
@@ -62,6 +72,7 @@ export async function GET() {
           },
         },
       },
+      where: { user: { isPremium: true } },
     })
 
     const grouped = new Map<string, { userId: string; name: string; results: number[]; createdAt: Date[] }>()

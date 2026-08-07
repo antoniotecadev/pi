@@ -109,13 +109,15 @@ export async function getAdminSessionUser() {
 
 export async function getPremiumSessionUser() {
   const user = await getSessionUser()
-  if (!user || user.status !== 'ACTIVE' || !user.isPremium) return null
+  // isPremium is the source of truth for legacy accounts that were activated
+  // before their status was normalized to ACTIVE.
+  if (!user || user.status === 'BANNED' || user.status === 'INACTIVE' || !user.isPremium) return null
   return user
 }
 
 export async function getActiveSessionUser() {
   const user = await getSessionUser()
-  if (!user || user.status === 'PENDING') return null
+  if (!user || user.status === 'BANNED' || user.status === 'INACTIVE') return null
   return user
 }
 

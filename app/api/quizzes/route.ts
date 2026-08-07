@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { getSessionUser } from '@/lib/session'
+import { getActiveSessionUser, getPremiumSessionUser } from '@/lib/session'
 import type { Prisma } from '@prisma/client'
 
 const MAX_PER_USER = 200
@@ -43,8 +43,8 @@ function validateEntry(body: Record<string, unknown>) {
 }
 
 export async function GET() {
-  const user = await getSessionUser()
-  if (!user) return NextResponse.json({ ok: false, error: 'Sessão expirada. Entra novamente.' }, { status: 401 })
+  const user = await getActiveSessionUser()
+  if (!user) return NextResponse.json({ ok: false, error: 'Sessão necessária.' }, { status: 401 })
 
   const results = await prisma.quizResult.findMany({
     where: { userId: user.id },
@@ -74,8 +74,8 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const user = await getSessionUser()
-    if (!user) return NextResponse.json({ ok: false, error: 'Sessão expirada. Entra novamente.' }, { status: 401 })
+    const user = await getPremiumSessionUser()
+    if (!user) return NextResponse.json({ ok: false, error: 'Acesso Premium necessário.' }, { status: 403 })
 
     const body = await req.json().catch(() => null)
     if (!body || typeof body !== 'object') {

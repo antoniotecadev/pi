@@ -99,10 +99,19 @@
 .theme-sepia {
   --background: #F5ECD7;
   --foreground: #3B2A1A;
+  --primary: #7A6248;
+  --primary-foreground: #FFF9EF;
+  --secondary: #E8D8B8;
+  --secondary-foreground: #5C4630;
+  --accent: #B17620;
+  --accent-foreground: #3B2A1A;
   --card: #FAF3E4;
+  --card-foreground: #3B2A1A;
   --border: #D4C4A0;
   --muted: #EDE0C4;
   --muted-foreground: #7A6248;
+  --input: #D4C4A0;
+  --ring: #7A6248;
 }
 
 @layer base {

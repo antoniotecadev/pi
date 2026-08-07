@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAdminSessionUser } from '@/lib/session'
 
-const REVENUE_PER_PREMIUM_USER = 500
+const REVENUE_PER_PREMIUM_USER = 1000
 
 type AdminOverviewUser = {
   id: string

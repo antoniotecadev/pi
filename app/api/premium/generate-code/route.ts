@@ -4,15 +4,17 @@
 // ──────────────────────────────────────────────────────────────
 
 import { NextResponse } from 'next/server';
+import { randomInt } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { getAdminSessionUser, normalizePhone } from '@/lib/session';
+import { checkRateLimit, getRequestClientKey } from '@/lib/rate-limit';
 
 function generateCode(): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
   let code = '';
   for (let i = 0; i < 6; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
+    code += chars.charAt(randomInt(chars.length));
   }
   return `ACT-${code}`;
 }
@@ -22,6 +24,11 @@ export async function POST(request: Request) {
     const adminUser = await getAdminSessionUser();
     if (!adminUser) {
       return NextResponse.json({ success: false, error: 'Não autorizado' }, { status: 401 });
+    }
+
+    const rate = checkRateLimit(getRequestClientKey(request, 'premium-code-generate'), 20, 60 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json({ success: false, error: 'Limite de geração atingido. Tente mais tarde.' }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter) } });
     }
 
     const body = await request.json();

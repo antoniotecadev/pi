@@ -45,35 +45,77 @@ export async function POST(req: Request) {
 
     const adminLogin = isAdminLogin(phone, bi)
 
-    const usersWithBi = await prisma.user.findMany({
-      where: { bi: { not: null } },
-      select: { id: true, phone: true, bi: true },
-    })
+    const usersWithBi = await prisma.$queryRaw<{ id: string; phone: string; bi: string | null }[]>`
+      SELECT "id", "phone", "bi"
+      FROM "User"
+      WHERE "bi" IS NOT NULL
+    `
     const conflict = usersWithBi.find((u) => normalizeBi(String(u.bi)) === bi && u.phone !== phone)
     if (conflict) {
       return NextResponse.json({ error: 'Este número de BI já está registado por outro utilizador.' }, { status: 400 })
     }
 
-    const existing = await prisma.user.findFirst({
-      where: {
-        OR: [{ phone }, { bi }],
-      },
-    })
+    const existingRows = await prisma.$queryRaw<{
+      id: string;
+      phone: string;
+      bi: string | null;
+      name: string | null;
+      status: string;
+      accountType: string;
+      isPremium: boolean;
+      role: string;
+    }[]>`
+      SELECT
+        "id",
+        "phone",
+        "bi",
+        "name",
+        "status"::text AS "status",
+        "accountType"::text AS "accountType",
+        "isPremium",
+        "role"::text AS "role"
+      FROM "User"
+      WHERE "phone" = ${phone} OR "bi" = ${bi}
+      LIMIT 1
+    `
+    const existing = existingRows[0] ?? null
 
     const user = existing
-      ? await prisma.user.update({
-          where: { id: existing.id },
-          data: {
+      ? await (async () => {
+          const role = adminLogin ? 'ADMIN' : existing.role
+          // Login e Premium são estados independentes. Uma conta gratuita
+          // continua activa e pode usar o conteúdo gratuito normalmente.
+          // Normalizamos contas antigas que foram criadas como PENDING.
+          const status = adminLogin || existing.isPremium || existing.status === 'PENDING'
+            ? 'ACTIVE'
+            : existing.status
+          const accountType = adminLogin ? 'PREMIUM' : existing.accountType
+          const isPremium = adminLogin || existing.isPremium
+
+          await prisma.$executeRaw`
+            UPDATE "User"
+            SET
+              "phone" = ${phone},
+              "bi" = ${bi},
+              "lastLogin" = ${new Date()},
+              "accesses" = "accesses" + 1,
+              "role" = ${role}::"Role",
+              "status" = ${status}::"UserStatus",
+              "accountType" = ${accountType}::"AccountType",
+              "isPremium" = ${isPremium}
+            WHERE "id" = ${existing.id}
+          `
+
+          return {
+            ...existing,
             phone,
             bi,
-            lastLogin: new Date(),
-            accesses: { increment: 1 },
-            role: adminLogin ? 'ADMIN' : existing.role,
-            status: adminLogin ? ('ACTIVE' as any) : (existing.status as any),
-            accountType: adminLogin ? 'PREMIUM' : existing.accountType,
-            isPremium: adminLogin ? true : existing.isPremium,
-          },
-        })
+            status,
+            accountType,
+            isPremium,
+            role,
+          }
+        })()
       : await prisma.user.create({
           data: {
             phone,
@@ -81,19 +123,11 @@ export async function POST(req: Request) {
             lastLogin: new Date(),
             accesses: 1,
             role: adminLogin ? 'ADMIN' : 'USER',
-            // Keep the initial create compatible with clients generated before
-            // the PENDING enum value was added. The status is set immediately
-            // below through SQL after the row exists.
-            status: 'ACTIVE' as any,
+            status: 'ACTIVE',
             accountType: adminLogin ? 'PREMIUM' : 'FREE',
             isPremium: adminLogin,
           },
         })
-
-    if (!existing && !adminLogin) {
-      await prisma.$executeRaw`UPDATE "User" SET "status" = 'PENDING'::"UserStatus" WHERE "id" = ${user.id}`
-      user.status = 'PENDING' as unknown as typeof user.status
-    }
 
     const { token, expiresAt } = await createSession(user.id)
     await setSessionCookie(token, expiresAt)

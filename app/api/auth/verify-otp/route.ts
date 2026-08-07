@@ -88,6 +88,7 @@ export async function POST(req: Request) {
             lastLogin: new Date(),
             accesses: 1,
             role: adminLogin ? 'ADMIN' : 'USER',
+            status: 'ACTIVE',
           },
         })
 

@@ -43,9 +43,9 @@ export const PAYMENT_METHODS: PaymentMethodData[] = [
   {
     id: 'express',
     name: 'Multicaixa Express',
-    icon: '📱',
+    icon: 'mobile',
     isInstant: true,
-    badge: '⚡ Instantâneo',
+    badge: 'Instantâneo',
     details: [
       'Número: +244 932 359 808',
       'Titular: António José Buio Teca',
@@ -54,9 +54,9 @@ export const PAYMENT_METHODS: PaymentMethodData[] = [
   {
     id: 'bci',
     name: 'BCI — Banco de Comércio e Indústria',
-    icon: '🏦',
+    icon: 'bank',
     isInstant: false,
-    badge: '🏦 Bancário',
+    badge: 'Bancário',
     details: [
       'IBAN: AO06 0005 0000 4285 7705 1019 7',
       'Titular: ANTONIO JOSE BUIO TECA',
@@ -65,9 +65,9 @@ export const PAYMENT_METHODS: PaymentMethodData[] = [
   {
     id: 'bai',
     name: 'BAI — Banco Angolano de Investimentos',
-    icon: '🏦',
+    icon: 'bank',
     isInstant: false,
-    badge: '🏦 Bancário',
+    badge: 'Bancário',
     details: [
       'IBAN: AO06 0040 0000 2048 7492 1010 2',
       'Titular: ANTONIO JOSE BUIO TECA',
@@ -76,9 +76,9 @@ export const PAYMENT_METHODS: PaymentMethodData[] = [
   {
     id: 'unitel',
     name: 'Unitel Money',
-    icon: '📱',
+    icon: 'mobile',
     isInstant: true,
-    badge: '⚡ Instantâneo',
+    badge: 'Instantâneo',
     details: [
       'Entidade: 00930',
       'Referência: 932 359 808',
@@ -87,9 +87,9 @@ export const PAYMENT_METHODS: PaymentMethodData[] = [
   {
     id: 'paypal',
     name: 'PayPal África',
-    icon: '🌍',
+    icon: 'global',
     isInstant: true,
-    badge: '⚡ Instantâneo',
+    badge: 'Instantâneo',
     details: [
       'Entidade: 10116',
       'Referência: 932 359 808',
@@ -97,7 +97,7 @@ export const PAYMENT_METHODS: PaymentMethodData[] = [
   },
 ];
 
-export const PREMIUM_PRICE = '500 Kz';
+export const PREMIUM_PRICE = '1000 Kz';
 
 // ──────────────────────────────────────────────────────────────
 // 2. DEVICE FINGERPRINT
@@ -105,6 +105,10 @@ export const PREMIUM_PRICE = '500 Kz';
 
 export function generateDeviceFingerprint(): string {
   if (typeof window === 'undefined') return 'server';
+
+  const deviceMemory = 'deviceMemory' in navigator
+    ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+    : '';
   
   const components = [
     navigator.userAgent,
@@ -115,7 +119,7 @@ export function generateDeviceFingerprint(): string {
     screen.colorDepth,
     new Date().getTimezoneOffset(),
     navigator.hardwareConcurrency,
-    (navigator as any).deviceMemory || '',
+    deviceMemory || '',
   ];
   
   const raw = components.join('|||');
@@ -167,9 +171,6 @@ export function generateWhatsAppMessage(params: {
   method: PaymentMethod;
   methodName: string;
 }): string {
-  const method = PAYMENT_METHODS.find(m => m.id === params.method);
-  const isInstant = method?.isInstant ?? false;
-  
   const lines = [
     '*ACTIVAÇÃO PREMIUM — Preparação Inteligente*',
     '',
@@ -180,9 +181,7 @@ export function generateWhatsAppMessage(params: {
     `Plano: Premium (${PREMIUM_PRICE})`,
     `Método: ${params.methodName}`,
     '',
-    isInstant
-      ? '⚡ Pagamento instantâneo — código enviado em minutos'
-      : '⏳ Transferência entre bancos: até 24h para confirmação',
+    'Após efectuar o pagamento, anexo o comprovativo para validação manual.',
     '',
     'Anexo o comprovativo de pagamento.',
   ];
@@ -229,28 +228,12 @@ export function writeStoredUser(user: PremiumUser) {
 }
 
 /**
- * Premium activo se a conta (BD) o indica, ou por registo local legado.
- * A fonte principal é a BD sincronizada através de /api/auth/me.
+ * O estado Premium é uma decisão de autorização do servidor.
+ * Dados no localStorage podem ser alterados pelo utilizador e nunca são
+ * aceites como prova de subscrição.
  */
 export function isPremiumActive(): boolean {
-  if (typeof window === 'undefined') return false;
-
-  const user = readStoredUser();
-  if (user?.isPremium) return true;
-
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return false;
-    const data: PremiumActivation = JSON.parse(raw);
-    if (!data.code || !data.activatedAt) return false;
-    const currentFingerprint = generateDeviceFingerprint();
-    const deviceType = detectDeviceType();
-    return data.devices.some(
-      (d) => d.fingerprint === currentFingerprint && d.type === deviceType
-    );
-  } catch {
-    return false;
-  }
+  return false;
 }
 
 /**
@@ -258,10 +241,10 @@ export function isPremiumActive(): boolean {
  * Chamar no carregamento do painel. Nunca rebaixa o premium local.
  */
 export async function refreshPremiumStatus(): Promise<boolean> {
-  if (typeof window === 'undefined') return isPremiumActive();
+  if (typeof window === 'undefined') return false;
   try {
     const res = await fetch('/api/auth/me');
-    if (!res.ok) return isPremiumActive();
+    if (!res.ok) return false;
     const data = await res.json();
     if (data.user) {
       const stored = readStoredUser();
@@ -279,7 +262,7 @@ export async function refreshPremiumStatus(): Promise<boolean> {
   } catch {
     // offline — usa o estado local
   }
-  return isPremiumActive();
+  return false;
 }
 
 export function getPremiumData(): PremiumActivation | null {

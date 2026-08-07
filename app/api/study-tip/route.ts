@@ -1,5 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import { NextResponse } from "next/server";
+import { getActiveSessionUser } from "@/lib/session";
+import { checkRateLimit, getRequestClientKey } from "@/lib/rate-limit";
 
 const fallbackTips = [
   "Organize o seu plano de estudo por disciplinas: divida as horas entre Língua Portuguesa, Raciocínio Lógico e a legislação específica do concurso.",
@@ -12,6 +14,11 @@ const fallbackTips = [
 ];
 
 export async function GET() {
+  const rate = checkRateLimit('study-tip:get', 60, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json({ error: 'Limite de pedidos atingido. Tente mais tarde.' }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter) } });
+  }
+
   // Manter o GET para compatibilidade, mas usar a mesma lógica
   const apiKey = process.env.GEMINI_API_KEY;
 
@@ -50,7 +57,18 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const user = await getActiveSessionUser();
+    if (!user) return NextResponse.json({ error: 'Sessão expirada.' }, { status: 401 });
+
+    const rate = checkRateLimit(getRequestClientKey(request, 'study-tip'), 30, 15 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json({ error: 'Limite de pedidos atingido. Tente mais tarde.' }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter) } });
+    }
+
     const { apiKey } = await request.json();
+    if (typeof apiKey !== 'undefined' && (typeof apiKey !== 'string' || apiKey.length > 256)) {
+      return NextResponse.json({ error: 'Chave inválida.' }, { status: 400 });
+    }
     
     // Se o cliente enviar uma chave, usamos essa; caso contrário, usamos a global como fallback
     const useApiKey = apiKey || process.env.GEMINI_API_KEY;
