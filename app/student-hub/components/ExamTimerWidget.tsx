@@ -11,7 +11,12 @@ import {
   X,
   Maximize2,
   Clock,
-  Bell
+  Bell,
+  Brain,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Loader2
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -19,7 +24,27 @@ export interface ExamTimerWidgetProps {
   className?: string;
   onTimerComplete?: () => void;
   autoStartToken?: number;
+  activeContestId?: string;
 }
+
+interface PsychQuestion {
+  id: string;
+  pergunta: string;
+  opcoes: { id: string; texto: string }[];
+  correta: string;
+}
+
+const psychCategoriesByTrack: Record<string, string[]> = {
+  minint: ['matematica-raciocinio', 'portugues', 'minint-seguranca', 'direito-administracao'],
+  minsa: ['matematica-raciocinio', 'portugues', 'minsa-saude', 'ciencias-naturais'],
+  med: ['matematica-raciocinio', 'portugues', 'med-educacao', 'ciencias-naturais'],
+  mintrans: ['matematica-raciocinio', 'portugues', 'mintrans-transportes', 'direito-administracao'],
+  agt: ['matematica-raciocinio', 'portugues', 'economia-financas', 'direito-administracao'],
+  bna: ['matematica-raciocinio', 'portugues', 'economia-financas', 'direito-administracao'],
+  inss: ['matematica-raciocinio', 'portugues', 'economia-financas', 'direito-administracao'],
+  tribunal: ['matematica-raciocinio', 'portugues', 'direito-administracao', 'cultura-geral'],
+  inefop: ['matematica-raciocinio', 'portugues', 'med-educacao', 'gestao-marketing'],
+};
 
 function getSavedTimerState() {
   if (typeof window === 'undefined') return null;
@@ -32,7 +57,7 @@ function getSavedTimerState() {
   }
 }
 
-export default function ExamTimerWidget({ className = '', onTimerComplete, autoStartToken = 0 }: ExamTimerWidgetProps) {
+export default function ExamTimerWidget({ className = '', onTimerComplete, autoStartToken = 0, activeContestId = 'minint' }: ExamTimerWidgetProps) {
   const [isOpen, setIsOpen] = useState(false);
   
   const [durationMinutes, setDurationMinutes] = useState<number>(() => {
@@ -76,8 +101,72 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
     return false;
   });
   const [isMinimizedBar, setIsMinimizedBar] = useState<boolean>(false);
+  const [showPsychTest, setShowPsychTest] = useState(false);
+  const [psychQuestions, setPsychQuestions] = useState<PsychQuestion[]>([]);
+  const [psychAnswers, setPsychAnswers] = useState<Record<string, string>>({});
+  const [psychIndex, setPsychIndex] = useState(0);
+  const [psychTimeLeft, setPsychTimeLeft] = useState(20 * 60);
+  const [psychLoading, setPsychLoading] = useState(false);
+  const [psychFinished, setPsychFinished] = useState(false);
+  const [psychScore, setPsychScore] = useState(0);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const formatPsychTime = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+
+  const finishPsychTest = useCallback(() => {
+    setPsychFinished(true);
+    setPsychTimeLeft(0);
+    const score = psychQuestions.reduce((total, question) => total + (psychAnswers[question.id] === question.correta ? 1 : 0), 0);
+    setPsychScore(score);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(`preparacao_psychotecnico_${activeContestId}`, JSON.stringify({ score, total: psychQuestions.length, completedAt: new Date().toISOString() }));
+    }
+  }, [activeContestId, psychAnswers, psychQuestions]);
+
+  useEffect(() => {
+    if (!showPsychTest || psychFinished || psychTimeLeft <= 0) return;
+    const interval = window.setInterval(() => {
+      setPsychTimeLeft((current) => {
+        if (current <= 1) {
+          window.clearInterval(interval);
+          finishPsychTest();
+          return 0;
+        }
+        return current - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [finishPsychTest, psychFinished, psychTimeLeft, showPsychTest]);
+
+  const startPsychTest = async () => {
+    setPsychLoading(true);
+    setPsychFinished(false);
+    setPsychAnswers({});
+    setPsychIndex(0);
+    setPsychTimeLeft(20 * 60);
+    setShowPsychTest(true);
+    try {
+      const categories = psychCategoriesByTrack[activeContestId] || psychCategoriesByTrack.minint;
+      const results = await Promise.all(categories.map(async (category) => {
+        const response = await fetch(`/api/question-bank?category=${encodeURIComponent(category)}&limit=20&seed=${encodeURIComponent(`${activeContestId}-${Date.now()}-${category}`)}`);
+        if (!response.ok) return [] as PsychQuestion[];
+        const data = await response.json() as { questions?: PsychQuestion[] };
+        return data.questions || [];
+      }));
+      const questions = results.flat().sort(() => Math.random() - 0.5).slice(0, 20);
+      setPsychQuestions(questions);
+      if (questions.length === 0) {
+        toast.error('Não foi possível carregar o teste psicotécnico.');
+        setShowPsychTest(false);
+      }
+    } catch {
+      toast.error('Não foi possível carregar o teste psicotécnico.');
+      setShowPsychTest(false);
+    } finally {
+      setPsychLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (!autoStartToken) return;
@@ -357,6 +446,25 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
             </div>
           </div>
 
+          <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
+                <Brain size={18} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h5 className="text-sm font-800 text-foreground">Teste Psicotécnico</h5>
+                <p className="text-[11px] text-muted-foreground mt-0.5">Raciocínio e atenção adaptados à trilha {activeContestId.toUpperCase()}.</p>
+                <button
+                  onClick={startPsychTest}
+                  className="mt-3 inline-flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-xs font-800 text-primary-foreground transition-opacity hover:opacity-90 cursor-pointer"
+                >
+                  <Brain size={14} />
+                  Começar teste
+                </button>
+              </div>
+            </div>
+          </div>
+
           {/* Presets Grid */}
           {!isRunning && (
             <div className="space-y-2">
@@ -444,6 +552,72 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
                 </button>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {showPsychTest && (
+        <div className="fixed inset-0 z-50 bg-foreground/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-card border border-border rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-7 shadow-2xl animate-scale-up">
+            {psychLoading ? (
+              <div className="min-h-64 flex flex-col items-center justify-center gap-3 text-center">
+                <Loader2 size={28} className="text-primary animate-spin" />
+                <p className="text-sm font-800 text-foreground">A preparar o teste da trilha {activeContestId.toUpperCase()}...</p>
+              </div>
+            ) : psychFinished ? (
+              <div className="text-center py-6 space-y-4">
+                <div className="w-16 h-16 rounded-3xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center mx-auto">
+                  <CheckCircle2 size={34} />
+                </div>
+                <div>
+                  <h3 className="text-xl font-900 text-foreground">Teste concluído</h3>
+                  <p className="text-sm text-muted-foreground mt-1">Resultado: <strong className="text-foreground">{psychScore} de {psychQuestions.length}</strong> ({psychQuestions.length ? Math.round((psychScore / psychQuestions.length) * 100) : 0}%).</p>
+                </div>
+                <p className="text-xs text-muted-foreground">O resultado foi guardado no teu histórico local de preparação.</p>
+                <button onClick={() => setShowPsychTest(false)} className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-800 cursor-pointer">Fechar</button>
+              </div>
+            ) : psychQuestions.length > 0 ? (
+              <div className="space-y-5">
+                <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
+                  <div>
+                    <p className="text-[10px] uppercase tracking-widest text-primary font-900">Teste Psicotécnico · {activeContestId.toUpperCase()}</p>
+                    <h3 className="text-lg font-900 text-foreground">Questão {psychIndex + 1} de {psychQuestions.length}</h3>
+                  </div>
+                  <span className="font-mono text-sm font-900 text-amber-600">{formatPsychTime(psychTimeLeft)}</span>
+                </div>
+
+                <div className="h-2 bg-muted rounded-full overflow-hidden">
+                  <div className="h-full bg-primary transition-all" style={{ width: `${((psychIndex + 1) / psychQuestions.length) * 100}%` }} />
+                </div>
+
+                <div className="space-y-4">
+                  <p className="text-base font-700 leading-relaxed text-foreground">{psychQuestions[psychIndex].pergunta}</p>
+                  <div className="grid gap-2">
+                    {psychQuestions[psychIndex].opcoes.map((option) => {
+                      const selected = psychAnswers[psychQuestions[psychIndex].id] === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          onClick={() => setPsychAnswers((current) => ({ ...current, [psychQuestions[psychIndex].id]: option.id }))}
+                          className={`text-left rounded-xl border px-4 py-3 text-sm transition-colors cursor-pointer ${selected ? 'border-primary bg-primary/10 text-primary font-700' : 'border-border bg-card hover:bg-muted text-foreground'}`}
+                        >
+                          <span className="font-900 mr-2">{option.id.toUpperCase()})</span>{option.texto}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-2">
+                  <button disabled={psychIndex === 0} onClick={() => setPsychIndex((current) => current - 1)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border text-xs font-800 text-muted-foreground disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"><ChevronLeft size={14} />Anterior</button>
+                  {psychIndex === psychQuestions.length - 1 ? (
+                    <button onClick={finishPsychTest} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-800 cursor-pointer">Concluir teste</button>
+                  ) : (
+                    <button onClick={() => setPsychIndex((current) => current + 1)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-800 cursor-pointer">Próxima <ChevronRight size={14} /></button>
+                  )}
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
       )}

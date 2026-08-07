@@ -1447,7 +1447,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
             </span>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
-            <ExamTimerWidget autoStartToken={examLaunchToken} />
+            <ExamTimerWidget autoStartToken={examLaunchToken} activeContestId={selectedContestId} />
             <div className="flex items-center gap-1 bg-amber-500/10 border border-amber-500/20 rounded-full px-2.5 py-0.5 text-amber-600 dark:text-amber-400 text-xs">
               <Zap size={11} className="text-amber-500 fill-amber-500/20" />
               <span className="font-bold">{realQuizXp} XP</span>
@@ -1519,7 +1519,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
               <span className="truncate text-xs font-extrabold">{activeConcurso.sigla}</span>
               <ChevronDown size={14} aria-hidden="true" />
             </button>
-            <ExamTimerWidget autoStartToken={examLaunchToken} />
+            <ExamTimerWidget autoStartToken={examLaunchToken} activeContestId={selectedContestId} />
             <ThemeToggle onChange={(t) => setTheme(t)} className="flex mr-1" />
             <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 rounded-full px-3 py-1 text-amber-600 dark:text-amber-400">
               <Zap size={13} className="text-amber-500 fill-amber-500/20" />
