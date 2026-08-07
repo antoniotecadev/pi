@@ -60,7 +60,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
   const categories = [
     { id: 'decorrer', label: `Em Decorrer (${activeContestCopy})` },
     { id: 'todos', label: 'Todos os Órgãos' },
-    { id: 'indisponivel', label: '⏳ Indisponíveis (Sem Edital)' }
+    { id: 'indisponivel', label: ' Indisponíveis (Sem Edital)' }
   ];
 
   // Filtering concursos based on search and category
@@ -239,8 +239,8 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                       isCompleted
                         ? 'bg-primary text-primary-foreground shadow-primary/20'
                         : isCurrent
-                          ? 'bg-primary text-primary-foreground ring-4 ring-primary/20 shadow-primary/30'
-                          : 'bg-card border border-border text-muted-foreground'
+                          ? 'bg-primary text-primary-foreground ring-primary/20 shadow-primary/30'
+                          : 'bg-card text-muted-foreground'
                     }`}
                   >
                     {isCompleted ? <Check size={16} className="font-bold" /> : i + 1}
@@ -328,34 +328,28 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {filtered.map((c, idx) => {
+                  {filtered.map((c) => {
                     const isActive = c.emDecorrer === true;
 
                     return (
                       <motion.button
                         type="button"
                         key={`concurso-${c.id}`}
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.3, delay: idx * 0.05 }}
-                        whileHover={{ y: -2 }}
-                        whileTap={{ scale: 0.98 }}
                         onClick={() => handleSelectConcurso(c)}
                         aria-label={`${isActive ? 'Selecionar' : 'Ver informação sobre'} ${c.nome}`}
-                        className={`w-full text-left bg-card border rounded-[8px] p-4 shadow-sm hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all duration-200 group cursor-pointer flex flex-col justify-between relative overflow-hidden ${
+                        className={`w-full text-left bg-card border rounded-[8px] p-4 shadow-sm transition-all duration-200 group cursor-pointer flex flex-col justify-between relative overflow-hidden ${
                           !isActive ? 'opacity-85 hover:opacity-100' : ''
                         }`}
-                        style={{ borderColor: c.borderColor || 'var(--border)' }}
                       >
                         {/* Status Badge */}
                         <div className="flex items-center justify-between mb-3">
                           {isActive ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 text-[10px] font-extrabold uppercase tracking-wider">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                              Em Decorrer
+                            <span className="inline-flex p-4 items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-muted-500/10 text-muted-700 dark:text-muted-400 border border-muted-500/30 text-[10px] font-extrabold uppercaser">
+                              <span className="w-1.5 h-1.5 rounded-full bg-muted-500 animate-ping" />
+                              Decorrer
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30 text-[10px] font-bold uppercase tracking-wider">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-muted-500/10 text-muted-700 dark:text-muted-400 border border-muted-500/30 text-[10px] font-bold uppercase tracking-wider">
                               <AlertTriangle size={11} />
                               Sem Edital
                             </span>
@@ -405,15 +399,11 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
 
                           {/* Action Select Button */}
                             <div
-                            className={`w-full py-2.5 rounded-[8px] text-xs font-bold text-center transition-all flex items-center justify-center gap-1 ${
+                            className={`bg-muted w-full py-2.5 rounded-[8px] text-xs font-bold text-center transition-all flex items-center justify-center gap-1 ${
                               isActive
                                 ? 'shadow-sm'
                                 : 'opacity-80 border border-dashed border-border'
                             }`}
-                            style={{
-                              backgroundColor: isActive ? c.bgLight : 'var(--muted)',
-                              color: isActive ? c.color : 'var(--muted-foreground)'
-                            }}
                           >
                             <span>{isActive ? 'Selecionar Edital' : 'Indisponível (Ver Informação)'}</span>
                             <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
@@ -551,70 +541,63 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                 Alterar Área
               </button>
 
-              <div className="bg-card border border-border rounded-[8px] p-5 sm:p-7 shadow-card text-center relative overflow-hidden">
-                <div 
-                  className="absolute top-0 inset-x-0 h-2"
-                  style={{ backgroundColor: selected.color }}
-                />
-
-                <div
-                  className="w-16 h-16 rounded-[8px] flex items-center justify-center text-3xl mx-auto mb-4 shadow-sm"
-                  style={{ backgroundColor: selected.bgLight }}
-                >
-                  {selected.icon}
+              <div className="bg-card border border-border rounded-[8px] p-5 sm:p-6 shadow-card">
+                <div className="flex items-start justify-between gap-4 pb-4 border-b border-border">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-primary">
+                      {selected.sigla} · confirmação
+                    </span>
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-foreground leading-tight mt-1 break-words">
+                      {selected.nome}
+                    </h2>
+                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                      Área seleccionada: <span className="font-semibold text-foreground">{selectedArea.nome}</span>
+                    </p>
+                  </div>
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] border border-primary/20 bg-primary/5 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-primary">
+                    <Check size={12} />
+                    Pronto
+                  </span>
                 </div>
 
-                <span
-                  className="text-xs font-extrabold uppercase tracking-widest block mb-1"
-                  style={{ color: selected.color }}
-                >
-                  {selected.sigla}
-                </span>
-
-                <h2 className="text-2xl font-extrabold text-foreground mb-1">{selected.nome}</h2>
-                <p className="text-sm font-semibold text-primary mb-6">{selectedArea.nome}</p>
-
-                {/* Key Metrics Banner */}
-                <div className="grid grid-cols-2 gap-2 bg-muted/50 rounded-[8px] p-4 mb-6 border border-border/60">
-                  <div>
-                    <p className="text-xl sm:text-2xl font-extrabold text-foreground">
-                      {selected.areas.length}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground font-medium">Áreas disponíveis</p>
+                {/* Selection metadata */}
+                <div className="grid grid-cols-2 divide-x divide-border rounded-[8px] border border-border bg-muted/30 my-5">
+                  <div className="p-3 sm:p-4 min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Área</p>
+                    <p className="mt-1 text-sm font-bold text-foreground truncate">{selectedArea.nome}</p>
                   </div>
-                  <div className="border-x border-border/80">
-                    <p className="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                      Disponível
-                    </p>
-                    <p className="text-[11px] text-muted-foreground font-medium">Material inicial</p>
+                  <div className="p-3 sm:p-4 min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Áreas disponíveis</p>
+                    <p className="mt-1 text-sm font-bold text-foreground">{selected.areas.length}</p>
                   </div>
                 </div>
 
-                {/* Included Features Checklist */}
-                <div className="space-y-3 text-left mb-8 bg-card/80 p-4 rounded-[8px] border border-border/60">
-                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
-                    Recursos inclusos no seu plano:
+                {/* Included resources */}
+                <div className="text-left mb-6">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">
+                    Recursos incluídos no acesso inicial
                   </p>
-                  {[
-                    'Primeiro capítulo do edital para começar sem pagar',
-                    'Mini-quiz relacionado com o capítulo estudado',
-                    'Acompanhamento inicial do seu progresso',
-                    'Leitor inteligente para o conteúdo gratuito',
-                    'Pode desbloquear os restantes capítulos com Premium'
-                  ].map((feature, i) => (
-                    <div key={`feature-confirm-${i}`} className="flex items-center gap-2.5">
-                      <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
-                      <span className="text-xs sm:text-sm font-medium text-foreground">{feature}</span>
-                    </div>
-                  ))}
+                  <div className="divide-y divide-border rounded-[8px] border border-border">
+                    {[
+                      'Primeiro capítulo do edital para começar sem pagar',
+                      'Mini-quiz relacionado com o capítulo estudado',
+                      'Acompanhamento inicial do seu progresso',
+                      'Leitor inteligente para o conteúdo gratuito',
+                      'Pode desbloquear os restantes capítulos com Premium'
+                    ].map((feature, i) => (
+                      <div key={`feature-confirm-${i}`} className="flex items-start gap-2.5 p-3">
+                        <CheckCircle2 size={15} className="text-primary/70 shrink-0 mt-0.5" />
+                        <span className="text-xs font-medium leading-relaxed text-foreground">{feature}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Start Button */}
                 <button
                   onClick={handleStart}
                   disabled={isLoading}
-                  className="w-full py-4 rounded-[8px] font-extrabold text-white text-base shadow-xl transition-all duration-300 hover:opacity-95 transform active:scale-95 disabled:opacity-70 flex items-center justify-center gap-3 cursor-pointer"
-                  style={{ backgroundColor: selected.color }}
+                  className="w-full py-3.5 rounded-[8px] bg-primary text-primary-foreground font-bold text-sm shadow-sm transition-all duration-200 hover:opacity-95 active:scale-[0.99] disabled:opacity-70 flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {isLoading ? (
                     <>

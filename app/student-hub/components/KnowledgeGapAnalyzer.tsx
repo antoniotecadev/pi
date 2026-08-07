@@ -381,7 +381,7 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
                 >
                   <div className="flex items-start gap-3.5 flex-1">
                     <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg font-800 shrink-0 ${
+                      className={`w-10 p-8 h-10 flex items-center justify-center text-lg font-800 shrink-0 ${
                         gap.riskLevel === 'critical'
                           ? 'bg-red-500/10 text-red-600 dark:text-red-400'
                           : gap.riskLevel === 'warning'

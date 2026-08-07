@@ -1374,9 +1374,9 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
 
           {/* Account Tier Status */}
           {isPremium ? (
-            <div className="flex items-center justify-between bg-amber-500/10 border border-amber-500/20 px-3 py-1.5 rounded-[8px]">
-              <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 text-[10px] font-extrabold">
-                <Crown size={12} className="fill-amber-500" />
+            <div className="flex items-center justify-between bg-muted py-3 border border-bg-muted-500/20 px-3 py-1.5 rounded-[8px]">
+              <span className="inline-flex items-center gap-1 text-bg-muted-600 dark:text-bg-muted-400 text-[10px] font-extrabold">
+                <Crown size={12} className="fill-bg-muted-500" />
                 Membro Premium
               </span>
             </div>
@@ -1521,8 +1521,8 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
             </button>
             <ExamTimerWidget autoStartToken={examLaunchToken} activeContestId={selectedContestId} />
             <ThemeToggle onChange={(t) => setTheme(t)} className="flex mr-1" />
-            <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 rounded-full px-3 py-1 text-amber-600 dark:text-amber-400">
-              <Zap size={13} className="text-amber-500 fill-amber-500/20" />
+            <div className="flex items-center gap-1.5 bg-muted-500/10 border border-muted-500/20 rounded-full px-3 py-1 text-muted-600 dark:text-muted-400">
+              <Zap size={13} className="text-muted-500 fill-muted-500/20" />
               <span className="text-xs font-bold">{realQuizXp} XP</span>
             </div>
 
