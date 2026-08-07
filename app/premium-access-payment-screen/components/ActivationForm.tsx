@@ -49,12 +49,12 @@ async function handleSubmit(e: React.FormEvent) {
 
   if (status === 'success') {
     return (
-      <div className="bg-green-50 border border-green-200 rounded-[8px] p-8 text-center shadow-card animate-scale-in">
-        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <CheckCircle2 size={28} className="text-green-600" />
+      <div className="bg-card border border-border rounded-[8px] p-8 text-center shadow-card animate-scale-in">
+        <div className="w-16 h-16 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
+          <CheckCircle2 size={28} className="text-emerald-600" />
         </div>
-        <h3 className="text-lg font-700 text-green-800 mb-2">🎉 Premium Activado!</h3>
-        <p className="text-sm text-green-700 leading-relaxed">
+        <h3 className="text-lg font-700 text-foreground mb-2">Premium Activado</h3>
+        <p className="text-sm text-muted-foreground leading-relaxed">
           O seu acesso Premium está activo. Aproveite todo o conteúdo!
         </p>
       </div>

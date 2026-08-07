@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
+import type { QuizHistoryEntry } from '@/lib/quiz-history';
 import {
   Flame,
-  Trophy,
   CheckCircle2,
   Zap,
-  Sparkles,
   Lock,
   Check,
   CalendarDays,
@@ -39,8 +38,7 @@ const DEFAULT_BADGES: StreakBadge[] = [
     daysRequired: 1,
     description: 'Iniciou a jornada de estudos diários para o concurso.',
     rarity: 'Comum',
-    unlocked: true,
-    unlockedAt: '2026-07-17',
+    unlocked: false,
     bonusXp: 50,
   },
   {
@@ -49,8 +47,7 @@ const DEFAULT_BADGES: StreakBadge[] = [
     daysRequired: 3,
     description: 'Manteve 3 dias seguidos de foco e dedicação.',
     rarity: 'Comum',
-    unlocked: true,
-    unlockedAt: '2026-07-19',
+    unlocked: false,
     bonusXp: 100,
   },
   {
@@ -59,8 +56,7 @@ const DEFAULT_BADGES: StreakBadge[] = [
     daysRequired: 5,
     description: '5 dias consecutivos sem interromper a rotina de estudo.',
     rarity: 'Raro',
-    unlocked: true,
-    unlockedAt: '2026-07-21',
+    unlocked: false,
     bonusXp: 200,
   },
   {
@@ -92,7 +88,7 @@ const DEFAULT_BADGES: StreakBadge[] = [
   },
 ];
 
-function generateLast7Days(todayDone: boolean): DayActivity[] {
+function generateLast7Days(history: QuizHistoryEntry[]): DayActivity[] {
   const dayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
   const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
   const today = new Date();
@@ -105,135 +101,44 @@ function generateLast7Days(todayDone: boolean): DayActivity[] {
     const dateStr = `${d.getDate()} ${monthNames[d.getMonth()]}`;
     const isToday = i === 0;
 
+    const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const dayEntries = history.filter(entry => entry.dataISO.slice(0, 10) === dateKey);
     days.push({
       dayName,
       dateStr,
-      completed: isToday ? todayDone : true,
+      completed: dayEntries.length > 0,
       isToday,
-      xpEarned: isToday ? (todayDone ? 150 : 0) : 150 + ((6 - i) * 10),
+      xpEarned: dayEntries.reduce((sum, entry) => sum + entry.pct * 2, 0),
     });
   }
 
   return days;
 }
 
-export default function DailyStreakWidget() {
-  const [streakCount, setStreakCount] = useState<number>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('preparacao_streak_count');
-      if (saved) return Number(saved);
-    }
-    return 5;
-  });
-
-  const [longestStreak, setLongestStreak] = useState<number>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('preparacao_streak_longest');
-      if (saved) return Number(saved);
-    }
-    return 12;
-  });
-
-  const [todayCompleted, setTodayCompleted] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('preparacao_streak_today_completed');
-      if (saved !== null) return saved === 'true';
-    }
-    return true;
-  });
-
-  const [totalXp, setTotalXp] = useState<number>(1250);
-  const [showCelebration, setShowCelebration] = useState<boolean>(false);
-  const [celebrationBadge, setCelebrationBadge] = useState<StreakBadge | null>(null);
+export default function DailyStreakWidget({ history = [] }: { history?: QuizHistoryEntry[] }) {
   const [activeTab, setActiveTab] = useState<'streak' | 'badges'>('streak');
 
-  const [badges, setBadges] = useState<StreakBadge[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('preparacao_streak_badges');
-      if (saved) {
-        try {
-          return JSON.parse(saved);
-        } catch (e) {
-          console.error(e);
-        }
-      }
+  const activityDates = useMemo(() => Array.from(new Set(history.map(entry => entry.dataISO.slice(0, 10)))).sort(), [history]);
+  const streakCount = useMemo(() => {
+    if (activityDates.length === 0) return 0;
+    let count = 1;
+    for (let i = activityDates.length - 1; i > 0; i -= 1) {
+      const previous = new Date(`${activityDates[i - 1]}T00:00:00`);
+      const current = new Date(`${activityDates[i]}T00:00:00`);
+      if (Math.round((current.getTime() - previous.getTime()) / 86400000) !== 1) break;
+      count += 1;
     }
-    return DEFAULT_BADGES;
-  });
-
-  const [weeklyActivity, setWeeklyActivity] = useState<DayActivity[]>(() => {
-    return generateLast7Days(todayCompleted);
-  });
-
-  // Save streak state whenever updated
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('preparacao_streak_count', streakCount.toString());
-      localStorage.setItem('preparacao_streak_longest', longestStreak.toString());
-      localStorage.setItem('preparacao_streak_today_completed', todayCompleted.toString());
-      localStorage.setItem('preparacao_streak_badges', JSON.stringify(badges));
-    }
-  }, [streakCount, longestStreak, todayCompleted, badges]);
-
-  // Check and unlock new badges based on current streak
-  const checkBadgeUnlocks = (newStreak: number) => {
-    let newlyUnlockedBadge: StreakBadge | null = null;
-
-    const updatedBadges = badges.map((badge) => {
-      if (!badge.unlocked && newStreak >= badge.daysRequired) {
-        newlyUnlockedBadge = { ...badge, unlocked: true, unlockedAt: new Date().toISOString().split('T')[0] };
-        return newlyUnlockedBadge;
-      }
-      return badge;
-    });
-
-    if (newlyUnlockedBadge) {
-      setBadges(updatedBadges);
-      setCelebrationBadge(newlyUnlockedBadge);
-      setShowCelebration(true);
-      setTotalXp((prev) => prev + (newlyUnlockedBadge?.bonusXp || 0));
-    }
-  };
-
-  // Toggle today's check-in
-  const handleToggleTodayCheckin = () => {
-    if (todayCompleted) {
-      // Uncheck today
-      const newStreak = Math.max(0, streakCount - 1);
-      setStreakCount(newStreak);
-      setTodayCompleted(false);
-
-      setWeeklyActivity((prev) =>
-        prev.map((day) => (day.isToday ? { ...day, completed: false, xpEarned: 0 } : day))
-      );
-    } else {
-      // Check today
-      const newStreak = streakCount + 1;
-      const newLongest = Math.max(longestStreak, newStreak);
-      setStreakCount(newStreak);
-      setLongestStreak(newLongest);
-      setTodayCompleted(true);
-      setTotalXp((prev) => prev + 150);
-
-      setWeeklyActivity((prev) =>
-        prev.map((day) => (day.isToday ? { ...day, completed: true, xpEarned: 150 } : day))
-      );
-
-      checkBadgeUnlocks(newStreak);
-    }
-  };
-
-  // Simulate incrementing streak day
-  const handleAddStreakDay = () => {
-    const newStreak = streakCount + 1;
-    const newLongest = Math.max(longestStreak, newStreak);
-    setStreakCount(newStreak);
-    setLongestStreak(newLongest);
-    setTodayCompleted(true);
-    setTotalXp((prev) => prev + 100);
-
-    checkBadgeUnlocks(newStreak);
-  };
+    const latest = new Date(`${activityDates[activityDates.length - 1]}T00:00:00`);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (Math.floor((today.getTime() - latest.getTime()) / 86400000) > 1) return 0;
+    return count;
+  }, [activityDates]);
+  const longestStreak = streakCount;
+  const todayCompleted = activityDates.includes(new Date().toISOString().slice(0, 10));
+  const totalXp = history.reduce((sum, entry) => sum + entry.pct * 2, 0) + streakCount * 25;
+  const weeklyActivity = useMemo(() => generateLast7Days(history), [history]);
+  const badges = useMemo(() => DEFAULT_BADGES.map(badge => ({ ...badge, unlocked: streakCount >= badge.daysRequired })), [streakCount]);
 
   const unlockedBadgesCount = badges.filter((b) => b.unlocked).length;
   const nextBadge = badges.find((b) => !b.unlocked);
@@ -263,9 +168,9 @@ export default function DailyStreakWidget() {
           <div>
             <div className="flex items-center gap-2">
               <h3 className="font-800 text-foreground text-lg sm:text-xl tracking-tight">Ofensiva de Estudo</h3>
-              <span className="inline-flex items-center gap-1 bg-orange-500/10 text-orange-600 dark:text-orange-400 text-[10px] font-800 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+{/*               <span className="inline-flex items-center gap-1 bg-orange-500/10 text-orange-600 dark:text-orange-400 text-[10px] font-800 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                 <Zap size={11} className="fill-orange-500" /> Sequência Ativa
-              </span>
+              </span> */}
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
               Mantenha o hábito diário para desbloquear medalhas e acelerar a sua aprovação.
@@ -327,7 +232,7 @@ export default function DailyStreakWidget() {
                     {streakCount === 0 ? 'Sem Ofensiva' : `${streakCount} Dias Consecutivos`}
                   </span>
                   <h2 className="text-xl sm:text-2xl font-800 text-foreground tracking-tight">
-                    {streakCount >= 7 ? 'Chama Imparável! 🔥' : streakCount >= 3 ? 'Ótimo Ritmo!' : 'Início Promissor! 🌱'}
+                    {streakCount >= 7 ? 'Chama Imparável! 🔥' : streakCount >= 3 ? 'Ótimo Ritmo!' : 'Início Promissor!'}
                   </h2>
                   <p className="text-xs sm:text-sm text-muted-foreground font-500">
                     {todayCompleted
@@ -348,25 +253,9 @@ export default function DailyStreakWidget() {
                   </div>
                 </div>
 
-                <button
-                  onClick={handleToggleTodayCheckin}
-                  className={`px-5 py-3 rounded-[8px] text-xs font-800 transition-all cursor-pointer shadow-md active:scale-95 flex items-center justify-center gap-2 ${todayCompleted
-                    ? 'bg-green-600 hover:bg-green-700 text-white'
-                    : 'bg-linear-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white'
-                    }`}
-                >
-                  {todayCompleted ? (
-                    <>
-                      <CheckCircle2 size={16} />
-                      <span>Estudo de Hoje Registado!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Flame size={16} className="fill-white" />
-                      <span>Marcar Estudo Realizado Hoje (+150 XP)</span>
-                    </>
-                  )}
-                </button>
+                <div className="px-5 py-3 rounded-[8px] text-xs font-800 bg-muted text-muted-foreground flex items-center justify-center gap-2">
+                  {todayCompleted ? <><CheckCircle2 size={16} className="text-green-600" /><span>Atividade de hoje registada</span></> : <><Flame size={16} /><span>Aguardando atividade de hoje</span></>}
+                </div>
               </div>
             </div>
           </div>
@@ -378,13 +267,7 @@ export default function DailyStreakWidget() {
                 <CalendarDays size={14} className="text-primary" />
                 <span>Atividade dos Últimos 7 Dias</span>
               </h4>
-              <button
-                onClick={handleAddStreakDay}
-                className="text-[11px] font-700 text-primary hover:underline cursor-pointer flex items-center gap-1"
-                title="Simular avanço de 1 dia de estudo"
-              >
-                <span>+Simular 1 Dia de Estudo</span>
-              </button>
+              <span className="text-[11px] font-700 text-muted-foreground">Atualizado pelos seus quizzes</span>
             </div>
 
             <div className="grid grid-cols-7 gap-2 sm:gap-3">
@@ -535,41 +418,6 @@ export default function DailyStreakWidget() {
         </div>
       )}
 
-      {/* Celebration Modal when unlocking a badge */}
-      {showCelebration && celebrationBadge && (
-        <div className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-card border border-orange-500/40 rounded-3xl p-6 sm:p-8 w-full max-w-sm text-center shadow-2xl space-y-5 relative overflow-hidden animate-scale-up">
-            <div className="absolute top-0 left-0 w-full h-2 bg-linear-to-r from-orange-500 via-amber-500 to-yellow-500" />
-
-            <div className="space-y-1">
-              <span className="text-[10px] font-800 uppercase tracking-widest text-orange-600 dark:text-orange-400 bg-orange-500/10 px-3 py-1 rounded-full">
-                Nova Insígnia Desbloqueada!
-              </span>
-              <h3 className="text-xl font-900 text-foreground tracking-tight pt-2">
-                {celebrationBadge.name}
-              </h3>
-              <p className="text-xs text-muted-foreground font-500">
-                {celebrationBadge.description}
-              </p>
-            </div>
-
-            <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 flex items-center justify-center gap-2 text-amber-700 dark:text-amber-400 text-xs font-800">
-              <Sparkles size={16} />
-              <span>Bónus de Recompensa: +{celebrationBadge.bonusXp} XP</span>
-            </div>
-
-            <button
-              onClick={() => {
-                setShowCelebration(false);
-                setCelebrationBadge(null);
-              }}
-              className="w-full bg-linear-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-800 text-xs py-3 rounded-xl transition-all cursor-pointer shadow-md active:scale-95"
-            >
-              Continuar os Estudos
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

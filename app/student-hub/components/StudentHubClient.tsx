@@ -5,9 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { jsPDF } from 'jspdf';
-import { getContestMaterialData, CONTEST_IDS_WITH_MATERIALS } from '@/data/contest-materials';
+import { getContestMaterialData } from '@/data/contest-materials';
 import type { SubjectProgressData, WeeklyTrendData, QuizScore, ChapterProgress, ActiveContestInfo } from '@/data/contest-materials';
-import { isPremiumActive } from '@/lib/premium';
 import { loadQuizHistory } from '@/lib/quiz-history';
 import { readOfflineValue, writeOfflineValue } from '@/lib/offline-store';
 import {
@@ -17,6 +16,7 @@ import {
   Target,
   Flame,
   ChevronRight,
+  ChevronDown,
   CheckCircle2,
   Clock,
   BarChart3,
@@ -48,7 +48,7 @@ import {
   Search,
   Filter,
   Menu,
-  Map,
+  Map as MapIcon,
   LogOut
 } from 'lucide-react';
 import {
@@ -103,6 +103,28 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload, label, s
   return null;
 };
 
+function calculateQuizStreak(entries: { dataISO: string }[]): number {
+  const days = Array.from(new Set(entries.map(entry => entry.dataISO.slice(0, 10)))).sort().reverse();
+  if (days.length === 0) return 0;
+
+  const today = new Date();
+  const latest = new Date(`${days[0]}T00:00:00.000Z`);
+  const todayUTC = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  if (Math.floor((todayUTC - latest.getTime()) / 86400000) > 1) return 0;
+
+  let streak = 1;
+  let previous = new Date(`${days[0]}T00:00:00.000Z`);
+  for (let index = 1; index < days.length; index += 1) {
+    const current = new Date(`${days[index]}T00:00:00.000Z`);
+    const expected = new Date(previous);
+    expected.setUTCDate(expected.getUTCDate() - 1);
+    if (current.toISOString().slice(0, 10) !== expected.toISOString().slice(0, 10)) break;
+    streak += 1;
+    previous = current;
+  }
+  return streak;
+}
+
 interface StudyGoal {
   id: string;
   type: 'chapters' | 'hours' | 'xp';
@@ -130,6 +152,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
 
   // Navigation Tabs State
   const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [examLaunchToken, setExamLaunchToken] = useState(0);
 
   // Chapters Filters and Search Query
   const [chapterSearch, setChapterSearch] = useState<string>('');
@@ -188,8 +211,11 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
           role: initialUser.role,
         }
       : null,
-    staleTime: 10 * 60 * 1000,
-    refetchOnWindowFocus: false,
+    // O administrador pode activar o Premium enquanto o utilizador mantém
+    // esta página aberta. A sessão no servidor é a fonte de verdade.
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchInterval: 30 * 1000,
   });
 
   const quizHistoryQuery = useQuery({
@@ -265,7 +291,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
         setUser(initialUser);
       }
 
-      setIsPremium(initialIsPremium || isPremiumActive());
+      setIsPremium(initialIsPremium);
     }
   }, [initialIsPremium, initialUser]);
 
@@ -274,7 +300,25 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
   // Override active contest color to a neutral blue accent site-wide
   const activeConcurso = { ...contestData.activeContest, color: '#274473' };
   const subjectProgressList = contestData.subjectProgress;
-  const weeklyTrendList = contestData.weeklyTrend;
+  const weeklyTrendList = useMemo<WeeklyTrendData[]>(() => {
+    const entries = (quizHistoryQuery.data ?? []).filter(entry => entry.contestId === selectedContestId);
+    const now = Date.now();
+    const buckets = Array.from({ length: 5 }, () => ({ score: 0, total: 0 }));
+
+    entries.forEach(entry => {
+      const ageInWeeks = Math.floor((now - new Date(entry.dataISO).getTime()) / (7 * 86400000));
+      if (ageInWeeks < 0 || ageInWeeks >= 5) return;
+      const bucket = buckets[4 - ageInWeeks];
+      bucket.score += entry.score;
+      bucket.total += entry.total;
+    });
+
+    return buckets.map((bucket, index) => ({
+      semana: `Semana ${index + 1}`,
+      rendimento: bucket.total > 0 ? Math.round((bucket.score / bucket.total) * 100) : 0,
+      meta: 0,
+    }));
+  }, [quizHistoryQuery.data, selectedContestId]);
 
   function getStudyTipFallback() {
     return `Foque no edital do ${getContestMaterialData(selectedContestId).activeContest.sigla} e resolva os exercícios dos primeiros capítulos.`;
@@ -337,7 +381,14 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
         }
       }
     }
-    return contestData.chapters;
+    return initialIsPremium
+      ? contestData.chapters
+      : contestData.chapters.map((chapter, index) => ({
+        ...chapter,
+        concluido: false,
+        atual: index === 0,
+        progresso: index === 0 ? 0 : undefined,
+      }));
   });
 
   // Update chapters when selectedContestId changes
@@ -352,9 +403,28 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
           console.error(e);
         }
       }
-      setChapters(contestData.chapters);
+      setChapters(initialIsPremium
+        ? contestData.chapters
+        : contestData.chapters.map((chapter, index) => ({
+          ...chapter,
+          concluido: false,
+          atual: index === 0,
+          progresso: index === 0 ? 0 : undefined,
+        })));
+
+      // Persist the initial record so progress made directly in the reader
+      // can always update the same chapter list.
+      const initialChapters = initialIsPremium
+        ? contestData.chapters
+        : contestData.chapters.map((chapter, index) => ({
+          ...chapter,
+          concluido: false,
+          atual: index === 0,
+          progresso: index === 0 ? 0 : undefined,
+        }));
+      localStorage.setItem(`preparacao_chapters_${selectedContestId}`, JSON.stringify(initialChapters));
     }
-  }, [selectedContestId, contestData]);
+  }, [selectedContestId, contestData, initialIsPremium]);
 
   // Study Goals State
   const [goals, setGoals] = useState<StudyGoal[]>(() => {
@@ -412,6 +482,34 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
     }));
   }, [quizHistoryQuery.data]);
 
+  const realQuizStreak = useMemo(
+    () => calculateQuizStreak(quizHistoryQuery.data ?? []),
+    [quizHistoryQuery.data],
+  );
+
+  const realQuizXp = useMemo(() => {
+    const entries = quizHistoryQuery.data ?? [];
+    return entries.reduce((sum, entry) => sum + entry.pct * 2, 0) + realQuizStreak * 25;
+  }, [quizHistoryQuery.data, realQuizStreak]);
+
+  const realWeeklyProgress = useMemo(() => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    const mondayOffset = (now.getDay() + 6) % 7;
+    const weekStart = new Date(now);
+    weekStart.setDate(now.getDate() - mondayOffset);
+    const entries = (quizHistoryQuery.data ?? []).filter(entry => {
+      const date = new Date(entry.dataISO);
+      return entry.contestId === selectedContestId && date >= weekStart;
+    });
+
+    return {
+      chapters: new Set(entries.map(entry => entry.chapterId)).size,
+      hours: entries.reduce((sum, entry) => sum + entry.duracaoSeg, 0) / 3600,
+      xp: entries.reduce((sum, entry) => sum + entry.pct * 2, 0),
+    };
+  }, [quizHistoryQuery.data, selectedContestId]);
+
   useEffect(() => {
     if (authQuery.data) {
       setUser(authQuery.data);
@@ -421,6 +519,10 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
 
   const loadingTip = studyTipQuery.isLoading || studyTipQuery.isFetching;
   const studyTip = studyTipQuery.data ?? getStudyTipFallback();
+
+  const handleChangeContest = () => {
+    router.push('/onboarding-contest-selection-screen');
+  };
 
   const [showAddGoalModal, setShowAddGoalModal] = useState(false);
   const [showLogSessionModal, setShowLogSessionModal] = useState(false);
@@ -558,18 +660,37 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
   };
 
   const getGoalProgress = (type: 'chapters' | 'hours' | 'xp') => {
-    if (type === 'chapters') return completedCount + loggedChapters;
-    if (type === 'hours') return loggedHours;
-    if (type === 'xp') return loggedXp;
+    if (type === 'chapters') return realWeeklyProgress.chapters;
+    if (type === 'hours') return Number(realWeeklyProgress.hours.toFixed(1));
+    if (type === 'xp') return realWeeklyProgress.xp;
     return 0;
   };
 
-  const confidenceData = [
-    { name: 'Alta Confiança', valor: chapters.filter(c => c.confidence === 'Alto').length, cor: '#16A34A' },
-    { name: 'Média Confiança', valor: chapters.filter(c => c.confidence === 'Médio').length, cor: '#F59E0B' },
-    { name: 'Baixa Confiança', valor: chapters.filter(c => c.confidence === 'Baixo').length, cor: '#EF4444' },
-    { name: 'Não Definida', valor: chapters.filter(c => !c.confidence).length, cor: '#64748B' },
-  ];
+  const confidenceData = useMemo(() => {
+    const chapterScores = new Map<string, { score: number; total: number }>();
+    (quizHistoryQuery.data ?? [])
+      .filter(entry => entry.contestId === selectedContestId)
+      .forEach(entry => {
+        const current = chapterScores.get(entry.chapterId) || { score: 0, total: 0 };
+        current.score += entry.score;
+        current.total += entry.total;
+        chapterScores.set(entry.chapterId, current);
+      });
+
+    const confidence = chapters.map(chapter => {
+      const score = chapterScores.get(chapter.id);
+      if (!score || score.total === 0) return null;
+      const pct = (score.score / score.total) * 100;
+      return pct >= 70 ? 'Alto' : pct >= 50 ? 'Médio' : 'Baixo';
+    });
+
+    return [
+      { name: 'Alta Confiança', valor: confidence.filter(value => value === 'Alto').length, cor: '#16A34A' },
+      { name: 'Média Confiança', valor: confidence.filter(value => value === 'Médio').length, cor: '#F59E0B' },
+      { name: 'Baixa Confiança', valor: confidence.filter(value => value === 'Baixo').length, cor: '#EF4444' },
+      { name: 'Não Definida', valor: confidence.filter(value => value === null).length, cor: '#64748B' },
+    ];
+  }, [chapters, quizHistoryQuery.data, selectedContestId]);
 
   const exportToPDF = () => {
     try {
@@ -664,7 +785,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
   const navItems: { id: TabType; label: string; icon: React.ReactNode }[] = [
     { id: 'overview', label: 'Visão Geral', icon: <LayoutDashboard size={18} /> },
     { id: 'chapters', label: 'Capítulos', icon: <BookOpen size={18} /> },
-    { id: 'roadmap', label: 'Roteiro', icon: <Map size={18} /> },
+    { id: 'roadmap', label: 'Roteiro', icon: <MapIcon size={18} /> },
     { id: 'gap', label: 'Desempenho', icon: <BarChart3 size={18} /> },
     { id: 'audio', label: 'Biblioteca Áudio', icon: <Headphones size={18} /> },
     { id: 'ranking', label: 'Ranking & Streak', icon: <Trophy size={18} /> },
@@ -826,7 +947,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
               <Flame size={18} />
             </div>
             <div>
-              <p className="text-2xl font-extrabold text-foreground mt-2">{contestData.stats.diasConsecutivos}</p>
+              <p className="text-2xl font-extrabold text-foreground mt-2">{realQuizStreak}</p>
               <p className="text-xs text-muted-foreground font-medium">Dias Consecutivos</p>
             </div>
           </div>
@@ -1092,7 +1213,11 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
 
   const renderRoadmap = () => (
     <div className="bg-card border border-border rounded-[8px] p-6">
-      <StudyRoadmap activeContestId={selectedContestId} onContestSelect={setSelectedContestId} />
+      <StudyRoadmap
+        activeContestId={selectedContestId}
+        onContestSelect={setSelectedContestId}
+        onSimuladoSelect={() => setExamLaunchToken((token) => token + 1)}
+      />
     </div>
   );
 
@@ -1131,7 +1256,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
             <h3 className="font-extrabold text-foreground text-sm uppercase flex items-center gap-1.5">
               <TrendingUp size={16} className="text-primary" /> Rendimento Semanal (%)
             </h3>
-            <p className="text-[11px] text-muted-foreground">Evolução do rendimento nos simulados em comparação com a meta definida</p>
+            <p className="text-[11px] text-muted-foreground">Evolução do rendimento calculada a partir dos seus simulados</p>
           </div>
           <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -1147,7 +1272,6 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
                 <YAxis tick={{ fill: tickFillColor, fontSize: 10 }} />
                 <Tooltip content={<CustomTooltip suffix="%" />} />
                 <Area type="monotone" name="Seu Rendimento" dataKey="rendimento" stroke={primaryChartColor} strokeWidth={2.5} fillOpacity={1} fill="url(#colorRendimento)" />
-                <Area type="monotone" name="Meta" dataKey="meta" stroke="#A7F3D0" strokeWidth={1.5} strokeDasharray="5 5" fill="none" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -1163,7 +1287,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
 
   const renderAudioLibrary = () => (
     <div className="bg-card border border-border rounded-[8px] p-6">
-      <AudioLibrary />
+      <AudioLibrary isPremium={isPremium} />
     </div>
   );
 
@@ -1171,7 +1295,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
       {/* Daily Streak and achievements widget */}
       <div className="lg:col-span-2 space-y-6">
-        <DailyStreakWidget />
+        <DailyStreakWidget history={quizHistoryQuery.data ?? []} />
 
         {/* Study Goals Widget Panel */}
         <div className="bg-card border border-border rounded-[8px] p-5 space-y-4">
@@ -1225,10 +1349,11 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       {/* Community Leaderboard */}
       <div className="lg:col-span-3">
         <Leaderboard
-          userStreak={contestData.stats.diasConsecutivos}
+          userStreak={realQuizStreak}
           userQuizAverage={averageQuizScore}
-          userXp={loggedXp}
+          userXp={realQuizXp}
           userName={user?.name ?? undefined}
+          showCurrentUser={isPremium}
         />
       </div>
     </div>
@@ -1249,12 +1374,11 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
 
           {/* Account Tier Status */}
           {isPremium ? (
-            <div className="flex items-center justify-between bg-amber-500/10 border border-amber-500/20 px-3 py-1.5 rounded-xl">
+            <div className="flex items-center justify-between bg-amber-500/10 border border-amber-500/20 px-3 py-1.5 rounded-[8px]">
               <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 text-[10px] font-extrabold">
                 <Crown size={12} className="fill-amber-500" />
                 Membro Premium
               </span>
-              <Sparkles size={11} className="text-amber-500 animate-pulse" />
             </div>
           ) : (
             <div
@@ -1314,40 +1438,56 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       </aside>
 
       {/* Mobile Top Header Navigation */}
-      <div className="md:hidden flex items-center justify-between w-full bg-card border-b border-border sticky top-0 z-30 px-4 py-3 shadow-xs">
-        <div className="flex items-center gap-2">
-          <AppLogo size={28} onClick={() => router.push('/')} />
-          <span className="font-display text-sm font-extrabold text-primary">
-            Prep. Inteligente
-          </span>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <ExamTimerWidget />
-          <div className="flex items-center gap-1 bg-amber-500/10 border border-amber-500/20 rounded-full px-2.5 py-0.5 text-amber-600 dark:text-amber-400 text-xs">
-            <Zap size={11} className="text-amber-500 fill-amber-500/20" />
-            <span className="font-bold">{loggedXp} XP</span>
+      <div className="md:hidden flex flex-col w-full bg-card border-b border-border sticky top-0 z-30 px-4 py-3 shadow-xs">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <AppLogo size={28} onClick={() => router.push('/')} />
+            <span className="font-display text-sm font-extrabold text-primary truncate">
+              Prep. Inteligente
+            </span>
           </div>
-          {user ? (
-            <button
-              onClick={async () => {
-                await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-                localStorage.removeItem('preparacao_user');
-                setUser(null);
-              }}
-              title="Sair da conta"
-              className="w-8 h-8 rounded-xl border border-border bg-card text-muted-foreground hover:text-red-500 flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <LogOut size={14} />
-            </button>
-          ) : (
-            <button
-              onClick={() => router.push('/entrar')}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-bold text-xs border border-border bg-card text-foreground hover:bg-primary/10 hover:text-primary transition-colors cursor-pointer"
-            >
-              Entrar
-            </button>
-          )}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <ExamTimerWidget autoStartToken={examLaunchToken} />
+            <div className="flex items-center gap-1 bg-amber-500/10 border border-amber-500/20 rounded-full px-2.5 py-0.5 text-amber-600 dark:text-amber-400 text-xs">
+              <Zap size={11} className="text-amber-500 fill-amber-500/20" />
+              <span className="font-bold">{realQuizXp} XP</span>
+            </div>
+            {user ? (
+              <button
+                onClick={async () => {
+                  await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+                  localStorage.removeItem('preparacao_user');
+                  setUser(null);
+                }}
+                title="Sair da conta"
+                aria-label="Sair da conta"
+                className="w-8 h-8 rounded-xl border border-border bg-card text-muted-foreground hover:text-red-500 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <LogOut size={14} />
+              </button>
+            ) : (
+              <button
+                onClick={() => router.push('/entrar')}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-bold text-xs border border-border bg-card text-foreground hover:bg-primary/10 hover:text-primary transition-colors cursor-pointer"
+              >
+                Entrar
+              </button>
+            )}
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={handleChangeContest}
+          aria-label={`Trocar trilha atual: ${activeConcurso.sigla}`}
+          className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-left text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <MapIcon size={15} aria-hidden="true" />
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Trilha</span>
+            <span className="truncate text-xs font-extrabold">{activeConcurso.sigla}</span>
+          </span>
+          <ChevronDown size={15} aria-hidden="true" />
+        </button>
       </div>
 
       {/* Main Content Area */}
@@ -1367,11 +1507,23 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
           </div>
 
           <div className="flex items-center gap-4">
-            <ExamTimerWidget />
+            <button
+              type="button"
+              onClick={handleChangeContest}
+              aria-label={`Trocar trilha atual: ${activeConcurso.sigla}`}
+              title="Trocar trilha"
+              className="inline-flex max-w-44 items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              <MapIcon size={15} aria-hidden="true" />
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Trilha</span>
+              <span className="truncate text-xs font-extrabold">{activeConcurso.sigla}</span>
+              <ChevronDown size={14} aria-hidden="true" />
+            </button>
+            <ExamTimerWidget autoStartToken={examLaunchToken} />
             <ThemeToggle onChange={(t) => setTheme(t)} className="flex mr-1" />
             <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 rounded-full px-3 py-1 text-amber-600 dark:text-amber-400">
               <Zap size={13} className="text-amber-500 fill-amber-500/20" />
-              <span className="text-xs font-bold">{loggedXp} XP</span>
+              <span className="text-xs font-bold">{realQuizXp} XP</span>
             </div>
 
             {!isPremium && (

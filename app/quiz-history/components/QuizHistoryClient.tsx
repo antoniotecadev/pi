@@ -122,7 +122,6 @@ export default function QuizHistoryClient() {
 
   async function handleDelete(id: string) {
     await deleteQuizResult(id);
-    setResults((prev) => prev.filter((r) => r.id !== id));
     if (expandedId === id) setExpandedId(null);
     quizHistoryQuery.refetch();
   }

@@ -41,8 +41,8 @@ export default function ExportPdfModal({
   chapterSubtitle = 'Estatuto Geral dos Funcionários e Agentes do Estado (Lei nº 26/22)',
   chapterContentText,
   notes,
-  candidateName = 'António Teca',
-  candidateBI = '000123456LA040'
+  candidateName = 'Estudante',
+  candidateBI = 'Não informado'
 }: ExportPdfModalProps) {
   const [includeSummary, setIncludeSummary] = useState(true);
   const [includeArticles, setIncludeArticles] = useState(true);

@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { getContestKnowledgeGaps, getContestSubCareerKnowledgeGaps } from '@/data/contest-materials';
+import React, { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { KnowledgeGap as TopicGap } from '@/data/contest-materials';
-import type { SubCareerKnowledgeGap } from '@/data/sub-career-content';
+import { loadQuizHistory } from '@/lib/quiz-history';
+import type { QuizHistoryEntry } from '@/lib/quiz-history';
 import {
   AlertTriangle,
   Target,
@@ -28,41 +29,72 @@ interface KnowledgeGapAnalyzerProps {
   subCareerKey?: string;
 }
 
-export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCareerKey }: KnowledgeGapAnalyzerProps) {
-  const [gaps, setGaps] = useState<TopicGap[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem(`preparacao_knowledge_gaps_${activeContestId}`);
-      if (saved) {
-        try {
-          return JSON.parse(saved);
-        } catch (e) {
-          console.error(e);
-        }
-      }
-    }
-    // Load sub-career gaps if subCareerKey is provided
-    if (subCareerKey) {
-      const subGaps = getContestSubCareerKnowledgeGaps(activeContestId, subCareerKey);
-      if (subGaps.length > 0) {
-        return subGaps.map(g => ({
-          id: g.id,
-          subject: g.subject,
-          topicName: g.topicName,
-          accuracy: g.accuracy,
-          totalQuestions: g.totalQuestions,
-          correctAnswers: g.correctAnswers,
-          errorReason: g.errorReason,
-          recommendedAction: g.recommendedAction,
-          riskLevel: g.riskLevel,
-          trend: g.trend,
-          lastTested: g.lastTested,
-          priority: g.priority,
-          drillQuestions: g.drillQuestions || [],
-        }));
-      }
-    }
-    return getContestKnowledgeGaps(activeContestId);
+function subjectForChapter(title: string): string {
+  const normalized = title.toLowerCase();
+  if (normalized.includes('constituição') || normalized.includes('direitos')) return 'Direito Constitucional';
+  if (normalized.includes('polícia') || normalized.includes('pna')) return 'Legislação Orgânica PNA';
+  if (normalized.includes('disciplin')) return 'Direito Disciplinar';
+  if (normalized.includes('lógica') || normalized.includes('raciocínio')) return 'Raciocínio Lógico';
+  if (normalized.includes('saúde') || normalized.includes('malária') || normalized.includes('hiv')) return 'Saúde Pública';
+  if (normalized.includes('educação') || normalized.includes('didática')) return 'Educação';
+  return 'Conhecimentos Gerais';
+}
+
+function relativeDate(dataISO: string): string {
+  const elapsedDays = Math.floor((Date.now() - new Date(dataISO).getTime()) / 86400000);
+  if (elapsedDays <= 0) return 'Hoje';
+  if (elapsedDays === 1) return 'Ontem';
+  return `Há ${elapsedDays} dias`;
+}
+
+function gapsFromHistory(history: QuizHistoryEntry[], contestId: string, subCareerKey?: string): TopicGap[] {
+  const entries = history.filter(entry => entry.contestId === contestId && (!subCareerKey || entry.areaId === subCareerKey));
+  const grouped = new Map<string, { title: string; total: number; correct: number; lastTested: string }>();
+
+  entries.forEach(entry => {
+    const current = grouped.get(entry.chapterId) || { title: entry.chapterTitle, total: 0, correct: 0, lastTested: entry.dataISO };
+    current.title = entry.chapterTitle || current.title;
+    current.total += entry.total;
+    current.correct += entry.score;
+    if (new Date(entry.dataISO).getTime() > new Date(current.lastTested).getTime()) current.lastTested = entry.dataISO;
+    grouped.set(entry.chapterId, current);
   });
+
+  return Array.from(grouped.entries()).map(([chapterId, item]) => {
+    const accuracy = item.total > 0 ? Math.round((item.correct / item.total) * 100) : 0;
+    const riskLevel: TopicGap['riskLevel'] = accuracy < 50 ? 'critical' : accuracy < 70 ? 'warning' : 'mastered';
+    return {
+      id: `history-${contestId}-${chapterId}`,
+      subject: subjectForChapter(item.title),
+      topicName: item.title,
+      accuracy,
+      totalQuestions: item.total,
+      correctAnswers: item.correct,
+      errorReason: 'Calculado a partir das respostas registadas nos seus quizzes.',
+      recommendedAction: accuracy < 70 ? 'Rever este capítulo e repetir um quiz direcionado.' : 'Continuar a praticar para manter o rendimento.',
+      riskLevel,
+      trend: 'stable' as TopicGap['trend'],
+      lastTested: relativeDate(item.lastTested),
+      priority: accuracy < 50,
+      drillQuestions: [],
+    };
+  }).sort((a, b) => a.accuracy - b.accuracy);
+}
+
+export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCareerKey }: KnowledgeGapAnalyzerProps) {
+  const quizHistoryQuery = useQuery({
+    queryKey: ['quiz-history', activeContestId],
+    queryFn: loadQuizHistory,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const historyGaps = useMemo(
+    () => gapsFromHistory(quizHistoryQuery.data ?? [], activeContestId, subCareerKey),
+    [quizHistoryQuery.data, activeContestId, subCareerKey],
+  );
+  const [manualGaps, setManualGaps] = useState<TopicGap[] | null>(null);
+  const gaps = manualGaps ?? historyGaps;
 
   const [selectedSubject, setSelectedSubject] = useState<string>('todos');
   const [riskFilter, setRiskFilter] = useState<'todos' | 'critical' | 'warning' | 'mastered'>('todos');
@@ -71,29 +103,6 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
   const [drillSubmitted, setDrillSubmitted] = useState<boolean>(false);
   const [expandedGapId, setExpandedGapId] = useState<string | null>('gap-1');
   const [scanning, setScanning] = useState<boolean>(false);
-
-  // Save to localStorage (per contest)
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(`preparacao_knowledge_gaps_${activeContestId}`, JSON.stringify(gaps));
-    }
-  }, [gaps, activeContestId]);
-
-  // Sync gaps when contest changes
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem(`preparacao_knowledge_gaps_${activeContestId}`);
-      if (saved) {
-        try {
-          setGaps(JSON.parse(saved));
-          return;
-        } catch (e) {
-          console.error(e);
-        }
-      }
-    }
-    setGaps(getContestKnowledgeGaps(activeContestId));
-  }, [activeContestId]);
 
   // Subject options
   const subjectsList = ['todos', ...Array.from(new Set(gaps.map(g => g.subject)))];
@@ -116,35 +125,15 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
 
   // Toggle Priority
   const handleTogglePriority = (id: string) => {
-    setGaps(prev =>
-      prev.map(g => (g.id === id ? { ...g, priority: !g.priority } : g))
+    setManualGaps(prev =>
+      (prev ?? historyGaps).map(g => g.id === id ? { ...g, priority: !g.priority } : g)
     );
   };
 
-  // Rescan history simulation
+  // Recalculate from the actual quiz history.
   const handleRescanQuizHistory = () => {
     setScanning(true);
-    setTimeout(() => {
-      setScanning(false);
-      // Small boost simulation to simulate learning progress
-      setGaps(prev =>
-        prev.map(g => {
-          if (g.riskLevel === 'critical') {
-            const newCorr = Math.min(g.totalQuestions, g.correctAnswers + 2);
-            const newAcc = Math.round((newCorr / g.totalQuestions) * 100);
-            return {
-              ...g,
-              correctAnswers: newCorr,
-              accuracy: newAcc,
-              riskLevel: newAcc >= 70 ? 'mastered' : newAcc >= 50 ? 'warning' : 'critical',
-              trend: 'improving',
-              lastTested: 'Agora mesmo'
-            };
-          }
-          return g;
-        })
-      );
-    }, 1200);
+    void quizHistoryQuery.refetch().finally(() => setScanning(false));
   };
 
   // Submit Interactive Drill
@@ -170,8 +159,8 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
     const newCorrect = activeDrillGap.correctAnswers + correctCount;
     const newAcc = Math.round((newCorrect / newTotal) * 100);
 
-    setGaps(prev =>
-      prev.map(g => {
+    setManualGaps(prev =>
+      (prev ?? historyGaps).map(g => {
         if (g.id === activeDrillGap.id) {
           return {
             ...g,
@@ -363,8 +352,12 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
         {filteredGaps.length === 0 ? (
           <div className="text-center py-10 bg-muted/20 border border-dashed border-border rounded-[8px] space-y-2">
             <CheckCircle2 size={32} className="text-green-500 mx-auto" />
-            <p className="text-sm font-700 text-foreground">Nenhuma lacuna encontrada para este filtro!</p>
-            <p className="text-xs text-muted-foreground">Tente alterar a matéria ou o nível de risco selecionado.</p>
+            <p className="text-sm font-700 text-foreground">
+              {quizHistoryQuery.isLoading ? 'A carregar o seu histórico...' : 'Ainda não existem quizzes suficientes para calcular lacunas.'}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {quizHistoryQuery.isLoading ? 'Os indicadores serão atualizados quando o histórico estiver disponível.' : 'Responda a um quiz para começar o diagnóstico real.'}
+            </p>
           </div>
         ) : (
           filteredGaps.map((gap) => {

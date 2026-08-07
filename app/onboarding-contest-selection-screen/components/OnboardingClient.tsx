@@ -596,9 +596,9 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                   </div>
                   <div>
                     <p className="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                      100%
+                      Grátis
                     </p>
-                    <p className="text-[11px] text-muted-foreground font-medium">Liberado</p>
+                    <p className="text-[11px] text-muted-foreground font-medium">Acesso inicial</p>
                   </div>
                 </div>
 
@@ -608,11 +608,11 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                     Recursos inclusos no seu plano:
                   </p>
                   {[
-                    'Manual de estudo estruturado por editais de Angola',
-                    'Simulados cronometrados idênticos à prova real',
-                    'Leitor Inteligente com síntese e destaque por IA',
-                    'Acompanhamento analítico de desempenho',
-                    'Suporte a dúvidas 24/7 com Inteligência Artificial'
+                    'Primeiro capítulo do edital para começar sem pagar',
+                    'Mini-quiz relacionado com o capítulo estudado',
+                    'Acompanhamento inicial do seu progresso',
+                    'Leitor inteligente para o conteúdo gratuito',
+                    'Pode desbloquear os restantes capítulos com Premium'
                   ].map((feature, i) => (
                     <div key={`feature-confirm-${i}`} className="flex items-center gap-2.5">
                       <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />

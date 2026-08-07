@@ -16,9 +16,16 @@ import {
   Radio,
   FileText,
   Flame,
-  X
+  X,
+  Crown
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { deleteOfflineValue, readOfflineValue, writeOfflineValue } from '@/lib/offline-store';
+
+const AUDIO_LIBRARY_CACHE_KEY = 'preparacao_audio_library_v1';
+const OFFLINE_AUDIO_IDS_KEY = 'preparacao_offline_audios';
+
+const audioTrackCacheKey = (trackId: string) => `preparacao_audio_track_${trackId}`;
 
 export interface AudioTrack {
   id: string;
@@ -136,21 +143,19 @@ Princípios chave:
   }
 ];
 
-export default function AudioLibrary() {
+interface AudioLibraryProps {
+  isPremium?: boolean;
+}
+
+export default function AudioLibrary({ isPremium = false }: AudioLibraryProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(initialAudioLibrary[0]);
+  const [audioLibrary, setAudioLibrary] = useState<AudioTrack[]>(initialAudioLibrary);
+  const [audioLibraryHydrated, setAudioLibraryHydrated] = useState(false);
+  const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(initialAudioLibrary[0] ?? null);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
-  const [offlineTrackIds, setOfflineTrackIds] = useState<string[]>(() => {
-    if (typeof window === 'undefined') return ['audio-01', 'audio-02'];
-    try {
-      const savedOffline = localStorage.getItem('preparacao_offline_audios');
-      return savedOffline ? JSON.parse(savedOffline) : ['audio-01', 'audio-02'];
-    } catch {
-      return ['audio-01', 'audio-02'];
-    }
-  });
+  const [offlineTrackIds, setOfflineTrackIds] = useState<string[]>([]);
 
   const [bookmarkedTrackIds, setBookmarkedTrackIds] = useState<string[]>(() => {
     if (typeof window === 'undefined') return ['audio-01'];
@@ -164,12 +169,58 @@ export default function AudioLibrary() {
 
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [showTranscript, setShowTranscript] = useState<boolean>(false);
+  const [showPremiumModal, setShowPremiumModal] = useState(false);
 
   const synthRef = useRef<SpeechSynthesis | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const speechIndexRef = useRef<number>(0);
   const speechChunksRef = useRef<string[]>([]);
   const isSpeakingRef = useRef<boolean>(false);
+
+  // O catálogo atual é sempre sincronizado com o IndexedDB. Assim, uma
+  // atualização dinâmica continua disponível quando o estudante fica offline.
+  useEffect(() => {
+    let cancelled = false;
+
+    const hydrateAudioLibrary = async () => {
+      const cachedLibrary = await readOfflineValue<AudioTrack[]>(AUDIO_LIBRARY_CACHE_KEY);
+
+      if (!cancelled && Array.isArray(cachedLibrary) && cachedLibrary.length > 0) {
+        setAudioLibrary(cachedLibrary);
+        setCurrentTrack(cachedLibrary[0] ?? null);
+      } else {
+        await writeOfflineValue(AUDIO_LIBRARY_CACHE_KEY, initialAudioLibrary);
+      }
+
+      if (!cancelled) setAudioLibraryHydrated(true);
+
+      const cachedOfflineIds = await readOfflineValue<string[]>(OFFLINE_AUDIO_IDS_KEY);
+      if (!cancelled && Array.isArray(cachedOfflineIds)) {
+        setOfflineTrackIds(cachedOfflineIds);
+      } else if (typeof window !== 'undefined') {
+        try {
+          const legacyOfflineIds = JSON.parse(localStorage.getItem(OFFLINE_AUDIO_IDS_KEY) ?? 'null');
+          if (Array.isArray(legacyOfflineIds)) {
+            setOfflineTrackIds(legacyOfflineIds);
+            await writeOfflineValue(OFFLINE_AUDIO_IDS_KEY, legacyOfflineIds);
+          }
+        } catch {
+          // O cache antigo pode estar inválido; começamos com uma lista vazia.
+        }
+      }
+    };
+
+    void hydrateAudioLibrary();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!audioLibraryHydrated || audioLibrary.length === 0) return;
+
+    void writeOfflineValue(AUDIO_LIBRARY_CACHE_KEY, audioLibrary);
+  }, [audioLibrary, audioLibraryHydrated]);
 
   // Initialize SpeechSynthesis on mount & warm voices
   useEffect(() => {
@@ -314,10 +365,19 @@ export default function AudioLibrary() {
 
     utterance.onerror = (e) => {
       if (!isSpeakingRef.current) return;
-      console.error('Speech synthesis chunk error:', e);
+
+      // Chrome/Safari emit these events when speech is deliberately stopped
+      // or replaced by another chunk. They are not playback failures.
+      if (e.error === 'canceled' || e.error === 'interrupted') {
+        return;
+      }
+
+      // Do not break the whole audio library because one browser voice failed
+      // on a single chunk. Skip it and continue with the next one.
+      console.warn('Speech synthesis chunk skipped:', e.error || 'unknown error');
       speechIndexRef.current += 1;
       if (speechIndexRef.current < chunks.length) {
-        playSpeechChunkSequence(speed);
+        setTimeout(() => playSpeechChunkSequence(speed), 120);
       } else {
         isSpeakingRef.current = false;
         setIsPlaying(false);
@@ -354,6 +414,11 @@ export default function AudioLibrary() {
 
   // Simulate audio playback or use Web Speech Synthesis
   const togglePlayTrack = (track: AudioTrack) => {
+    if (!isPremium) {
+      setShowPremiumModal(true);
+      return;
+    }
+
     if (currentTrack?.id !== track.id) {
       isSpeakingRef.current = false;
       if (synthRef.current) synthRef.current.cancel();
@@ -408,8 +473,17 @@ export default function AudioLibrary() {
       });
     }
     setOfflineTrackIds(updated);
+    const track = audioLibrary.find((item) => item.id === trackId);
+    void writeOfflineValue(OFFLINE_AUDIO_IDS_KEY, updated);
+    if (track) {
+      if (updated.includes(trackId)) {
+        void writeOfflineValue(audioTrackCacheKey(trackId), track);
+      } else {
+        void deleteOfflineValue(audioTrackCacheKey(trackId));
+      }
+    }
     if (typeof window !== 'undefined') {
-      localStorage.setItem('preparacao_offline_audios', JSON.stringify(updated));
+      localStorage.setItem(OFFLINE_AUDIO_IDS_KEY, JSON.stringify(updated));
     }
   };
 
@@ -462,7 +536,7 @@ export default function AudioLibrary() {
   // Filtered tracks
   const categories = ['Todos', 'Legislação', 'Constituição', 'Dicas de Exame', 'Português', 'Ética'];
 
-  const filteredTracks = initialAudioLibrary.filter((t) => {
+  const filteredTracks = audioLibrary.filter((t) => {
     const matchesCat = selectedCategory === 'Todos' || t.categoria === selectedCategory;
     const matchesSearch =
       t.titulo.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -823,6 +897,51 @@ export default function AudioLibrary() {
           })}
         </div>
       </div>
+
+      {showPremiumModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+          <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-2xl">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600">
+                  <Crown size={22} />
+                </div>
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-600">Recurso Premium</p>
+                  <h3 className="mt-1 text-xl font-extrabold text-foreground">Áudio exclusivo Premium</h3>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowPremiumModal(false)}
+                className="rounded-full p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label="Fechar"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
+              A reprodução dos áudios está disponível apenas para assinantes Premium.
+            </p>
+
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row-reverse">
+              <button
+                onClick={() => { window.location.href = '/premium-access-payment-screen'; }}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-extrabold text-primary-foreground hover:opacity-90"
+              >
+                <Crown size={16} />
+                Obter Premium
+              </button>
+              <button
+                onClick={() => setShowPremiumModal(false)}
+                className="flex-1 rounded-xl border border-border px-4 py-3 text-sm font-bold text-muted-foreground hover:bg-muted"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

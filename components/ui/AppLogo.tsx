@@ -27,8 +27,26 @@ const AppLogo = memo(function AppLogo({
     return classes.join(' ');
   }, [onClick, className]);
 
+  async function handleClick() {
+    if (!onClick || typeof window === 'undefined') return;
+
+    try {
+      const response = await fetch('/api/auth/me', { cache: 'no-store' });
+      if (response.ok) {
+        const data = await response.json();
+        const destination = data?.user?.role === 'ADMIN' ? '/admin' : '/student-hub';
+        window.location.assign(destination);
+        return;
+      }
+    } catch {
+      // Em caso de falha de rede, mantém o destino normal do logo.
+    }
+
+    onClick();
+  }
+
   return (
-    <div className={containerClassName} onClick={onClick}>
+    <div className={containerClassName} onClick={handleClick}>
       {/* Show image if src provided, otherwise show icon */}
       {src ? (
         <AppImage

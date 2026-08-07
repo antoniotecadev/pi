@@ -14,7 +14,6 @@ import ExportPdfModal from './ExportPdfModal';
 import { getContestMaterialData, getContestChapterContent, getContestQuizQuestions, getContestSubCareerChapterByNumber, getContestSubCareerChapters, getSubCareersForContest } from '@/data/contest-materials';
 import type { ChapterProgress, ActiveContestInfo } from '@/data/contest-materials';
 import type { SubCareerChapter } from '@/data/sub-career-content';
-import { isPremiumActive } from '@/lib/premium';
 
 interface Chapter {
   id: string;
@@ -68,7 +67,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
   const [isPremium, setIsPremium] = useState(initialIsPremium);
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    setIsPremium(initialIsPremium || isPremiumActive());
+    setIsPremium(initialIsPremium);
     const savedContestId = localStorage.getItem('preparacao_active_contest') || 'minint';
     const savedSubCareerKey = localStorage.getItem('preparacao_active_sub_career') || undefined;
     setContestId(savedContestId);
@@ -78,7 +77,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
     const activeChapter = materialData.chapters.find(c => c.atual) || materialData.chapters[0];
     if (!activeChapter) { setLoading(false); return; }
     // Free users: force to chapter 1 only
-    const premium = initialIsPremium || isPremiumActive();
+    const premium = initialIsPremium;
     const chapterNum = premium ? activeChapter.numero : 1;
     setCurrentChapterNumero(chapterNum);
 
@@ -429,6 +428,22 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
       setShowQuiz(false);
       setReadingProgress(0);
       if (contentRef.current) contentRef.current.scrollTop = 0;
+      return;
+    }
+
+    // Alguns editais já listam o capítulo antes de o conteúdo detalhado ser
+    // publicado. Ainda assim, a navegação deve avançar e mostrar o capítulo.
+    const listedChapter = chapters.find(chapter => chapter.numero === chNum);
+    if (listedChapter) {
+      isTtsSpeakingRef.current = false;
+      if (synthRef.current) synthRef.current.cancel();
+      setTtsPlaying(false);
+      setCurrentChapterNumero(chNum);
+      setCurrentChapter({ ...listedChapter, atual: true });
+      setChapterContent(`**${listedChapter.titulo}**\n\nO conteúdo deste capítulo está a ser preparado. Consulte o material oficial do edital e volte em breve para continuar o estudo.`);
+      setShowQuiz(false);
+      setReadingProgress(0);
+      if (contentRef.current) contentRef.current.scrollTop = 0;
     }
   };
 
@@ -438,16 +453,16 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
       const saved = localStorage.getItem('preparacao_study_notes');
       if (saved) {
         try {
-          return JSON.parse(saved);
+          const parsed = JSON.parse(saved);
+          return Array.isArray(parsed)
+            ? parsed.filter((note: StudyNote) => !['note-1', 'note-2'].includes(note.id))
+            : [];
         } catch (e) {
           console.error(e);
         }
       }
     }
-    return [
-      { id: 'note-1', capituloId: 'cap-04', capituloTitulo: 'Cap. 4 — Direitos e Deveres', texto: 'O funcionário público angolano tem direito à remuneração e à formação profissional.', data: '18/07/2026, 15:30' },
-      { id: 'note-2', capituloId: 'cap-04', capituloTitulo: 'Cap. 4 — Direitos e Deveres', texto: 'O dever de sigilo profissional permanece mesmo após cessarem as funções públicas.', data: '18/07/2026, 16:15' }
-    ];
+    return [];
   });
   const [currentNoteText, setCurrentNoteText] = useState('');
   const [isRecording, setIsRecording] = useState(false);
@@ -479,8 +494,8 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
     } else {
       const newNote: StudyNote = {
         id: `note-${Date.now()}`,
-        capituloId: 'cap-04',
-        capituloTitulo: 'Cap. 4 — Direitos e Deveres',
+        capituloId: currentChapter?.id ?? `cap-${currentChapterNumero}`,
+        capituloTitulo: currentChapter?.titulo ?? 'Capítulo atual',
         texto: currentNoteText,
         data: new Date().toLocaleString('pt-PT')
       };
@@ -682,12 +697,25 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
     if (typeof window === 'undefined' || !currentChapterNumero) return;
     const key = `preparacao_chapters_${contestId}`;
     const saved = localStorage.getItem(key);
-    if (!saved) return;
+
     try {
-      const list = JSON.parse(saved);
-      let changed = false;
-      const updated = list.map((c: any) => {
+      // The reader can be opened directly, before the student hub has had a
+      // chance to create its progress record. Build that record here so that
+      // finishing a chapter is never silently lost.
+      const materialData = getContestMaterialData(contestId);
+      const defaultList = materialData.chapters.map((chapter, index) => ({
+        ...chapter,
+        concluido: initialIsPremium ? chapter.concluido : false,
+        atual: initialIsPremium ? (chapter.atual ?? false) : index === 0,
+        progresso: initialIsPremium && chapter.concluido ? 100 : index === 0 ? 0 : undefined,
+      }));
+      const parsed = saved ? JSON.parse(saved) : null;
+      const list = Array.isArray(parsed) ? parsed : defaultList;
+      let changed = !Array.isArray(parsed);
+      let foundCurrentChapter = false;
+      const updated = list.map((c: ChapterProgress) => {
         if (c.numero === currentChapterNumero) {
+          foundCurrentChapter = true;
           const newProg = Math.max(c.progresso || 0, readingProgress);
           const isDone = c.concluido || newProg >= 90;
           if (c.progresso !== newProg || c.concluido !== isDone) {
@@ -697,13 +725,35 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
         }
         return c;
       });
+
+      // Keep the record recoverable even if a chapter exists in the reader
+      // but was not present in an older/incomplete saved list.
+      if (!foundCurrentChapter) {
+        const chapter = materialData.chapters.find((item) => item.numero === currentChapterNumero);
+        if (chapter) {
+          updated.push({
+            ...chapter,
+            progresso: readingProgress,
+            concluido: readingProgress >= 90,
+          });
+          changed = true;
+        }
+      }
+
       if (changed) {
         localStorage.setItem(key, JSON.stringify(updated));
       }
+
+      // Keep the reader's own chapter list consistent immediately as well.
+      setChapters((current) => current.map((chapter) => {
+        if (chapter.numero !== currentChapterNumero) return chapter;
+        const savedChapter = updated.find((item) => item.numero === currentChapterNumero);
+        return savedChapter ? { ...chapter, concluido: savedChapter.concluido } : chapter;
+      }));
     } catch (e) {
       console.error(e);
     }
-  }, [readingProgress, currentChapterNumero, contestId]);
+  }, [readingProgress, currentChapterNumero, contestId, initialIsPremium]);
 
   // Keyboard shortcut for Focus Mode (Esc / F)
   useEffect(() => {
@@ -1159,13 +1209,13 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs text-muted-foreground">Velocidade:</span>
+              <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto whitespace-nowrap">
+                <span className="text-xs text-muted-foreground shrink-0">Velocidade:</span>
                 {speeds.map((s) => (
                   <button
                     key={`speed-${s}`}
                     onClick={() => handleChangeTtsSpeed(s)}
-                    className={`text-xs px-1.5 py-0.5 rounded font-500 transition-all cursor-pointer ${ttsSpeed === s
+                    className={`text-xs px-1.5 py-0.5 rounded font-500 transition-all cursor-pointer shrink-0 ${ttsSpeed === s
                       ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:bg-border'
                       }`}
@@ -1353,7 +1403,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
                       className="flex items-center gap-2 bg-primary text-primary-foreground text-xs font-700 px-4 py-2.5 rounded-xl hover:opacity-90 transition-all active:scale-95 shadow-sm"
                     >
                       <Sparkles size={14} />
-                      Desbloquear Premium — 500 Kz
+                      Desbloquear Premium — 1000 Kz
                     </button>
                     <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
                       <div className="flex -space-x-1">
@@ -1405,7 +1455,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
                       letterSpacing: '0.05em',
                     }}
                   >
-                    Candidato: António Teca | BI: 000123456LA040 | 923 000 000 | PreparaçãoInteligente
+                    Preparação Inteligente · Material de estudo
                   </div>
                 ))}
               </div>
@@ -1473,6 +1523,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
                   chapterTitle={currentChapter?.titulo}
                   subCareerKey={subCareerKey}
                   initialIsPremium={isPremium}
+                  onComplete={() => handleSelectChapter(currentChapterNumero + 1)}
                 />
               </div>
             )}
@@ -1510,7 +1561,8 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
             } ${focusMode
               ? 'hidden pointer-events-none'
               : 'xl:relative xl:translate-x-0 xl:pt-0 xl:flex'
-            } ${!focusMode && !notesOpen ? 'xl:hidden' : ''
+            } ${
+              !focusMode && !notesOpen ? 'xl:hidden' : ''
             }`}
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
@@ -1774,12 +1826,10 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
       <ExportPdfModal
         isOpen={exportPdfOpen}
         onClose={() => setExportPdfOpen(false)}
-        chapterTitle="Capítulo 4 — Direitos e Deveres do Funcionário Público"
-        chapterSubtitle="Estatuto Geral dos Funcionários e Agentes do Estado (Lei nº 26/22) & LGT"
+        chapterTitle={currentChapter?.titulo ?? 'Capítulo atual'}
+        chapterSubtitle={`${contestInfo?.sigla ?? contestId} · Material de estudo`}
         chapterContentText={chapterContent}
         notes={notes}
-        candidateName="António Teca"
-        candidateBI="000123456LA040"
       />
     </div>
   );

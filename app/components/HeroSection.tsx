@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowRight,
@@ -14,16 +15,11 @@ import {
   Sparkles,
   CheckCircle2,
   Award,
-  TrendingUp,
   Users,
   Brain,
-  Flame,
-  ChevronRight,
   Star,
   Check,
-  Lightbulb,
   Play,
-  RotateCcw,
   ShieldAlert,
   HeartPulse,
   Briefcase,
@@ -37,7 +33,7 @@ interface SectorInfo {
   color: string;
   bgColor: string;
   borderColor: string;
-  icon: any;
+  icon: React.ReactNode;
   subscribers: string;
   description: string;
 }
@@ -47,9 +43,9 @@ const sectors: SectorInfo[] = [
     id: 'minint',
     name: 'MININT',
     badge: 'Ministério do Interior',
-    color: 'text-red-600 dark:text-red-400',
-    bgColor: 'bg-red-500/10',
-    borderColor: 'border-red-500/30',
+    color: 'text-red-700',
+    bgColor: 'bg-red-50',
+    borderColor: 'border-red-200',
     icon: <ShieldAlert />,
     subscribers: '12.4k inscritos',
     description: 'Polícia Nacional, Serviços de Migração e Bombeiros'
@@ -58,9 +54,9 @@ const sectors: SectorInfo[] = [
     id: 'minsa',
     name: 'MINSA',
     badge: 'Ministério da Saúde',
-    color: 'text-emerald-600 dark:text-emerald-400',
-    bgColor: 'bg-emerald-500/10',
-    borderColor: 'border-emerald-500/30',
+    color: 'text-emerald-700',
+    bgColor: 'bg-emerald-50',
+    borderColor: 'border-emerald-200',
     icon: <HeartPulse />,
     subscribers: '18.9k inscritos',
     description: 'Médicos, Enfermeiros e Técnicos de Diagnóstico'
@@ -69,9 +65,9 @@ const sectors: SectorInfo[] = [
     id: 'med',
     name: 'MED',
     badge: 'Ministério da Educação',
-    color: 'text-blue-600 dark:text-blue-400',
-    bgColor: 'bg-blue-500/10',
-    borderColor: 'border-blue-500/30',
+    color: 'text-blue-700',
+    bgColor: 'bg-blue-50',
+    borderColor: 'border-blue-200',
     icon: <BookOpen />,
     subscribers: '24.1k inscritos',
     description: 'Professores do Ensino Primário e Secundário'
@@ -80,9 +76,9 @@ const sectors: SectorInfo[] = [
     id: 'agt',
     name: 'AGT',
     badge: 'Administração Geral Tributária',
-    color: 'text-amber-600 dark:text-amber-400',
-    bgColor: 'bg-amber-500/10',
-    borderColor: 'border-amber-500/30',
+    color: 'text-amber-700',
+    bgColor: 'bg-amber-50',
+    borderColor: 'border-amber-200',
     icon: <Briefcase />,
     subscribers: '9.8k inscritos',
     description: 'Fiscais Tributários, Aduaneiros e Auditores'
@@ -91,25 +87,14 @@ const sectors: SectorInfo[] = [
     id: 'bna',
     name: 'BNA & INSS',
     badge: 'Banca e Segurança Social',
-    color: 'text-cyan-600 dark:text-cyan-400',
-    bgColor: 'bg-cyan-500/10',
-    borderColor: 'border-cyan-500/30',
+    color: 'text-cyan-700',
+    bgColor: 'bg-cyan-50',
+    borderColor: 'border-cyan-200',
     icon: <Landmark />,
     subscribers: '7.3k inscritos',
     description: 'Banco Central, INSS e Setor Financeiro'
   }
 ];
-
-const sampleQuiz = {
-  question: "De acordo com a CRA (Constituição da República de Angola), quem é o Titular do Poder Executivo?",
-  options: [
-    { id: 'A', text: "O Primeiro-Ministro" },
-    { id: 'B', text: "O Presidente da República", correct: true },
-    { id: 'C', text: "O Presidente da Assembleia Nacional" },
-    { id: 'D', text: "O Presidente do Tribunal Constitucional" }
-  ],
-  explanation: "Nos termos do Artigo 108.º da CRA, o Presidente da República é o Chefe de Estado e Titular do Poder Executivo."
-};
 
 const featureList = [
   {
@@ -202,383 +187,60 @@ const testimonials = [
 const HeroSection: React.FC = () => {
   const router = useRouter();
   const [selectedSector, setSelectedSector] = useState<SectorInfo>(sectors[0]);
-  const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
-  const [showExplanation, setShowExplanation] = useState(false);
   const [activeTab, setActiveTab] = useState<string>('todos');
-  const [pulseCount, setPulseCount] = useState(1420);
 
-  // Counter simulation effect
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setPulseCount(prev => prev + Math.floor(Math.random() * 3) - 1);
-    }, 4000);
-    return () => clearInterval(interval);
-  }, []);
 
-  const filteredFeatures = activeTab === 'todos' 
-    ? featureList 
+  const filteredFeatures = activeTab === 'todos'
+    ? featureList
     : featureList.filter(f => f.category === activeTab);
 
-  const handleSelectAnswer = (optionId: string) => {
-    setSelectedAnswer(optionId);
-    setShowExplanation(true);
-  };
-
-  const handleResetQuiz = () => {
-    setSelectedAnswer(null);
-    setShowExplanation(false);
-  };
+  const goToStart = () => router.push('/onboarding-contest-selection-screen');
 
   return (
     <div className="relative min-h-screen bg-background text-foreground overflow-hidden">
-      {/* Background Decorative Gradients & Mesh Effect */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-150 pointer-events-none z-0">
-        <div className="absolute top-10 left-1/4 w-96 h-96 bg-primary/15 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute top-20 right-1/4 w-96 h-96 bg-accent/20 rounded-full blur-3xl" />
-        <div className="absolute top-60 left-1/3 w-80 h-80 bg-secondary/30 rounded-full blur-3xl" />
-        <div className="absolute inset-0 bg-[radial-gradient(#1B3A6B_1px,transparent_1px)] bg-size-[24px_24px] opacity-10" />
-      </div>
-
-      {/* Hero Section Container */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16 md:pt-12 md:pb-24">
-        
-        {/* Top Live Badge */}
-        <motion.div 
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="flex flex-wrap items-center justify-center gap-3 mb-8 text-center"
-        >
-          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs sm:text-sm font-semibold shadow-sm backdrop-blur-md">
-            <Sparkles className="w-4 h-4 text-amber-500 animate-spin" style={{ animationDuration: '6s' }} />
-            Plataforma Nº 1 de Concursos em Angola
-          </span>
-          
-          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm font-medium">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <Flame className="w-3.5 h-3.5 text-amber-500" />
-            {pulseCount} estudantes estudando agora
-          </span>
-        </motion.div>
-
-        {/* Main Hero Header */}
-        <div className="text-center max-w-4xl mx-auto space-y-6">
-          <motion.h1 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.15]"
-          >
-            Prepare-se para Concursos Públicos com{' '}
-            <span className="bg-linear-to-r from-primary via-accent to-blue-600 bg-clip-text text-transparent drop-shadow-sm">
-              Inteligência Artificial
-            </span>
-          </motion.h1>
-
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto"
-          >
-            Acelere sua aprovação com simulados realistas, legislação angolana comentada 
-            e leitor inteligente adaptado aos editais oficiais de Angola.
-          </motion.p>
-
-          {/* Interactive Concurso Sector Picker Tabs */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="pt-2 pb-4"
-          >
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-              Escolha seu Concurso Alvo:
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-2 max-w-3xl mx-auto">
-              {sectors.map((sector) => {
-                const isSelected = selectedSector.id === sector.id;
-                return (
-                  <button
-                    key={sector.id}
-                    onClick={() => setSelectedSector(sector)}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-200 border ${
-                      isSelected
-                        ? `${sector.bgColor} ${sector.borderColor} ${sector.color} ring-2 ring-primary/40 shadow-md scale-105`
-                        : 'bg-card/60 border-border/60 hover:bg-muted text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    <span className="text-base">{sector.icon}</span>
-                    <span>{sector.name}</span>
-                  </button>
-                );
-              })}
+      <section className="relative border-b border-slate-200/80">
+        <div className="absolute inset-0 bg-[linear-gradient(120deg,#f7f8fa_0%,#f7f8fa_52%,#edf3f6_100%)]" />
+        <div className="relative mx-auto max-w-7xl px-5 pb-16 pt-6 sm:px-8 lg:px-10 lg:pb-24 lg:pt-8">
+          <div className="mb-16 flex items-center justify-between border-b border-slate-200/80 pb-5">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#17365d] text-white shadow-sm"><BookOpen className="h-4 w-4" /></div>
+              <div><p className="text-sm font-extrabold tracking-tight">Preparação Inteligente</p><p className="text-[10px] uppercase tracking-[0.18em] text-slate-500">Concursos públicos · Angola</p></div>
             </div>
-          </motion.div>
+            <span className="hidden text-xs font-semibold text-slate-500 sm:block">A sua aprovação começa com método.</span>
+          </div>
 
-          {/* Call to Action Buttons */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2"
-          >
-            <button
-              onClick={() => router.push('/onboarding-contest-selection-screen')}
-              className="w-full sm:w-auto group relative inline-flex items-center justify-center gap-3 bg-linear-to-r from-primary to-blue-700 hover:from-primary/90 hover:to-blue-800 text-primary-foreground text-base font-bold px-8 py-4 rounded-xl shadow-xl hover:shadow-primary/25 transition-all duration-300 transform hover:-translate-y-0.5"
-            >
-              <span>Começar Preparação Grátis</span>
-              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              <div className="absolute inset-0 rounded-xl bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity" />
-            </button>
+          <div className="grid items-center gap-14 lg:grid-cols-[0.92fr_1.08fr] lg:gap-20">
+            <div>
+              <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mb-6 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#b17620]"><span className="h-px w-8 bg-[#b17620]" /> Preparação baseada em editais oficiais</motion.div>
+              <motion.h1 initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .08 }} className="max-w-2xl text-[clamp(2.7rem,5.4vw,5rem)] font-extrabold leading-[1.02] tracking-[-0.055em]">Estude com clareza.<br /><span className="text-[#17365d]">Conquiste o seu lugar.</span></motion.h1>
+              <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .16 }} className="mt-7 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">Simulados realistas, legislação angolana comentada e orientação inteligente para preparar a sua próxima prova com confiança.</motion.p>
 
-            <button
-              onClick={() => router.push('/student-hub')}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-card/80 hover:bg-card border border-border text-foreground font-semibold px-7 py-4 rounded-xl shadow-sm hover:border-primary/40 transition-all duration-200"
-            >
-              <Play className="w-4 h-4 text-primary fill-primary/20" />
-              <span>Ver Painel do Estudante</span>
-            </button>
-          </motion.div>
+              <div className="mt-9">
+                <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-slate-500">Escolha o seu concurso alvo</p>
+                <div className="flex max-w-xl flex-wrap gap-2">
+                  {sectors.map((sector) => <button key={sector.id} onClick={() => setSelectedSector(sector)} className={`inline-flex items-center gap-2 rounded-md border px-3.5 py-2 text-sm font-bold transition-colors ${selectedSector.id === sector.id ? `${sector.bgColor} ${sector.borderColor} ${sector.color}` : 'border-slate-200 bg-white/70 text-slate-500 hover:border-slate-400 hover:text-slate-900'}`}><span className="[&>svg]:h-3.5 [&>svg]:w-3.5">{sector.icon}</span>{sector.name}</button>)}
+                </div>
+              </div>
 
-          {/* Value props micro list */}
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.5 }}
-            className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm text-muted-foreground pt-3"
-          >
-            <span className="flex items-center gap-1.5">
-              <Check className="w-4 h-4 text-emerald-500 font-bold" />
-              Sem Cartão de Crédito
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Check className="w-4 h-4 text-emerald-500 font-bold" />
-              Editais de Angola 2026
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Check className="w-4 h-4 text-emerald-500 font-bold" />
-              Acesso Imediato
-            </span>
-          </motion.div>
+              <div className="mt-9 flex flex-col gap-3 sm:flex-row"><button onClick={goToStart} className="inline-flex items-center justify-center gap-3 rounded-md bg-[#17365d] px-6 py-3.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(23,54,93,.18)] transition hover:bg-[#102b4b]">Começar preparação grátis <ArrowRight className="h-4 w-4" /></button><button onClick={() => router.push('/student-hub')} className="inline-flex items-center justify-center gap-2 rounded-md border border-slate-300 bg-white/70 px-6 py-3.5 text-sm font-bold text-slate-700 transition hover:border-[#17365d] hover:text-[#17365d]"><Play className="h-4 w-4" /> Ver painel do estudante</button></div>
+              <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-slate-500"><span className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-600" /> Sem cartão de crédito</span><span className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-600" /> Acesso imediato</span></div>
+            </div>
+
+            <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: .18, duration: .55 }} className="relative">
+              <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-[#b17620]/10 blur-3xl" />
+              <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_24px_60px_rgba(23,54,93,.14)]">
+                <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4"><div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Dossiê de preparação</p><p className="mt-1 text-sm font-bold">{selectedSector.badge}</p></div><span className="rounded bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">EM ESTUDO</span></div>
+                <div className="grid gap-0 sm:grid-cols-[.9fr_1.1fr]"><div className="relative min-h-60 overflow-hidden bg-slate-900"><Image src="/assets/images/herobanner.png" alt="Ambiente de estudo da plataforma" fill sizes="(max-width: 640px) 100vw, 40vw" priority className="object-cover opacity-60" /><div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/25 to-transparent" /><div className="absolute bottom-5 left-5 right-5 text-white"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#e7bd72]">Edital selecionado</p><p className="mt-1 text-xl font-bold">{selectedSector.name}</p><p className="mt-1 text-xs leading-5 text-slate-300">{selectedSector.description}</p></div></div>
+                  <div className="p-5 sm:p-6"><div className="mb-5 flex items-center justify-between"><span className="flex items-center gap-2 text-xs font-bold text-[#17365d]"><Brain className="h-4 w-4" /> Leitor inteligente</span><span className="text-[10px] font-semibold text-slate-400">LEI Nº 12/23</span></div><div className="space-y-3"><div className="h-2 w-4/5 rounded bg-slate-100" /><div className="h-2 w-full rounded bg-slate-100" /><div className="h-2 w-11/12 rounded bg-slate-100" /><div className="mt-5 rounded border-l-2 border-[#b17620] bg-[#fff9ef] p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-[#b17620]">Ponto importante</p><p className="mt-1 text-xs leading-5 text-slate-600">A inteligência artificial destaca os conceitos que mais aparecem nas provas.</p></div></div><div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4"><span className="text-[10px] font-semibold text-slate-400">Progresso do edital</span><span className="text-xs font-bold text-[#17365d]">68%</span></div><div className="mt-2 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 w-[68%] rounded-full bg-[#17365d]" /></div></div></div>
+              </div>
+              <div className="mt-4 flex items-center justify-between px-1 text-xs text-slate-500"><span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Conteúdo atualizado para 2026</span><span className="font-bold text-[#17365d]">Preparação ao seu ritmo</span></div>
+            </motion.div>
+          </div>
         </div>
+      </section>
 
-        {/* Dynamic Hero Showcase Area */}
-        <motion.div 
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.5 }}
-          className="mt-12 lg:mt-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
-        >
-          {/* Main Visual Image & Active Sector Preview (Left 7 Cols) */}
-          <div className="lg:col-span-7 relative">
-            <div className="relative rounded-[8px] overflow-hidden shadow-2xl border border-border bg-card">
-              
-              {/* Window Bar header */}
-              <div className="bg-muted/80 backdrop-blur-md px-4 py-3 border-b border-border flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-red-500/80" />
-                  <div className="w-3 h-3 rounded-full bg-amber-500/80" />
-                  <div className="w-3 h-3 rounded-full bg-emerald-500/80" />
-                  <span className="ml-2 text-xs font-mono text-muted-foreground hidden sm:inline">
-                    plataforma-estudos.ao/{selectedSector.id}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-xs font-semibold px-2.5 py-1 rounded-md bg-background/80 border border-border">
-                  <span>{selectedSector.icon}</span>
-                  <span className={selectedSector.color}>{selectedSector.badge}</span>
-                </div>
-              </div>
 
-              {/* Image with Dynamic Glow Overlay */}
-              <div className="relative aspect-16/10 bg-slate-900 group overflow-hidden">
-                <img
-                  src="/assets/images/herobanner.png"
-                  alt={`Preparação para ${selectedSector.badge}`}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                />
-                
-                {/* Sector Specific Info Overlay Banner */}
-                <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-slate-950 via-slate-950/80 to-transparent p-6 text-white">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-2 text-amber-400 font-semibold text-xs tracking-wider uppercase mb-1">
-                        <TrendingUp className="w-4 h-4" />
-                        Mais Procurado em 2026
-                      </div>
-                      <h3 className="text-xl font-bold text-white">
-                        {selectedSector.badge}
-                      </h3>
-                      <p className="text-sm text-slate-300 mt-1">
-                        {selectedSector.description}
-                      </p>
-                    </div>
-
-                    <button 
-                      onClick={() => router.push('/onboarding-contest-selection-screen')}
-                      className="inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-white font-medium px-4 py-2.5 rounded-lg text-sm transition-colors shrink-0 shadow-lg"
-                    >
-                      Estudar Este Edital
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Floating Glass Widget 1: Daily Target Ring */}
-            <motion.div 
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.8 }}
-              className="absolute -top-6 -left-4 sm:-left-6 bg-card/90 backdrop-blur-xl border border-border/80 p-4 rounded-[8px] shadow-2xl hidden sm:flex items-center gap-3.5 z-20 max-w-52.5"
-            >
-              <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
-                <svg className="w-12 h-12 -rotate-90">
-                  <circle cx="24" cy="24" r="18" className="stroke-muted fill-none stroke-4" />
-                  <circle cx="24" cy="24" r="18" className="stroke-primary fill-none stroke-4" strokeDasharray="113" strokeDashoffset="18" strokeLinecap="round" />
-                </svg>
-                <span className="absolute text-xs font-bold text-foreground">85%</span>
-              </div>
-              <div>
-                <p className="text-xs font-medium text-muted-foreground">Meta Diária</p>
-                <p className="text-sm font-bold text-foreground">42 / 50 Questões</p>
-                <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">🔥 7 Dias Seguidos</span>
-              </div>
-            </motion.div>
-
-            {/* Floating Glass Widget 2: IA Hint Bubble */}
-            <motion.div 
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.9 }}
-              className="absolute -bottom-6 -right-4 sm:-right-6 bg-card/95 backdrop-blur-xl border border-border/80 p-4 rounded-[8px] shadow-2xl z-20 max-w-xs hidden sm:block"
-            >
-              <div className="flex items-start gap-3">
-                <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
-                  <Lightbulb className="w-5 h-5" />
-                </div>
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-foreground">Dica IA de Estudo</span>
-                    <span className="text-[10px] text-muted-foreground font-mono">Agora</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-snug">
-                    Foque no <strong className="text-foreground">Decreto Presidencial n.º 102/20</strong> para exames da Administração Pública.
-                  </p>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-
-          {/* Interactive Question Practice Card Widget (Right 5 Cols) */}
-          <div className="lg:col-span-5">
-            <div className="bg-card border border-border/80 rounded-[8px] p-6 shadow-xl relative overflow-hidden backdrop-blur-md">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl pointer-events-none" />
-
-              <div className="flex items-center justify-between mb-4">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
-                  <Brain className="w-3.5 h-3.5" />
-                  Teste Interativo Rápido
-                </span>
-                <span className="text-xs font-mono text-muted-foreground">Questão #104</span>
-              </div>
-
-              <h4 className="text-base font-bold text-foreground leading-snug mb-4">
-                {sampleQuiz.question}
-              </h4>
-
-              <div className="space-y-2.5 mb-5">
-                {sampleQuiz.options.map((option) => {
-                  const isSelected = selectedAnswer === option.id;
-                  const isCorrect = option.correct;
-                  
-                  let btnStyle = "bg-muted/50 border-border/80 hover:bg-muted text-foreground";
-                  if (selectedAnswer) {
-                    if (isCorrect) {
-                      btnStyle = "bg-emerald-500/15 border-emerald-500/50 text-emerald-700 dark:text-emerald-300 font-semibold ring-1 ring-emerald-500";
-                    } else if (isSelected) {
-                      btnStyle = "bg-red-500/15 border-red-500/50 text-red-700 dark:text-red-300 font-semibold ring-1 ring-red-500";
-                    }
-                  }
-
-                  return (
-                    <button
-                      key={option.id}
-                      onClick={() => handleSelectAnswer(option.id)}
-                      disabled={selectedAnswer !== null}
-                      className={`w-full text-left p-3 rounded-xl border text-sm transition-all duration-200 flex items-center justify-between gap-3 ${btnStyle}`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${
-                          isSelected || (selectedAnswer && isCorrect)
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-card border border-border text-muted-foreground'
-                        }`}>
-                          {option.id}
-                        </span>
-                        <span className="line-clamp-2">{option.text}</span>
-                      </div>
-                      {selectedAnswer && isCorrect && (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Explanation section when answered */}
-              <AnimatePresence>
-                {showExplanation && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="p-3.5 rounded-xl bg-muted/70 border border-border/80 space-y-2 mb-4"
-                  >
-                    <div className="flex items-center justify-between text-xs font-bold text-foreground">
-                      <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-                        <CheckCircle2 className="w-4 h-4" />
-                        Resposta Correta: Opção B (+10 XP)
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      {sampleQuiz.explanation}
-                    </p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              <div className="flex items-center justify-between pt-2 border-t border-border/60">
-                {selectedAnswer ? (
-                  <button
-                    onClick={handleResetQuiz}
-                    className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground font-medium transition-colors"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Tentar Novamente
-                  </button>
-                ) : (
-                  <span className="text-xs text-muted-foreground">
-                    Selecione uma opção para testar seus conhecimentos
-                  </span>
-                )}
-
-                <button
-                  onClick={() => router.push('/onboarding-contest-selection-screen')}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
-                >
-                  Ver +10.000 Questões
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Live Metrics Grid */}
         <div className="mt-16 md:mt-24 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           {stats.map((stat, idx) => {
@@ -697,9 +359,6 @@ const HeroSection: React.FC = () => {
       <div className="py-20 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-14 space-y-3">
-            <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider">
-              Casos de Sucesso
-            </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
               Quem Estuda Conosco É Aprovado
             </h2>
@@ -725,7 +384,7 @@ const HeroSection: React.FC = () => {
                     ))}
                   </div>
                   <p className="text-sm text-foreground/90 italic leading-relaxed">
-                    "{t.comment}"
+                    &ldquo;{t.comment}&rdquo;
                   </p>
                 </div>
 
@@ -758,8 +417,7 @@ const HeroSection: React.FC = () => {
 
             <div className="relative z-10 max-w-3xl mx-auto space-y-6">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold backdrop-blur-md">
-                <Sparkles className="w-4 h-4 text-amber-400" />
-                Início Imediato Sem Custo
+                Início Imediato  Sem Custo
               </span>
 
               <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight">

@@ -106,8 +106,9 @@ export default function OfflineManager() {
     // Register Service Worker
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker
-        .register('/sw.js')
-        .then((reg) => {
+        .register('/sw.js', { updateViaCache: 'none' })
+        .then(async (reg) => {
+          await reg.update();
           console.log('[SW] Service Worker registrado com sucesso:', reg.scope);
         })
         .catch((err) => {

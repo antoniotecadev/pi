@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { loadQuizHistory } from '@/lib/quiz-history';
 import {
   BookOpen,
   CheckCircle2,
@@ -562,10 +564,17 @@ export const contestRoadmaps: ContestRoadmapData[] = [
 interface StudyRoadmapProps {
   activeContestId?: string;
   onContestSelect?: (contestId: string) => void;
+  onSimuladoSelect?: () => void;
 }
 
-export default function StudyRoadmap({ activeContestId = 'minint', onContestSelect }: StudyRoadmapProps) {
+export default function StudyRoadmap({ activeContestId = 'minint', onContestSelect, onSimuladoSelect }: StudyRoadmapProps) {
   const router = useRouter();
+  const quizHistoryQuery = useQuery({
+    queryKey: ['quiz-history', 'roadmap'],
+    queryFn: loadQuizHistory,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
 
   const [selectedContestId, setSelectedContestId] = useState<string>(activeContestId);
   const [filterFase, setFilterFase] = useState<number>(0); // 0 = todas
@@ -589,21 +598,6 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
     return {};
   });
 
-  // User material progress status mapping state
-  const [materialStatusMap, setMaterialStatusMap] = useState<Record<string, 'pendente' | 'em_progresso' | 'concluido'>>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('preparacao_roadmap_status_map');
-      if (saved) {
-        try {
-          return JSON.parse(saved);
-        } catch (e) {
-          console.error(e);
-        }
-      }
-    }
-    return {};
-  });
-
   const [prevActiveId, setPrevActiveId] = useState(activeContestId);
   if (activeContestId && activeContestId !== prevActiveId) {
     setPrevActiveId(activeContestId);
@@ -617,24 +611,25 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
     }
   }, [customMaterials]);
 
-  // Persist status map
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('preparacao_roadmap_status_map', JSON.stringify(materialStatusMap));
-    }
-  }, [materialStatusMap]);
-
   const currentContest = contestRoadmaps.find(c => c.id === selectedContestId) || contestRoadmaps[0];
   const primaryAccent = '#6D28D9';
+
+  const contestHistory = (quizHistoryQuery.data ?? []).filter(entry => entry.contestId === selectedContestId);
+  const getMaterialStatus = (material: RoadmapMaterial): RoadmapMaterial['status'] => {
+    const related = contestHistory.filter(entry => {
+      if (material.capituloRef) return entry.chapterId === material.capituloRef || entry.chapterId.endsWith(`-${material.capituloRef}`);
+      return entry.chapterTitle.toLowerCase().includes(material.titulo.toLowerCase().slice(0, 24));
+    });
+    if (related.length === 0) return 'pendente';
+    const accuracy = related.reduce((sum, entry) => sum + entry.pct, 0) / related.length;
+    return accuracy >= 70 ? 'concluido' : 'em_progresso';
+  };
 
   // Combine default contest materials with user custom materials
   const allCurrentMaterials: RoadmapMaterial[] = [
     ...currentContest.materiais,
     ...(customMaterials[selectedContestId] || [])
-  ].map(mat => {
-    const overrideStatus = materialStatusMap[mat.id];
-    return overrideStatus ? { ...mat, status: overrideStatus } : mat;
-  });
+  ].map(mat => ({ ...mat, status: getMaterialStatus(mat) }));
 
   // Handle contest switch
   const handleSwitchContest = (contestId: string) => {
@@ -644,39 +639,15 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
     }
   };
 
-  // Toggle material status
-  const handleToggleStatus = (id: string, currentStatus: 'pendente' | 'em_progresso' | 'concluido') => {
-    let nextStatus: 'pendente' | 'em_progresso' | 'concluido' = 'em_progresso';
-    if (currentStatus === 'pendente') {
-      nextStatus = 'em_progresso';
-    } else if (currentStatus === 'em_progresso') {
-      nextStatus = 'concluido';
-    } else {
-      nextStatus = 'pendente';
-    }
-
-    setMaterialStatusMap(prev => ({
-      ...prev,
-      [id]: nextStatus
-    }));
-  };
-
   // Metrics calculations
   const totalMaterialsCount = allCurrentMaterials.length;
   const completedCount = allCurrentMaterials.filter(m => m.status === 'concluido').length;
   const roadmapPct = totalMaterialsCount > 0 ? Math.round((completedCount / totalMaterialsCount) * 100) : 0;
 
   const totalHoursNeeded = allCurrentMaterials.reduce((acc, m) => acc + m.duracaoHoras, 0);
-  const completedHours = allCurrentMaterials
-    .filter(m => m.status === 'concluido')
-    .reduce((acc, m) => acc + m.duracaoHoras, 0);
-  const inProgressHours = allCurrentMaterials
-    .filter(m => m.status === 'em_progresso')
-    .reduce((acc, m) => acc + (m.duracaoHoras * 0.5), 0);
+  const completedHours = contestHistory.reduce((acc, entry) => acc + entry.duracaoSeg / 3600, 0);
 
-  const totalEarnedXp = allCurrentMaterials
-    .filter(m => m.status === 'concluido')
-    .reduce((acc, m) => acc + m.xp, 0);
+  const totalEarnedXp = contestHistory.reduce((acc, entry) => acc + entry.pct * 2, 0);
 
   // Filter materials list
   const filteredMaterials = allCurrentMaterials.filter(item => {
@@ -862,7 +833,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
             <span>Fases Estratégicas da Preparação ({currentContest.fases.length} Etapas)</span>
           </h4>
           <span className="text-xs text-muted-foreground font-500">
-            Horas concluídas: <strong className="text-foreground font-700">{Math.round(completedHours + inProgressHours)}h</strong> / {totalHoursNeeded}h
+            Horas registadas: <strong className="text-foreground font-700">{completedHours.toFixed(1)}h</strong> / {totalHoursNeeded}h
           </span>
         </div>
 
@@ -1061,16 +1032,15 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
                     </div>
 
                     <div className="flex items-center gap-2">
-                      {/* Status Toggle Button */}
-                      <button
-                        onClick={() => handleToggleStatus(material.id, material.status)}
-                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-700 transition-all cursor-pointer border ${isConcluido
+                      {/* Status calculated from the real quiz history */}
+                      <span
+                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-700 border ${isConcluido
                           ? 'bg-primary text-primary-foreground border-primary hover:opacity-95'
                           : isEmProgresso
                             ? 'bg-primary/80 text-primary-foreground border-primary/60 hover:opacity-95'
                             : 'bg-muted border-border text-muted-foreground hover:text-foreground'
                           }`}
-                        title="Clique para alterar o estado de conclusão do material"
+                        title="Estado calculado a partir do seu histórico de quizzes"
                       >
                         {isConcluido ? (
                           <>
@@ -1088,15 +1058,21 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
                             <span>Pendente</span>
                           </>
                         )}
-                      </button>
+                      </span>
 
                       {/* Primary Action Button */}
                       <button
-                        onClick={() => router.push('/smart-reader-interface')}
+                        onClick={() => {
+                          if (material.tipo === 'simulado' && onSimuladoSelect) {
+                            onSimuladoSelect();
+                            return;
+                          }
+                          router.push('/smart-reader-interface');
+                        }}
                         className="flex items-center gap-1 bg-primary text-primary-foreground hover:opacity-90 text-xs font-700 px-3 py-1.5 rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer"
-                        title="Acessar material no Leitor Inteligente"
+                        title={material.tipo === 'simulado' ? 'Iniciar sessão de exame' : 'Acessar material no Leitor Inteligente'}
                       >
-                        <span>Estudar</span>
+                        <span>{material.tipo === 'simulado' ? 'Iniciar Exame' : 'Estudar'}</span>
                         <ChevronRight size={13} />
                       </button>
                     </div>

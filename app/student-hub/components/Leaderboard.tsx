@@ -24,6 +24,7 @@ interface LeaderboardProps {
   userEmail?: string;
   userName?: string | null;
   userLocation?: string | null;
+  showCurrentUser?: boolean;
 }
 
 type RankingApiEntry = {
@@ -43,10 +44,12 @@ export default function Leaderboard({
   userEmail = 'antoniojosebuaioteca@gmail.com',
   userName,
   userLocation,
+  showCurrentUser = true,
 }: LeaderboardProps) {
   type FilterType = 'performance' | 'consistency' | 'xp';
   const [activeFilter, setActiveFilter] = useState<FilterType>('performance');
   const [communityCompetitors, setCommunityCompetitors] = useState<Competitor[]>([]);
+  const [previousRanking, setPreviousRanking] = useState<Competitor[]>([]);
 
   const readCachedRanking = () => {
     if (typeof window === 'undefined') return [] as Competitor[];
@@ -79,8 +82,10 @@ export default function Leaderboard({
       }
 
       try {
+        const previous = readCachedRanking();
         const response = await fetch('/api/ranking', { signal: controller.signal });
         if (!response.ok) {
+          setPreviousRanking(readCachedRanking());
           setCommunityCompetitors(readCachedRanking());
           return;
         }
@@ -98,6 +103,7 @@ export default function Leaderboard({
           avatarSeed: item.avatarSeed?.trim() || String.fromCharCode(65 + (index % 26)),
         }));
 
+        setPreviousRanking(previous);
         setCommunityCompetitors(mapped);
         writeCachedRanking(mapped);
       } catch (error) {
@@ -142,7 +148,9 @@ export default function Leaderboard({
       isCurrentUser: true,
     };
 
-    const combined = [...communityCompetitors, currentUser];
+    const combined = showCurrentUser
+      ? [...communityCompetitors, currentUser]
+      : communityCompetitors;
 
     // Sort based on active filter
     if (activeFilter === 'performance') {
@@ -160,7 +168,7 @@ export default function Leaderboard({
     }
 
     return combined;
-  }, [activeFilter, communityCompetitors, userQuizAverage, userStreak, userXp, userNickname, userLocationLabel]);
+  }, [activeFilter, communityCompetitors, userQuizAverage, userStreak, userXp, userNickname, userLocationLabel, showCurrentUser]);
 
   const userRank = useMemo(() => {
     return rankedList.findIndex(item => item.isCurrentUser) + 1;
@@ -175,8 +183,12 @@ export default function Leaderboard({
 
   const runnerUps = rankedList.slice(3, 10);
 
-  // Neutral trend until we persist real rank deltas.
   const getTrend = (id: string) => {
+    const currentPosition = rankedList.findIndex(item => item.id === id);
+    const previousPosition = previousRanking.findIndex(item => item.id === id);
+    if (currentPosition < 0 || previousPosition < 0) return 'same';
+    if (currentPosition < previousPosition) return 'up';
+    if (currentPosition > previousPosition) return 'down';
     return 'same';
   };
 
@@ -324,6 +336,13 @@ export default function Leaderboard({
               </div>
             );
           })}
+          {podium.length === 0 && (
+            <div className="col-span-3 rounded-xl border border-dashed border-border p-8 text-center">
+              <Trophy size={24} className="mx-auto mb-2 text-muted-foreground" />
+              <p className="text-sm font-bold text-foreground">Ranking ainda sem resultados</p>
+              <p className="mt-1 text-xs text-muted-foreground">Responda a um quiz para entrar no pódio.</p>
+            </div>
+          )}
         </div>
 
         {/* List of Runners-up (Ranks 4-10) */}
@@ -333,7 +352,7 @@ export default function Leaderboard({
           </span>
 
           <AnimatePresence mode="popLayout">
-            {runnerUps.map((competitor, idx) => {
+            {runnerUps.length > 0 ? runnerUps.map((competitor, idx) => {
               const globalRank = idx + 4;
               const trend = getTrend(competitor.id);
 
@@ -409,7 +428,11 @@ export default function Leaderboard({
                   </div>
                 </motion.div>
               );
-            })}
+            }) : (
+              <div className="rounded-xl border border-dashed border-border p-4 text-center">
+                <p className="text-xs text-muted-foreground">Ainda não existem outros candidatos no ranking.</p>
+              </div>
+            )}
           </AnimatePresence>
         </div>
       </div>

@@ -2,18 +2,19 @@
 
 import React from 'react';
 import { Sparkles } from 'lucide-react';
-import { isPremiumActive } from '@/lib/premium';
 
 interface PremiumBadgeProps {
+  isPremium?: boolean;
   size?: 'sm' | 'md' | 'lg';
   showIcon?: boolean;
 }
 
 export default function PremiumBadge({
+  isPremium = false,
   size = 'sm',
   showIcon = true,
 }: PremiumBadgeProps) {
-  const premium = isPremiumActive();
+  const premium = isPremium;
 
   if (!premium) return null;
 

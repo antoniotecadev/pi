@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 export interface ExamTimerWidgetProps {
   className?: string;
   onTimerComplete?: () => void;
+  autoStartToken?: number;
 }
 
 function getSavedTimerState() {
@@ -31,7 +32,7 @@ function getSavedTimerState() {
   }
 }
 
-export default function ExamTimerWidget({ className = '', onTimerComplete }: ExamTimerWidgetProps) {
+export default function ExamTimerWidget({ className = '', onTimerComplete, autoStartToken = 0 }: ExamTimerWidgetProps) {
   const [isOpen, setIsOpen] = useState(false);
   
   const [durationMinutes, setDurationMinutes] = useState<number>(() => {
@@ -77,6 +78,25 @@ export default function ExamTimerWidget({ className = '', onTimerComplete }: Exa
   const [isMinimizedBar, setIsMinimizedBar] = useState<boolean>(false);
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    if (!autoStartToken) return;
+
+    const timer = window.setTimeout(() => {
+      const examMinutes = 90;
+      const examQuestions = 60;
+      setDurationMinutes(examMinutes);
+      setTargetQuestions(examQuestions);
+      setTimeLeft(examMinutes * 60);
+      setIsOpen(true);
+      setIsRunning(true);
+      toast.success('Sessão de exame iniciada!', {
+        description: `Tens ${examMinutes} minutos para resolver ${examQuestions} questões.`,
+      });
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [autoStartToken]);
 
   // Web Audio API Synthesizer for soft alert ticks & completion chime
   const playAlarmSound = useCallback(() => {

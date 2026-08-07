@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { CheckCircle2, Clock, Copy, Check } from 'lucide-react';
+import { Building2, CheckCircle2, Clock, Copy, Check, Globe2, Smartphone } from 'lucide-react';
 import { PAYMENT_METHODS, type PaymentMethod } from '@/lib/premium';
 
 interface PaymentMethodsProps {
@@ -21,10 +21,24 @@ export default function PaymentMethods({
     <div className="space-y-3">
       {PAYMENT_METHODS.map((method) => {
         const isSelected = selected === method.id;
+        const MethodIcon = method.id === 'paypal'
+          ? Globe2
+          : method.id === 'express' || method.id === 'unitel'
+            ? Smartphone
+            : Building2;
         return (
-          <button
+          <div
             key={method.id}
             onClick={() => onSelect(method.id)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onSelect(method.id);
+              }
+            }}
+            role="button"
+            tabIndex={0}
+            aria-pressed={isSelected}
             className={`w-full text-left border rounded-xl p-4 transition-all ${
               isSelected
                 ? 'border-primary bg-primary/5 shadow-sm'
@@ -34,7 +48,9 @@ export default function PaymentMethods({
             {/* Header */}
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-3">
-                <span className="text-2xl">{method.icon}</span>
+                <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                  <MethodIcon size={19} strokeWidth={1.8} />
+                </span>
                 <div>
                   <p className="font-700 text-foreground text-sm">{method.name}</p>
                   {method.badge && (
@@ -105,11 +121,11 @@ export default function PaymentMethods({
                 }`}
               >
                 {method.isInstant
-                  ? '⚡ Pagamento instantâneo — código enviado em minutos'
-                  : '⏳ Entre bancos: até 24h | Mesmo banco: instantâneo'}
+                  ? 'Confirme o prazo junto da instituição financeira'
+                  : 'O prazo de confirmação depende dos bancos envolvidos'}
               </span>
             </div>
-          </button>
+          </div>
         );
       })}
     </div>

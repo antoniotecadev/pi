@@ -3,10 +3,10 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, Sparkles, ArrowRight } from 'lucide-react';
-import { isPremiumActive } from '@/lib/premium';
 
 interface PremiumGateProps {
   children: React.ReactNode;
+  isPremium?: boolean;
   /** Se true, mostra o conteúdo mesmo sem premium (para preview) */
   showPreview?: boolean;
   /** Texto personalizado para o bloqueio */
@@ -15,11 +15,14 @@ interface PremiumGateProps {
 
 export default function PremiumGate({
   children,
+  isPremium = false,
   showPreview = false,
   message = 'Este conteúdo está disponível apenas para assinantes Premium.',
 }: PremiumGateProps) {
   const router = useRouter();
-  const premium = isPremiumActive();
+  // A autorização Premium deve ser fornecida pelo servidor; o componente
+  // não confia em localStorage para desbloquear conteúdo.
+  const premium = isPremium;
 
   if (premium) {
     return <>{children}</>;

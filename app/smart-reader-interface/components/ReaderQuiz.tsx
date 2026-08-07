@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { CheckCircle2, XCircle, ArrowRight, Trophy, RotateCcw, Lock, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { getContestQuizQuestions, getContestSubCareerQuizzes } from '@/data/contest-materials';
-import { isPremiumActive } from '@/lib/premium';
 import { saveQuizResult, newQuizEntryId, contestSiglaById } from '@/lib/quiz-history';
 import type { QuizHistoryEntry } from '@/lib/quiz-history';
 
@@ -23,11 +22,12 @@ interface ReaderQuizProps {
   chapterTitle?: string;
   subCareerKey?: string;
   initialIsPremium?: boolean;
+  onComplete?: () => void;
 }
 
 type AnswerState = 'unanswered' | 'correct' | 'wrong';
 
-export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01', chapterTitle, subCareerKey, initialIsPremium = false }: ReaderQuizProps) {
+export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01', chapterTitle, subCareerKey, initialIsPremium = false, onComplete }: ReaderQuizProps) {
   const router = useRouter();
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentQ, setCurrentQ] = useState(0);
@@ -36,24 +36,15 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
   const [showExplanation, setShowExplanation] = useState<Record<string, boolean>>({});
   const [finished, setFinished] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [isPremium, setIsPremium] = useState(false);
+  const [isPremium, setIsPremium] = useState(initialIsPremium);
   const startedAtRef = useRef<number>(0);
   const savedRef = useRef(false);
-
-  function sourceCategoryForContest(id: string) {
-    if (id === 'mintrans') return 'mintrans-transportes';
-    if (id === 'minint') return 'minint-seguranca';
-    if (id === 'minsa') return 'minsa-saude';
-    if (id === 'med') return 'med-educacao';
-    return 'geral';
-  }
 
   useEffect(() => {
     let cancelled = false;
     startedAtRef.current = Date.now();
     savedRef.current = false;
-    const premium = initialIsPremium || isPremiumActive();
-    setIsPremium(premium);
+    const premium = initialIsPremium;
     async function loadQuestions() {
       // Prefer the specific quizzes already written for the chapter.
       let loadedQuestions: Question[] = [];
@@ -69,21 +60,6 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
         }));
       }
       if (loadedQuestions.length === 0) loadedQuestions = getContestQuizQuestions(contestId, chapterId);
-
-      // Complete short quizzes with questions automatically catalogued from
-      // perguntas_limpo.md, using the category recommended for the contest.
-      try {
-        const category = sourceCategoryForContest(contestId);
-        const response = await fetch(`/api/question-bank?category=${category}&seed=${encodeURIComponent(`${contestId}:${chapterId}:${subCareerKey || ''}`)}&limit=8`);
-        if (response.ok) {
-          const data = await response.json();
-          const existingIds = new Set(loadedQuestions.map(q => q.id));
-          const imported = (data.questions || []).filter((q: Question) => !existingIds.has(q.id));
-          loadedQuestions = [...loadedQuestions, ...imported];
-        }
-      } catch {
-        // The built-in chapter quiz remains available if the catalog endpoint is offline.
-      }
 
       if (!cancelled) setQuestions(premium ? loadedQuestions : loadedQuestions.slice(0, 2));
       if (!cancelled) setLoading(false);
@@ -114,6 +90,7 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
     } else {
       persistResult();
       setFinished(true);
+      onComplete?.();
     }
   }
 
@@ -231,7 +208,7 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
             Refazer Quiz
           </button>
           <button
-            onClick={() => router.push('/premium-access-payment-screen')}
+            onClick={() => (onComplete ? onComplete() : router.push('/premium-access-payment-screen'))}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-600 hover:opacity-90 transition-opacity"
           >
             Próximo Capítulo
