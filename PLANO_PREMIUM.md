@@ -19,7 +19,7 @@
 ┌─────────────────────────────────────────────────────────────────┐
 │                  1. ESCOLHA DO PLANO                            │
 │  Utilizador vê comparação Free vs Premium                      │
-  │  Plano único: 500 Kz (acesso completo durante o concurso) │
+  │  Plano único: 1000 Kz (acesso completo durante o concurso) │
 └─────────────────────────────────────────────────────────────────┘
                                │
                                ▼
@@ -82,7 +82,7 @@
 │  │ Nome: António Teca                                  │      │
 │  │ BI: 000123456LA040                                  │      │
 │  │ Tel: 932 359 808                                    │      │
-  │ Plano: Premium (500 Kz)                          │
+  │ Plano: Premium (1000 Kz)                         │
 │  │ Banco: BCI (Transferência Express)                  │      │
 │  │                                                     │      │
 │  │ ⏳ Entre bancos: Aguardar confirmação (até 24h)    │      │

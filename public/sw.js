@@ -1,5 +1,5 @@
-const CACHE_NAME = 'preparacao-app-v1';
-const DYNAMIC_CACHE = 'preparacao-dynamic-v1';
+const CACHE_NAME = 'preparacao-app-v3';
+const DYNAMIC_CACHE = 'preparacao-dynamic-v3';
 const OFFLINE_URLS = [
   '/',
   '/entrar',
@@ -49,6 +49,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // O Service Worker só deve controlar recursos da própria aplicação.
+  // Imagens/CDNs externos devem ser tratados diretamente pelo navegador.
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  // Nunca guardar respostas de API: podem conter sessão, BI, telefone ou
+  // informação administrativa e não devem ser reutilizadas offline.
+  if (url.pathname.startsWith('/api/')) {
+    return;
+  }
+
   // Handle navigation & page HTML requests (Network first, then Cache)
   if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
@@ -56,9 +68,9 @@ self.addEventListener('fetch', (event) => {
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const responseToCache = networkResponse.clone();
-            caches.open(DYNAMIC_CACHE).then((cache) => {
-              cache.put(request, responseToCache);
-            });
+            caches.open(DYNAMIC_CACHE)
+              .then((cache) => cache.put(request, responseToCache))
+              .catch((err) => console.warn('[SW] Falha ao atualizar cache de navegação:', err));
           }
           return networkResponse;
         })
@@ -102,34 +114,61 @@ self.addEventListener('fetch', (event) => {
 
   // Handle static assets & API calls (Stale-while-revalidate / Cache-first)
   event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      const fetchPromise = fetch(request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-            const responseToCache = networkResponse.clone();
-            caches.open(DYNAMIC_CACHE).then((cache) => {
-              cache.put(request, responseToCache);
-            });
-          }
-          return networkResponse;
-        })
-        .catch(() => cachedResponse);
+    (async () => {
+      let cachedResponse = null;
+      try {
+        cachedResponse = await caches.match(request);
+      } catch (err) {
+        console.warn('[SW] Falha ao ler cache:', err);
+      }
 
-      return cachedResponse || fetchPromise;
-    })
+      try {
+        const networkResponse = await fetch(request);
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+          const responseToCache = networkResponse.clone();
+          caches.open(DYNAMIC_CACHE)
+            .then((cache) => cache.put(request, responseToCache))
+            .catch((err) => console.warn('[SW] Falha ao guardar recurso:', err));
+        }
+        return networkResponse;
+      } catch {
+        // respondWith nunca pode receber undefined. Se não houver cache,
+        // devolvemos uma Response válida com erro 503.
+        return cachedResponse || new Response('Recurso indisponível offline.', {
+          status: 503,
+          statusText: 'Service Unavailable',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        });
+      }
+    })()
   );
 });
 
 // Listen for custom message to cache explicit materials
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'PRE_CACHE_MATERIAL') {
-    const urlsToCache = event.data.urls || [];
-    caches.open(DYNAMIC_CACHE).then((cache) => {
-      cache.addAll(urlsToCache).then(() => {
-        event.ports[0]?.postMessage({ status: 'success', count: urlsToCache.length });
+    const urlsToCache = [...new Set(event.data.urls || [])]
+      .filter((value) => typeof value === 'string')
+      .map((value) => new URL(value, self.location.origin).toString())
+      .filter((value) => new URL(value).origin === self.location.origin);
+
+    event.waitUntil(
+      caches.open(DYNAMIC_CACHE).then(async (cache) => {
+        const results = await Promise.allSettled(
+          urlsToCache.map(async (url) => {
+            const response = await fetch(url, { credentials: 'same-origin' });
+            if (!response.ok) throw new Error(`${response.status} ${url}`);
+            await cache.put(url, response.clone());
+          }),
+        );
+        const failed = results.filter((result) => result.status === 'rejected');
+        event.ports[0]?.postMessage({
+          status: failed.length === 0 ? 'success' : 'partial',
+          count: urlsToCache.length - failed.length,
+        });
       }).catch((err) => {
-        event.ports[0]?.postMessage({ status: 'error', error: err.toString() });
-      });
-    });
+        event.ports[0]?.postMessage({ status: 'error', error: String(err) });
+      }),
+    );
   }
 });
