@@ -192,7 +192,7 @@ export default function AdminUsersPage() {
   const currentPage = Math.min(page, totalPages);
   const paged = filtered.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
   const premiumCount = users.filter((u) => u.isPremium).length;
-
+  console.log(paged);
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between flex-wrap gap-3">

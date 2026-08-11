@@ -21,6 +21,7 @@ import {
   Check,
   Play,
   ShieldAlert,
+  MapPin,
   HeartPulse,
   Briefcase,
   Landmark
@@ -397,7 +398,7 @@ const HeroSection: React.FC = () => {
                   <div>
                     <h4 className="text-sm font-bold text-foreground">{t.name}</h4>
                     <p className="text-xs text-primary font-medium">{t.role}</p>
-                    <span className="text-[10px] text-muted-foreground">📍 {t.location}, Angola</span>
+                    <span className="text-[10px] text-muted-foreground inline-flex items-center gap-1"><MapPin size={10} /> {t.location}, Angola</span>
                   </div>
                 </div>
               </motion.div>

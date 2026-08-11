@@ -13,6 +13,7 @@ const navItems = [
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const adminUser = await getAdminSessionUser();
+  console.log(adminUser);
   if (!adminUser) redirect("/");
 
   return (
