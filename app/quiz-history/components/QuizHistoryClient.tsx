@@ -462,7 +462,7 @@ export default function QuizHistoryClient() {
                                     }`}
                                   >
                                     <span className="font-700 flex-shrink-0 mt-0.5">
-                                      {pergunta.correta ? '✓' : '✗'}
+                                      {pergunta.correta ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
                                     </span>
                                     <div>
                                       <span className="font-700">
@@ -474,7 +474,7 @@ export default function QuizHistoryClient() {
 
                                   {!pergunta.correta && (
                                     <div className="flex items-start gap-2 rounded-lg px-3 py-2 text-xs font-500 bg-green-50 text-green-800">
-                                      <span className="font-700 flex-shrink-0 mt-0.5">✓</span>
+                                      <span className="font-700 flex-shrink-0 mt-0.5"><CheckCircle2 size={14} /></span>
                                       <div>
                                         <span className="font-700">Resposta correcta: </span>
                                         {pergunta.opcaoCorreta}

@@ -185,7 +185,7 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
                 states[questions[i].id] === 'correct' ?'bg-green-100 text-green-700' :'bg-red-100 text-red-700'
               }`}
             >
-              {states[questions[i].id] === 'correct' ? '✓' : '✗'}
+              {states[questions[i].id] === 'correct' ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
             </div>
           ))}
         </div>
@@ -218,7 +218,7 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
 
         {!passed && (
           <p className="text-xs text-amber-600 mt-4 bg-amber-50 rounded-lg p-3">
-            💡 Recomendamos reler o capítulo antes de avançar.
+            <Sparkles size={14} className="inline mr-1" /> Recomendamos reler o capítulo antes de avançar.
           </p>
         )}
 

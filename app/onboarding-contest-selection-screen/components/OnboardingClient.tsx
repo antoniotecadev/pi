@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import AppLogo from '@/components/ui/AppLogo';
 import ThemeToggle from '@/components/ThemeToggle';
+import ContestIcon from '@/components/ui/ContestIcon';
 import { Concurso } from '@/interface/Concurso';
 import { Area } from '@/interface/Area';
 
@@ -368,7 +369,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                             className="w-12 h-12 rounded-[8px] flex items-center justify-center text-2xl mb-4 group-hover:scale-105 transition-transform duration-200"
                             style={{ backgroundColor: c.bgLight }}
                           >
-                            {c.icon}
+                            <ContestIcon name={c.icon} size={22} />
                           </div>
 
                           {/* Sigla & Name */}
@@ -456,7 +457,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
               >
                 <div className="flex items-center gap-3 sm:gap-4 min-w-0 w-full sm:w-auto">
                   <div className="w-14 h-14 rounded-[8px] bg-white/80 dark:bg-slate-900/80 flex items-center justify-center text-3xl shadow-sm">
-                    {selected.icon}
+                    <ContestIcon name={selected.icon} size={28} />
                   </div>
                   <div className="min-w-0">
                     <span
@@ -717,9 +718,9 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
               </p>
 
               {requestSubmitted ? (
-                <div className="p-4 rounded-[8px] bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-center font-bold text-sm">
-                  ✓ Solicitação enviada com sucesso! Nossa equipe analisará em breve.
-                </div>
+                  <div className="p-4 rounded-[8px] bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-center font-bold text-sm inline-flex items-center gap-2 justify-center">
+                    <CheckCircle2 size={16} /> Solicitação enviada com sucesso! Nossa equipe analisará em breve.
+                  </div>
               ) : (
                 <form onSubmit={handleSendRequest} className="space-y-4">
                   <div>
