@@ -468,7 +468,7 @@ export default function AudioLibrary({ isPremium = false }: AudioLibraryProps) {
       toast.info('Removido do Modo Offline', { description: trackTitle });
     } else {
       updated = [...offlineTrackIds, trackId];
-      toast.success('Guardado para Ouvir Offline! 🎧', {
+      toast.success('Guardado para Ouvir Offline!', {
         description: `${trackTitle} está disponível sem ligação à internet.`
       });
     }

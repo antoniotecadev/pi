@@ -232,7 +232,7 @@ export default function DailyStreakWidget({ history = [] }: { history?: QuizHist
                     {streakCount === 0 ? 'Sem Ofensiva' : `${streakCount} Dias Consecutivos`}
                   </span>
                   <h2 className="text-xl sm:text-2xl font-800 text-foreground tracking-tight">
-                    {streakCount >= 7 ? 'Chama Imparável! 🔥' : streakCount >= 3 ? 'Ótimo Ritmo!' : 'Início Promissor!'}
+                    {streakCount >= 7 ? 'Chama Imparável!' : streakCount >= 3 ? 'Ótimo Ritmo!' : 'Início Promissor!'}
                   </h2>
                   <p className="text-xs sm:text-sm text-muted-foreground font-500">
                     {todayCompleted
@@ -291,7 +291,7 @@ export default function DailyStreakWidget({ history = [] }: { history?: QuizHist
                   <div className="my-2.5">
                     {day.completed ? (
                       <div className="w-8 h-8 rounded-full bg-orange-500/20 text-orange-600 dark:text-orange-400 flex items-center justify-center font-800 animate-scale-up">
-                        🔥
+                        <Flame size={14} />
                       </div>
                     ) : (
                       <div className="w-8 h-8 rounded-full bg-muted border border-dashed border-border flex items-center justify-center text-muted-foreground text-xs font-700">

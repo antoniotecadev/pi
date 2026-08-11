@@ -185,7 +185,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
       toast.info('Marcador Removido', { description: `Capítulo ${currentChapterNumero} removido dos favoritos.` });
     } else {
       nextBookmarks = [...bookmarkedChapters, currentChapterNumero];
-      toast.success('Capítulo Marcado! 🔖', { description: `Capítulo ${currentChapterNumero} guardado nos favoritos.` });
+      toast.success('Capítulo Marcado!', { description: `Capítulo ${currentChapterNumero} guardado nos favoritos.` });
     }
     setBookmarkedChapters(nextBookmarks);
     if (typeof window !== 'undefined') {
@@ -340,7 +340,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
     await playTtsChunkSequence(ttsSpeed);
 
     if (isTtsSpeakingRef.current) {
-      toast.success('Áudio-Leitura em Português Iniciada 🎧', {
+      toast.success('Áudio-Leitura em Português Iniciada', {
         description: `A ler o Capítulo ${currentChapterNumero}.`
       });
     }
@@ -1320,7 +1320,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
                       </span>
                     )}
                     {ch.bloqueado && (
-                      <span className="text-[10px] text-amber-500 font-500">🔒 Premium</span>
+                      <span className="inline-flex items-center gap-1 text-[10px] text-amber-500 font-500"><Lock size={11} /> Premium</span>
                     )}
                   </div>
                 </div>
@@ -1717,7 +1717,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
                           className="w-full text-left text-[10px] px-2 py-1.5 rounded-lg hover:bg-primary/5 hover:text-primary transition-colors text-foreground block font-500 truncate"
                           title={item.text}
                         >
-                          🎤 <strong className="font-600">{item.label}</strong>: {item.text}
+                          <Mic size={12} className="inline mr-1" /> <strong className="font-600">{item.label}</strong>: {item.text}
                         </button>
                       ))}
                     </div>
