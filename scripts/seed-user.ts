@@ -55,7 +55,7 @@ async function main() {
       },
     })
 
-    console.log('\n✅ Utilizador criado/atualizado:')
+    console.log('\nUtilizador criado/atualizado:')
     console.log(`id: ${user.id}`)
     console.log(`phone: ${user.phone}`)
     console.log(`bi: ${user.bi}`)
