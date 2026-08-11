@@ -476,7 +476,7 @@ function buildMinintData(): ContestMaterialData {
       bgLight: '#FEF2F2',
       borderColor: '#FECACA',
       textColor: '#7F1D1D',
-      icon: '🛡️',
+      icon: 'ShieldCheck',
       dataExame: '15 de Setembro de 2026',
       diasRestantes: diasAteData('2026-09-15'),
     },
@@ -546,7 +546,7 @@ function buildMedData(): ContestMaterialData {
       bgLight: '#EFF6FF',
       borderColor: '#BFDBFE',
       textColor: '#1E3A8A',
-      icon: '📚',
+      icon: 'BookOpen',
       dataExame: '10 de Novembro de 2026',
       diasRestantes: diasAteData('2026-11-10'),
     },
@@ -616,7 +616,7 @@ function buildMinsaData(): ContestMaterialData {
       bgLight: '#F0FDF4',
       borderColor: '#BBF7D0',
       textColor: '#14532D',
-      icon: '🏥',
+      icon: 'HeartPulse',
       dataExame: '28 de Outubro de 2026',
       diasRestantes: diasAteData('2026-10-28'),
     },
@@ -637,34 +637,34 @@ function buildFallbackData(concursoId: string): ContestMaterialData {
     agt: {
       sigla: 'AGT', nome: 'Autoridade Geral Tributária', area: 'Administração Fiscal',
       color: '#B45309', bgLight: '#FFFBEB', borderColor: '#FDE68A', textColor: '#78350F',
-      icon: '💼', dataExame: '20 de Outubro de 2026',
+      icon: 'Briefcase', dataExame: '20 de Outubro de 2026',
     },
     inss: {
       sigla: 'INSS', nome: 'Instituto Nacional de Segurança Social', area: 'Segurança Social',
       color: '#6D28D9', bgLight: '#F5F3FF', borderColor: '#DDD6FE', textColor: '#4C1D95',
-      icon: '🏛️', dataExame: '05 de Dezembro de 2026',
+      icon: 'Landmark', dataExame: '05 de Dezembro de 2026',
     },
     bna: {
       sigla: 'BNA', nome: 'Banco Nacional de Angola', area: 'Regulação Bancária',
       color: '#0E7490', bgLight: '#ECFEFF', borderColor: '#A5F3FC', textColor: '#164E63',
-      icon: '🏦', dataExame: '18 de Novembro de 2026',
+      icon: 'Building2', dataExame: '18 de Novembro de 2026',
     },
     tribunal: {
       sigla: 'Tribunal', nome: 'Tribunal Supremo', area: 'Poder Judicial',
       color: '#1B3A6B', bgLight: '#EFF6FF', borderColor: '#BFDBFE', textColor: '#1B3A6B',
-      icon: '⚖️', dataExame: '25 de Janeiro de 2027',
+      icon: 'Scale', dataExame: '25 de Janeiro de 2027',
     },
     inefop: {
       sigla: 'INEFOP', nome: 'Instituto Nacional de Emprego e Formação Profissional', area: 'Trabalho e Emprego',
       color: '#065F46', bgLight: '#ECFDF5', borderColor: '#A7F3D0', textColor: '#064E3B',
-      icon: '🎓', dataExame: '15 de Fevereiro de 2027',
+      icon: 'GraduationCap', dataExame: '15 de Fevereiro de 2027',
     },
   };
 
   const info = concursosMap[concursoId] || {
     sigla: 'Concurso', nome: 'Concurso Público', area: 'Função Pública',
     color: '#64748B', bgLight: '#F8FAFC', borderColor: '#E2E8F0', textColor: '#475569',
-    icon: '📋', dataExame: 'A definir',
+    icon: 'ClipboardList', dataExame: 'A definir',
   };
 
   return {

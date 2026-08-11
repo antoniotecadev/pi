@@ -10,7 +10,7 @@ export const concursos: Concurso[] = [
     bgLight: '#FEF2F2',
     borderColor: '#FECACA',
     textColor: '#7F1D1D',
-    icon: '🛡️',
+    icon: 'ShieldCheck',
     destaque: true,
     emDecorrer: true,
     statusTexto: 'Em Decorrer (Inscrições / Fase Ativa)',
@@ -31,7 +31,7 @@ export const concursos: Concurso[] = [
     bgLight: '#F0FDF4',
     borderColor: '#BBF7D0',
     textColor: '#14532D',
-    icon: '🏥',
+    icon: 'HeartPulse',
     emDecorrer: true,
     statusTexto: 'Em Decorrer (Processo Seletivo Aberto)',
     areas: [
@@ -51,7 +51,7 @@ export const concursos: Concurso[] = [
     bgLight: '#EFF6FF',
     borderColor: '#BFDBFE',
     textColor: '#1E3A8A',
-    icon: '📚',
+    icon: 'BookOpen',
     destaque: true,
     emDecorrer: true,
     statusTexto: 'Em Decorrer (Fase de Admissão)',
@@ -73,7 +73,7 @@ export const concursos: Concurso[] = [
     bgLight: '#FFFBEB',
     borderColor: '#FDE68A',
     textColor: '#78350F',
-    icon: '💼',
+    icon: 'Briefcase',
     emDecorrer: false,
     statusTexto: 'Indisponível (Sem Edital Aberto)',
     areas: [
@@ -92,7 +92,7 @@ export const concursos: Concurso[] = [
     bgLight: '#F5F3FF',
     borderColor: '#DDD6FE',
     textColor: '#4C1D95',
-    icon: '🏛️',
+    icon: 'Landmark',
     emDecorrer: false,
     statusTexto: 'Indisponível (Aguardando Novo Edital)',
     areas: [
@@ -110,7 +110,7 @@ export const concursos: Concurso[] = [
     bgLight: '#ECFEFF',
     borderColor: '#A5F3FC',
     textColor: '#164E63',
-    icon: '🏦',
+    icon: 'Building2',
     emDecorrer: false,
     statusTexto: 'Indisponível (Sem Edital Ativo)',
     areas: [
@@ -128,7 +128,7 @@ export const concursos: Concurso[] = [
     bgLight: '#EFF6FF',
     borderColor: '#BFDBFE',
     textColor: '#1B3A6B',
-    icon: '⚖️',
+    icon: 'Scale',
     emDecorrer: false,
     statusTexto: 'Indisponível (Sem Edital Ativo)',
     areas: [
@@ -146,7 +146,7 @@ export const concursos: Concurso[] = [
     bgLight: '#ECFDF5',
     borderColor: '#A7F3D0',
     textColor: '#064E3B',
-    icon: '🎓',
+    icon: 'GraduationCap',
     emDecorrer: false,
     statusTexto: 'Indisponível (Previsão 2026/2027)',
     areas: [
