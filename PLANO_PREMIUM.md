@@ -4,7 +4,7 @@
 
 ---
 
-## ⚠️ Alteração: Plano Único (sem mensal/anual)
+## AVISO: Alteração: Plano Único (sem mensal/anual)
 
 - **Plano Free**: gratuito, acesso aos 3 primeiros capítulos de cada disciplina
 - **Plano Premium**: **plano único** — válido por **todo o ciclo do concurso público**
@@ -36,35 +36,35 @@
 │                  3. MÉTODOS DE PAGAMENTO                        │
 │                                                               │
 │  ┌─────────────────────────────────────────────────────┐      │
-│  │ 📱 TRANSFERÊNCIA EXPRESS (Multicaixa)               │      │
+│  │ TELEMOVEL TRANSFERÊNCIA EXPRESS (Multicaixa)               │      │
 │  │ Telefone: +244 932 359 808                          │      │
-│  │ ⚡ Instantâneo — Código enviado em minutos          │      │
+│  │ RAPIDO: Instantâneo — Código enviado em minutos          │      │
 │  └─────────────────────────────────────────────────────┘      │
 │                                                               │
 │  ┌─────────────────────────────────────────────────────┐      │
-│  │ 🏦 BCI — Banco de Comércio e Indústria             │      │
+│  │ BANCO BCI — Banco de Comércio e Indústria             │      │
 │  │ IBAN: AO06 0005 0000 4285 7705 1019 7              │      │
 │  │ Titular: ANTONIO JOSE BUIO TECA                    │      │
 │  │ ⏳ Entre bancos: até 24h | Mesmo banco: instantâneo│      │
 │  └─────────────────────────────────────────────────────┘      │
 │                                                               │
 │  ┌─────────────────────────────────────────────────────┐      │
-│  │ 🏦 BAI — Banco Angolano de Investimentos           │      │
+│  │ BANCO BAI — Banco Angolano de Investimentos           │      │
 │  │ IBAN: AO06 0040 0000 2048 7492 1010 2              │      │
 │  │ Titular: ANTONIO JOSE BUIO TECA                    │      │
 │  │ ⏳ Entre bancos: até 24h | Mesmo banco: instantâneo│      │
 │  └─────────────────────────────────────────────────────┘      │
 │                                                               │
 │  ┌─────────────────────────────────────────────────────┐      │
-│  │ 📱 UNITEL MONEY                                     │      │
+│  │ TELEMOVEL UNITEL MONEY                                     │      │
 │  │ Entidade: 00930 | Referência: 932 359 808           │      │
-│  │ ⚡ Instantâneo — Código enviado em minutos          │      │
+│  │ RAPIDO: Instantâneo — Código enviado em minutos          │      │
 │  └─────────────────────────────────────────────────────┘      │
 │                                                               │
 │  ┌─────────────────────────────────────────────────────┐      │
-│  │ 🌍 PAYPAL ÁFRICA                                    │      │
+│  │ INTERNACIONAL PAYPAL ÁFRICA                                    │      │
 │  │ Entidade: 10116 | Referência: 932 359 808           │      │
-│  │ ⚡ Instantâneo — Código enviado em minutos          │      │
+│  │ RAPIDO: Instantâneo — Código enviado em minutos          │      │
 │  └─────────────────────────────────────────────────────┘      │
 └─────────────────────────────────────────────────────────────────┘
                                │
@@ -72,7 +72,7 @@
 ┌─────────────────────────────────────────────────────────────────┐
 │                  4. ENVIAR COMPROVATIVO VIA WHATSAPP            │
 │                                                               │
-│  Botão: "📲 Já paguei — Enviar comprovativo"                  │
+│  Botão: "ENVIAR Já paguei — Enviar comprovativo"                  │
 │                                                               │
 │  Abre WhatsApp com mensagem PRÉ-PREENCHIDA:                   │
 │  ┌─────────────────────────────────────────────────────┐      │
@@ -86,7 +86,7 @@
 │  │ Banco: BCI (Transferência Express)                  │      │
 │  │                                                     │      │
 │  │ ⏳ Entre bancos: Aguardar confirmação (até 24h)    │      │
-│  │ ⚡ Mesmo banco/Express: Código enviado em minutos   │      │
+│  │ RAPIDO: Mesmo banco/Express: Código enviado em minutos   │      │
 │  └─────────────────────────────────────────────────────┘      │
 │                                                               │
 │  Utilizador anexa PRINT/PDF do comprovante e ENVIA            │
@@ -102,7 +102,7 @@
 │                                                               │
 │  Se tudo OK → responde com código de activação:               │
 │  ┌─────────────────────────────────────────────────────┐      │
-│  │ ✅ Pagamento confirmado!                            │      │
+│  │ CONFIRMADO Pagamento confirmado!                            │      │
 │  │                                                     │      │
 │  │ Código de activação: ACT-48291K                     │      │
 │  │ Válido por: 24 horas                                │      │
@@ -119,7 +119,7 @@
 │  ┌─────────────────────────────────────────────────────┐      │
 │  │ Código de Activação: [ACT-________]                 │      │
 │  │                                                     │      │
-│  │ [✅ ACTIVAR PREMIUM]                                │      │
+│  │ [CONFIRMADO ACTIVAR PREMIUM]                                │      │
 │  └─────────────────────────────────────────────────────┘      │
 │                                                               │
 │  Após activação:                                               │
@@ -187,7 +187,7 @@ localStorage.setItem('premium_activation', JSON.stringify({
 | **Device fingerprint** | Hash: navigator.userAgent + screen + language + timezone |
 | **Trocar dispositivo** | Enviar WhatsApp para autorizar reset |
 | **Transferência entre bancos** | ⏳ Até 24h para confirmação |
-| **Mesmo banco / Express** | ⚡ Instantâneo — código enviado em minutos |
+| **Mesmo banco / Express** | RAPIDO: Instantâneo — código enviado em minutos |
 
 ---
 
@@ -205,14 +205,14 @@ Plano: {plano} ({preco})
 Método: {metodo}
 
 ⏳ Transferência entre bancos: até 24h
-⚡ Mesmo banco / Express: código em minutos
+RAPIDO: Mesmo banco / Express: código em minutos
 
 Anexo o comprovativo de pagamento.
 ```
 
 ### Resposta do admin (após confirmar pagamento):
 ```
-✅ Pagamento confirmado!
+CONFIRMADO Pagamento confirmado!
 
 Código de activação: ACT-{codigo}
 Válido por: 24 horas
@@ -221,7 +221,7 @@ Dispositivos: 2 (PC + Telemóvel)
 Insira o código no site em:
 https://preparacaointeligente.ao/ativar
 
-Bons estudos! 📚
+Bons estudos! 
 ```
 
 ---
@@ -239,7 +239,7 @@ Bons estudos! 📚
 │                                                             │
 │  2. Limite de Dispositivos                                  │
 │     ├── Máximo: 2 (PC + Telemóvel)                          │
-│     └── Ao tentar 3º: "❌ Limite de dispositivos atingido"  │
+│     └── Ao tentar 3º: "ERRO: Limite de dispositivos atingido"  │
 │                                                             │
 │  3. Verificação Periódica                                   │
 │     ├── A cada 7 dias: verifica fingerprint                 │

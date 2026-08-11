@@ -21,7 +21,8 @@ import {
   Plus,
   Compass,
   GraduationCap,
-  Target
+  Target,
+  X
 } from 'lucide-react';
 
 export interface RoadmapMaterial {
@@ -78,7 +79,7 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     bgLight: '#FEF2F2',
     borderColor: '#FECACA',
     textColor: '#7F1D1D',
-    icon: '🛡️',
+    icon: 'ShieldCheck',
     dataExame: '13 de Setembro de 2026',
     diasRestantes: calculateDaysUntil('2026-09-13'),
     horasTotaisRecomendadas: 50,
@@ -201,7 +202,7 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     bgLight: '#F0FDF4',
     borderColor: '#BBF7D0',
     textColor: '#14532D',
-    icon: '🏥',
+    icon: 'HeartPulse',
     dataExame: '28 de Outubro de 2026',
     diasRestantes: calculateDaysUntil('2026-10-28'),
     horasTotaisRecomendadas: 45,
@@ -284,7 +285,7 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     bgLight: '#EFF6FF',
     borderColor: '#BFDBFE',
     textColor: '#1E3A8A',
-    icon: '📚',
+    icon: 'BookOpen',
     dataExame: '10 de Novembro de 2026',
     diasRestantes: calculateDaysUntil('2026-11-10'),
     horasTotaisRecomendadas: 40,
@@ -355,7 +356,7 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     bgLight: '#FFFBEB',
     borderColor: '#FDE68A',
     textColor: '#78350F',
-    icon: '💼',
+    icon: 'Briefcase',
     dataExame: '20 de Outubro de 2026',
     diasRestantes: calculateDaysUntil('2026-10-20'),
     horasTotaisRecomendadas: 60,
@@ -426,7 +427,7 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     bgLight: '#F5F3FF',
     borderColor: '#DDD6FE',
     textColor: '#4C1D95',
-    icon: '🏛️',
+    icon: 'Landmark',
     dataExame: '05 de Dezembro de 2026',
     diasRestantes: calculateDaysUntil('2026-12-05'),
     horasTotaisRecomendadas: 35,
@@ -497,7 +498,7 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     bgLight: '#ECFEFF',
     borderColor: '#A5F3FC',
     textColor: '#164E63',
-    icon: '🪙',
+    icon: 'Coins',
     dataExame: '18 de Novembro de 2026',
     diasRestantes: calculateDaysUntil('2026-11-18'),
     horasTotaisRecomendadas: 55,
@@ -1097,7 +1098,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
                 onClick={() => setShowAddCustomModal(false)}
                 className="text-muted-foreground hover:text-foreground text-xs font-700 px-2 py-1"
               >
-                ✕
+                <X size={14} />
               </button>
             </div>
 

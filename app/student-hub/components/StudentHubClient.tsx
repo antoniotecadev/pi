@@ -9,6 +9,7 @@ import { getContestMaterialData } from '@/data/contest-materials';
 import type { SubjectProgressData, WeeklyTrendData, QuizScore, ChapterProgress, ActiveContestInfo } from '@/data/contest-materials';
 import { loadQuizHistory } from '@/lib/quiz-history';
 import { readOfflineValue, writeOfflineValue } from '@/lib/offline-store';
+import ContestIcon from '@/components/ui/ContestIcon';
 import {
   LayoutDashboard,
   BookOpen,
@@ -807,7 +808,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
                 className="w-14 h-14 rounded-[8px] flex items-center justify-center text-3xl shadow-sm bg-card"
                 style={{ border: `1px solid ${activeConcurso.color}20` }}
               >
-                {activeConcurso.icon}
+                <ContestIcon name={activeConcurso.icon} size={28} />
               </div>
               <div>
                 <span className="text-xs font-extrabold tracking-widest uppercase block" style={{ color: activeConcurso.color }}>
@@ -1422,7 +1423,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
         {/* Active Contest Card (Compact) */}
         <div className="p-4 mx-4 mb-4 border border-border bg-muted/20 rounded-[8px] space-y-2">
           <div className="flex items-center gap-2">
-            <span className="text-lg">{activeConcurso.icon}</span>
+            <span className="text-lg"><ContestIcon name={activeConcurso.icon} size={18} /></span>
             <div>
               <p className="text-[10px] font-extrabold text-muted-foreground uppercase leading-none">Concurso Ativo</p>
               <p className="text-xs font-bold text-foreground truncate max-w-[130px] mt-0.5">{activeConcurso.sigla}</p>

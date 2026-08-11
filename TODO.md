@@ -18,15 +18,15 @@
     - [x] Professor de Matemática (5 capítulos + 5 quizzes + 1 gap)
     - [x] Professor de Língua Portuguesa (5 capítulos + 5 quizzes + 1 gap)
     - [x] Professor de Ciências Naturais (5 capítulos + 5 quizzes + 1 gap)
-    - [x] Professor de História (5 capítulos + 5 quizzes + 2 gaps) ✅ NOVO
-    - [x] Professor de Geografia (5 capítulos + 5 quizzes + 2 gaps) ✅ NOVO
-    - [x] Professor de Física e Química (5 capítulos + 5 quizzes + 2 gaps) ✅ NOVO
+    - [x] Professor de História (5 capítulos + 5 quizzes + 2 gaps) CONFIRMADO NOVO
+    - [x] Professor de Geografia (5 capítulos + 5 quizzes + 2 gaps) CONFIRMADO NOVO
+    - [x] Professor de Física e Química (5 capítulos + 5 quizzes + 2 gaps) CONFIRMADO NOVO
   - [x] **MININT** - Conteúdos, quizzes e knowledge gaps
     - [x] Polícia Nacional (5 capítulos + 5 quizzes + 2 gaps)
     - [x] SIC (5 capítulos + 5 quizzes + 2 gaps)
     - [x] SME (5 capítulos + 5 quizzes + 2 gaps)
     - [x] SPCB (5 capítulos + 5 quizzes + 2 gaps)
-    - [x] SPE (5 capítulos + 5 quizzes + 2 gaps) ✅ quizzes adicionados
+    - [x] SPE (5 capítulos + 5 quizzes + 2 gaps) CONFIRMADO quizzes adicionados
   - [x] Funções de acesso público (6 funções exportadas)
   - [x] Bugs corrigidos: medPortuguesData (quizzes/gaps), minintSPCBData (gaps), minintSMEData (nome)
 - [x] Integrar `sub-career-content.ts` no `contest-materials.ts`

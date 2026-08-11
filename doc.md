@@ -2282,7 +2282,7 @@ D) TrÃªs	C	TRANSPORTE	17/06/2025 09:09
 B) Formular, executar e controlar a polÃ­tica do Executivo nos domÃ­nios dos transportes e da logÃ­stica.
 C) Supervisionar exclusivamente os serviÃ§os de aviaÃ§Ã£o civil.
 D) Criar empresas privadas de transporte	B	TRANSPORTE	17/06/2025 09:07	
-📄 Ver Perguntas por Categoria
+Ver Perguntas por Categoria
 Escolha a Categoria: 
 simplifica
 #	Pergunta	Opções	Correta	Cabeçalho	Data	Ações
@@ -2406,7 +2406,7 @@ D) Garantem imunidade funcional	B		28/06/2025 11:02
 B) Sistema político
 C) Setor bancário
 D) Tribunal Constitucional	A		28/06/2025 11:02	
-📄 Ver Perguntas por Categoria
+Ver Perguntas por Categoria
 Escolha a Categoria: 
 portugues
 #	Pergunta	Opções	Correta	Cabeçalho	Data	Ações
@@ -2610,7 +2610,7 @@ D) Inexistente	D		28/06/2025 10:57
 B) Coragem
 C) Cadeira
 D) Garrafa	B		28/06/2025 10:57	
-📄 Ver Perguntas por Categoria
+Ver Perguntas por Categoria
 Escolha a Categoria: 
 pgr
 #	Pergunta	Opções	Correta	Cabeçalho	Data	Ações
@@ -3014,7 +3014,7 @@ D) Presidente da Assembleia Nacional	B	PGR	16/06/2025 20:34
 B) OrganizaÃ§Ã£o dos tribunais militares
 C) RepresentaÃ§Ã£o do Estado no exercÃ­cio da aÃ§Ã£o penal
 D) LegislaÃ§Ã£o sobre matÃ©ria eleitoral	C	PGR	16/06/2025 20:33	
-📄 Ver Perguntas por Categoria
+Ver Perguntas por Categoria
 Escolha a Categoria: 
 normas_internacionais
 #	Pergunta	Opções	Correta	Cabeçalho	Data	Ações
@@ -3946,7 +3946,7 @@ D) Provisões	C		21/06/2025 14:56
 B) Políticas contábeis, mudanças e erros
 C) Receitas futuras
 D) Fluxo de caixa	D		21/06/2025 14:56	
-📄 Ver Perguntas por Categoria
+Ver Perguntas por Categoria
 Escolha a Categoria: 
 memorial_agostinho
 #	Pergunta	Opções	Correta	Cabeçalho	Data	Ações
@@ -5162,7 +5162,7 @@ D) Decreto 14/22	B		28/06/2025 21:07
 B) Histórico e cultural
 C) Financeiro
 D) Militar	B		28/06/2025 21:07	
-📄 Ver Perguntas por Categoria
+Ver Perguntas por Categoria
 Escolha a Categoria: 
 matematica
 #	Pergunta	Opções	Correta	Cabeçalho	Data	Ações
@@ -5546,7 +5546,7 @@ D) 80	C	Matemática - Prova de Aptidão	17/06/2025 11:47
 B) 15 cm
 C) 16 cm
 D) 20 cm	C	Matemática - Prova de Aptidão	17/06/2025 11:47	
-📄 Ver Perguntas por Categoria
+Ver Perguntas por Categoria
 Escolha a Categoria: 
 magistratura_judicial
 #	Pergunta	Opções	Correta	Cabeçalho	Data	Ações
@@ -7094,7 +7094,7 @@ D) Direito Civil	C		28/06/2025 13:47
 B) CIPFA
 C) CEJ – Centro de Estudos Judiciais
 D) ISCTE	C		28/06/2025 13:47	
-📄 Ver Perguntas por Categoria
+Ver Perguntas por Categoria
 Escolha a Categoria: 
 lingua_portuguesa
 #	Pergunta	Opções	Correta	Cabeçalho	Data	Ações
@@ -7198,7 +7198,7 @@ D) Florezinha	B		28/06/2025 20:46
 B) Substantivo
 C) Advérbio
 D) Adjetivo	C		28/06/2025 20:46	
-📄 Ver Perguntas por Categoria
+Ver Perguntas por Categoria
 Escolha a Categoria: 
 juventude_desporto
 #	Pergunta	Opções	Correta	Cabeçalho	Data	Ações
@@ -9338,7 +9338,7 @@ D) 13	C		01/08/2025 08:09
 B) 18
 C) 21
 D) 24	A		01/08/2025 08:09	
-3	Se João tem 15 maçãs e dá 6 para Pedro, com quantas maçãs João fica?📄 Ver Perguntas por Categoria
+3	Se João tem 15 maçãs e dá 6 para Pedro, com quantas maçãs João fica?Ver Perguntas por Categoria
 Escolha a Categoria: 
 funcao_publica
 #	Pergunta	Opções	Correta	Cabeçalho	Data	Ações
@@ -10294,7 +10294,7 @@ D) Lei da Nacionalidade	C		28/06/2025 10:55
 B) Apenas às empresas públicas
 C) Aos órgãos e serviços da Administração Pública
 D) Somente ao MAPTSS	C		28/06/2025 10:55	
-📄 Ver Perguntas por Categoria
+Ver Perguntas por Categoria
 Escolha a Categoria: 
 educacao
 #	Pergunta	Opções	Correta	Cabeçalho	Data	Ações
@@ -11750,7 +11750,7 @@ D) Aprendizagem Digital	C		28/06/2025 12:46
 B) Elaboração de materiais para autoformação
 C) Tecnologias na Educação
 D) Supervisão Escolar	B		28/06/2025 12:46	
-📄 Ver Perguntas por Categoria
+Ver Perguntas por Categoria
 Escolha a Categoria: 
 contabilidade_gestao
 #	Pergunta	Opções	Correta	Cabeçalho	Data	Ações
@@ -12450,7 +12450,7 @@ D) Receitas de um exercício	B		19/06/2025 21:04
 B) Gerar folha de pagamentos
 C) Apresentar relatórios de estoque
 D) Fornecer informações úteis sobre o património	D		19/06/2025 21:04	
-📄 Ver Perguntas por Categoria
+Ver Perguntas por Categoria
 Escolha a Categoria: 
 contabilidade_financeira
 #	Pergunta	Opções	Correta	Cabeçalho	Data	Ações
@@ -12614,7 +12614,7 @@ D) Apenas exportações	B		21/06/2025 11:48
 B) Requerimento escrito
 C) Confirmação expressa da AGT
 D) Declaração verbal ao contabilista	C		21/06/2025 11:48	
-📄 Ver Perguntas por Categoria
+Ver Perguntas por Categoria
 Escolha a Categoria: 
 contabilidade financeira
 #	Pergunta	Opções	Correta	Cabeçalho	Data	Ações
@@ -12738,7 +12738,7 @@ D) É ignorado	B		21/06/2025 11:43
 B) Taxa mínima
 C) IVA se houver direito à dedução na aquisição
 D) Reembolso direto	C		21/06/2025 11:43	
-📄 Ver Perguntas por Categoria
+Ver Perguntas por Categoria
 Escolha a Categoria: 
 aipex
 #	Pergunta	Opções	Correta	Cabeçalho	Data	Ações
