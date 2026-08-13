@@ -23,6 +23,7 @@ import {
 import AppLogo from '@/components/ui/AppLogo';
 import ThemeToggle from '@/components/ThemeToggle';
 import ContestIcon from '@/components/ui/ContestIcon';
+import { getSubCareerKeyForArea } from '@/data/contest-materials';
 import { Concurso } from '@/interface/Concurso';
 import { Area } from '@/interface/Area';
 
@@ -106,6 +107,10 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
         localStorage.setItem('preparacao_active_contest', c.id);
         if (c.areas && c.areas.length > 0) {
           localStorage.setItem('preparacao_active_area', c.areas[0].id);
+          const subCareerKey = getSubCareerKeyForArea(c.id, c.areas[0].id);
+          if (subCareerKey) {
+            localStorage.setItem('preparacao_active_sub_career', subCareerKey);
+          }
         }
       }
       setTimeout(() => {
@@ -135,6 +140,12 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
       localStorage.setItem('preparacao_active_contest', selected.id);
       if (selectedArea) {
         localStorage.setItem('preparacao_active_area', selectedArea.id);
+        const subCareerKey = getSubCareerKeyForArea(selected.id, selectedArea.id);
+        if (subCareerKey) {
+          localStorage.setItem('preparacao_active_sub_career', subCareerKey);
+        } else {
+          localStorage.removeItem('preparacao_active_sub_career');
+        }
       }
     }
     setTimeout(() => {
