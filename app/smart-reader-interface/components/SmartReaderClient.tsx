@@ -1418,19 +1418,6 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
                       <Sparkles size={14} />
                       Desbloquear Premium — 1000 Kz
                     </button>
-                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                      <div className="flex -space-x-1">
-                        {[1, 2, 3].map((i) => (
-                          <div
-                            key={`avatar-${i}`}
-                            className="w-5 h-5 rounded-full bg-primary/20 border border-background flex items-center justify-center text-[7px] font-700 text-primary"
-                          >
-                            {['A', 'M', 'J'][i - 1]}
-                          </div>
-                        ))}
-                      </div>
-                      <span>+1.247 alunos activos hoje</span>
-                    </div>
                   </div>
                 </div>
                 {/* Progress indicator showing how many chapters are locked */}

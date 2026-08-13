@@ -102,6 +102,7 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
   });
   const [isMinimizedBar, setIsMinimizedBar] = useState<boolean>(false);
   const [showPsychTest, setShowPsychTest] = useState(false);
+  const [testType, setTestType] = useState<'psicotecnico' | 'trilha'>('psicotecnico');
   const [psychQuestions, setPsychQuestions] = useState<PsychQuestion[]>([]);
   const [psychAnswers, setPsychAnswers] = useState<Record<string, string>>({});
   const [psychIndex, setPsychIndex] = useState(0);
@@ -120,9 +121,9 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
     const score = psychQuestions.reduce((total, question) => total + (psychAnswers[question.id] === question.correta ? 1 : 0), 0);
     setPsychScore(score);
     if (typeof window !== 'undefined') {
-      localStorage.setItem(`preparacao_psychotecnico_${activeContestId}`, JSON.stringify({ score, total: psychQuestions.length, completedAt: new Date().toISOString() }));
+      localStorage.setItem(`preparacao_psychotecnico_${activeContestId}_${testType}`, JSON.stringify({ score, total: psychQuestions.length, completedAt: new Date().toISOString() }));
     }
-  }, [activeContestId, psychAnswers, psychQuestions]);
+  }, [activeContestId, psychAnswers, psychQuestions, testType]);
 
   useEffect(() => {
     if (!showPsychTest || psychFinished || psychTimeLeft <= 0) return;
@@ -144,24 +145,26 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
     setPsychFinished(false);
     setPsychAnswers({});
     setPsychIndex(0);
-    setPsychTimeLeft(20 * 60);
+    setPsychTimeLeft(durationMinutes * 60);
     setShowPsychTest(true);
     try {
-      const categories = psychCategoriesByTrack[activeContestId] || psychCategoriesByTrack.minint;
+      const categories = testType === 'psicotecnico'
+        ? ['matematica-raciocinio']
+        : (psychCategoriesByTrack[activeContestId] || psychCategoriesByTrack.minint);
       const results = await Promise.all(categories.map(async (category) => {
-        const response = await fetch(`/api/question-bank?category=${encodeURIComponent(category)}&limit=20&seed=${encodeURIComponent(`${activeContestId}-${Date.now()}-${category}`)}`);
+        const response = await fetch(`/api/question-bank?category=${encodeURIComponent(category)}&limit=${targetQuestions}&seed=${encodeURIComponent(`${activeContestId}-${Date.now()}-${category}`)}`);
         if (!response.ok) return [] as PsychQuestion[];
         const data = await response.json() as { questions?: PsychQuestion[] };
         return data.questions || [];
       }));
-      const questions = results.flat().sort(() => Math.random() - 0.5).slice(0, 20);
+      const questions = results.flat().sort(() => Math.random() - 0.5).slice(0, targetQuestions);
       setPsychQuestions(questions);
       if (questions.length === 0) {
-        toast.error('Não foi possível carregar o teste psicotécnico.');
+        toast.error('Não foi possível carregar o teste.');
         setShowPsychTest(false);
       }
     } catch {
-      toast.error('Não foi possível carregar o teste psicotécnico.');
+      toast.error('Não foi possível carregar o teste.');
       setShowPsychTest(false);
     } finally {
       setPsychLoading(false);
@@ -446,23 +449,66 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
             </div>
           </div>
 
-          <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
+          <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 space-y-4">
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
                 <Brain size={18} />
               </div>
               <div className="min-w-0 flex-1">
-                <h5 className="text-sm font-800 text-foreground">Teste Psicotécnico</h5>
-                <p className="text-[11px] text-muted-foreground mt-0.5">Raciocínio e atenção adaptados à trilha {activeContestId.toUpperCase()}.</p>
-                <button
-                  onClick={startPsychTest}
-                  className="mt-3 inline-flex items-center gap-2 rounded-xl bg-primary px-3 py-2 text-xs font-800 text-primary-foreground transition-opacity hover:opacity-90 cursor-pointer"
-                >
-                  <Brain size={14} />
-                  Começar teste
-                </button>
+                <h5 className="text-sm font-800 text-foreground">Treino Rápido Focado</h5>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  Pratica com testes adaptados de acordo com os parâmetros configurados.
+                </p>
               </div>
             </div>
+
+            {/* Test Type Tabs */}
+            <div className="flex rounded-xl bg-muted/60 p-1 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setTestType('psicotecnico')}
+                className={`flex-1 py-1.5 rounded-lg font-800 transition-all cursor-pointer text-center ${
+                  testType === 'psicotecnico'
+                    ? 'bg-card text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Psicotécnico
+              </button>
+              <button
+                type="button"
+                onClick={() => setTestType('trilha')}
+                className={`flex-1 py-1.5 rounded-lg font-800 transition-all cursor-pointer text-center ${
+                  testType === 'trilha'
+                    ? 'bg-card text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Baseado na Trilha
+              </button>
+            </div>
+
+            {/* Dynamic Description and Param Info */}
+            <div className="space-y-2 pt-1">
+              <p className="text-[11px] text-muted-foreground leading-normal">
+                {testType === 'psicotecnico'
+                  ? 'Perguntas de lógica, matemática e raciocínio para avaliar a tua atenção e rapidez de raciocínio.'
+                  : `Simulado completo baseado nos conteúdos da trilha do concurso do ${activeContestId.toUpperCase()}.`}
+              </p>
+              
+              <div className="flex items-center gap-2 text-[10px] text-primary/80 font-700 bg-primary/10 border border-primary/20 rounded-lg px-2.5 py-1.5">
+                <Clock size={12} />
+                <span>Configurado: {durationMinutes} min ({targetQuestions} questões)</span>
+              </div>
+            </div>
+
+            <button
+              onClick={startPsychTest}
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-xs font-800 text-primary-foreground transition-opacity hover:opacity-90 cursor-pointer shadow-sm"
+            >
+              <Brain size={14} />
+              Começar {testType === 'psicotecnico' ? 'teste psicotécnico' : 'teste da trilha'}
+            </button>
           </div>
 
           {/* Presets Grid */}
@@ -562,7 +608,11 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
             {psychLoading ? (
               <div className="min-h-64 flex flex-col items-center justify-center gap-3 text-center">
                 <Loader2 size={28} className="text-primary animate-spin" />
-                <p className="text-sm font-800 text-foreground">A preparar o teste da trilha {activeContestId.toUpperCase()}...</p>
+                <p className="text-sm font-800 text-foreground">
+                  {testType === 'psicotecnico'
+                    ? 'A preparar o teste psicotécnico...'
+                    : `A preparar o teste da trilha ${activeContestId.toUpperCase()}...`}
+                </p>
               </div>
             ) : psychFinished ? (
               <div className="text-center py-6 space-y-4">
@@ -580,7 +630,11 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
               <div className="space-y-5">
                 <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
                   <div>
-                    <p className="text-[10px] uppercase tracking-widest text-primary font-900">Teste Psicotécnico · {activeContestId.toUpperCase()}</p>
+                    <p className="text-[10px] uppercase tracking-widest text-primary font-900">
+                      {testType === 'psicotecnico'
+                        ? 'Teste Psicotécnico'
+                        : `Teste da Trilha · ${activeContestId.toUpperCase()}`}
+                    </p>
                     <h3 className="text-lg font-900 text-foreground">Questão {psychIndex + 1} de {psychQuestions.length}</h3>
                   </div>
                   <span className="font-mono text-sm font-900 text-amber-600">{formatPsychTime(psychTimeLeft)}</span>

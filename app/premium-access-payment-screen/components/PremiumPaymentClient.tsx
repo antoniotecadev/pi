@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   CheckCircle2, X, ChevronDown, ChevronUp, Shield, Zap,
-  BookOpen, BarChart3, MessageSquare, Unlock, Star, ArrowLeft,
+  BookOpen, BarChart3, MessageSquare, Unlock, ArrowLeft,
   AlertCircle, Check,
 } from 'lucide-react';
 import AppLogo from '@/components/ui/AppLogo';
@@ -228,11 +228,9 @@ function PlanComparison({ onGetPremium }: { onGetPremium: () => void }) {
 function StatsBanner() {
   return (
     <div className="bg-card border border-border rounded-[8px] p-6 mb-12 shadow-card">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         {[
-          { value: '145.000+', label: 'Candidatos activos', icon: <BookOpen size={18} className="text-primary" /> },
-          { value: '98,2%', label: 'Taxa de satisfação', icon: <Star size={18} className="text-yellow-500" /> },
-          { value: '8 concursos', label: 'Disponíveis agora', icon: <BarChart3 size={18} className="text-green-500" /> },
+          { value: '5 concursos', label: 'Disponíveis agora', icon: <BarChart3 size={18} className="text-green-500" /> },
           { value: '24/7', label: 'Suporte via WhatsApp', icon: <MessageSquare size={18} className="text-blue-500" /> },
         ].map((stat, i) => (
           <div key={`stat-${i}`} className="text-center">
