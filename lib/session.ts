@@ -23,11 +23,10 @@ type SessionUserRow = {
   role: string
 }
 
-export function normalizeBi(bi: string): string | null {
-  const raw = bi.trim().toUpperCase().replace(/\s+/g, '')
-  if (/^\d{9}[A-Z]{2}\d{3}$/.test(raw)) return raw
-  if (/^\d{6,9}$/.test(raw)) return raw
-  return null
+export function normalizeUsername(username: string): string | null {
+  const raw = username.trim().toLowerCase().replace(/\s+/g, '')
+  if (!/^[a-z0-9_]{3,20}$/.test(raw)) return null
+  return raw
 }
 
 export function normalizePhone(phone: string): string | null {
@@ -58,8 +57,8 @@ export async function getSessionUser() {
       s."id" AS "sessionId",
       s."expiresAt",
       u."id",
+      u."username",
       u."phone",
-      u."bi",
       u."name",
       u."avatar",
       u."createdAt",
@@ -83,8 +82,8 @@ export async function getSessionUser() {
   }
   return {
     id: row.id,
+    username: row.username,
     phone: row.phone,
-    bi: row.bi,
     name: row.name,
     avatar: row.avatar,
     createdAt: row.createdAt,
@@ -118,7 +117,7 @@ export async function getActiveSessionUser() {
   return user
 }
 
-export function isAdminLogin(phone: string, bi?: string | null) {
+export function isAdminLogin(phone: string, username?: string | null) {
   const configuredPhones = [process.env.ADMIN_PHONE, process.env.ADMIN_PHONES]
     .filter((value): value is string => Boolean(value))
     .flatMap((value) => value.split(/[\s,;]+/))
@@ -126,10 +125,10 @@ export function isAdminLogin(phone: string, bi?: string | null) {
     .map((value) => normalizePhone(value) || value)
     .filter(Boolean)
 
-  const adminBi = normalizeBi(String(process.env.BI_ADMIN || ''))
-  const normalizedBi = bi ? normalizeBi(bi) : null
+  const adminUsername = String(process.env.ADMIN_USERNAME || '').trim().toLowerCase()
+  const normalizedUsername = username ? normalizeUsername(username) : null
 
-  return configuredPhones.includes(phone) && Boolean(adminBi) && normalizedBi === adminBi
+  return configuredPhones.includes(phone) && Boolean(adminUsername) && normalizedUsername === adminUsername
 }
 
 export async function destroySession() {

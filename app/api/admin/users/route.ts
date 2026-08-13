@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAdminSessionUser } from '@/lib/session'
+import { getRequestClientKey } from '@/lib/rate-limit'
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const sessionUser = await getAdminSessionUser()
     if (!sessionUser) {
@@ -12,8 +13,8 @@ export async function GET() {
     const users = await prisma.$queryRaw`
       SELECT
         "id",
+        "username",
         "phone",
-        "bi",
         "name",
         "avatar",
         "createdAt",
@@ -23,10 +24,25 @@ export async function GET() {
         "accesses",
         "isPremium",
         "premiumActivatedAt",
-        "role"::text AS "role"
+        "role"::text AS "role",
+        "consentAcceptedAt",
+        "consentVersion"
       FROM "User"
       ORDER BY "createdAt" DESC
     `
+
+    // Registo de auditoria: quem consultou a lista de utilizadores.
+    try {
+      await prisma.auditLog.create({
+        data: {
+          adminId: sessionUser.id,
+          action: 'view_users',
+          ip: getRequestClientKey(request, 'view-users'),
+        },
+      })
+    } catch (auditError) {
+      console.error('Falha ao registar consulta de utilizadores na auditoria:', auditError)
+    }
 
     return NextResponse.json({ users })
   } catch (err) {

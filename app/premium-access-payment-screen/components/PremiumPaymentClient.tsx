@@ -458,7 +458,10 @@ export default function PremiumPaymentClient({
           </div>
         </div>
         <p className="text-xs text-muted-foreground mt-4">
-          © 2026 Preparação Inteligente · Luanda, Angola
+          © 2026 Preparação Inteligente · Luanda, Angola ·{' '}
+          <a href="/termos" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">Termos</a>{' '}
+          ·{' '}
+          <a href="/privacidade" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">Privacidade</a>
         </p>
       </div>
     </PageLayout>

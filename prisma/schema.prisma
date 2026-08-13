@@ -9,8 +9,8 @@ datasource db {
 
 model User {
   id                String        @id @default(cuid())
+  username          String        @unique
   phone             String        @unique
-  bi                String?       @unique
   name              String?
   avatar            String?
   createdAt         DateTime      @default(now())
@@ -21,6 +21,8 @@ model User {
   isPremium         Boolean       @default(false)
   premiumActivatedAt DateTime?
   role              Role          @default(USER)
+  consentAcceptedAt DateTime?
+  consentVersion    String?
   audits            AuditLog[]
   sessions          Session[]
   quizResults       QuizResult[]

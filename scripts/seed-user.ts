@@ -10,11 +10,10 @@ function normalizePhone(phone: string): string | null {
   return `244${normalized}`
 }
 
-function normalizeBi(bi: string): string | null {
-  const raw = bi.trim().toUpperCase().replace(/\s+/g, '')
-  if (/^\d{9}[A-Z]{2}\d{3}$/.test(raw)) return raw
-  if (/^\d{6,9}$/.test(raw)) return raw
-  return null
+function normalizeUsername(username: string): string | null {
+  const raw = username.trim().toLowerCase().replace(/\s+/g, '')
+  if (!/^[a-z0-9_]{3,20}$/.test(raw)) return null
+  return raw
 }
 
 async function main() {
@@ -24,17 +23,17 @@ async function main() {
 
   try {
     const rawPhone = (await question('Telefone (ex: 932359808 ou +244932359808): ')).trim()
-    const rawBi = (await question('Número do BI (ex: 000123456LA040): ')).trim()
+    const rawUsername = (await question('Nome de utilizador (3-20 caracteres, letras/números/_): ')).trim()
 
     const phone = normalizePhone(rawPhone)
-    const bi = rawBi ? normalizeBi(rawBi) : null
+    const username = normalizeUsername(rawUsername)
 
     if (!phone) {
       console.error('\nNúmero de telefone inválido. Deve ser do formato 9XXXXXXXX (Angola).')
       process.exit(1)
     }
-    if (rawBi && !bi) {
-      console.error('\nNúmero do BI inválido. Formato esperado ex: 000123456LA040 ou 9-9 dígitos.')
+    if (!username) {
+      console.error('\nNome de utilizador inválido. Use 3-20 caracteres (letras, números ou _).')
       process.exit(1)
     }
 
@@ -44,12 +43,14 @@ async function main() {
       where: { phone },
       create: {
         phone,
-        bi: bi ?? undefined,
+        username,
         lastLogin: new Date(),
         accesses: 1,
+        consentAcceptedAt: new Date(),
+        consentVersion: 'v1-2026-08-13',
       },
       update: {
-        bi: bi ?? undefined,
+        username,
         lastLogin: new Date(),
         accesses: { increment: 1 },
       },
@@ -57,8 +58,8 @@ async function main() {
 
     console.log('\nUtilizador criado/atualizado:')
     console.log(`id: ${user.id}`)
+    console.log(`username: ${user.username}`)
     console.log(`phone: ${user.phone}`)
-    console.log(`bi: ${user.bi}`)
     console.log(`role: ${user.role}`)
   } catch (err) {
     console.error('\nErro ao aceder à base de dados:', err)

@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, LayoutDashboard, ScrollText, ShieldCheck, Users } from "lucide-react";
 import AppLogo from "@/components/ui/AppLogo";
 import ThemeToggle from "@/components/ThemeToggle";
 import { getAdminSessionUser } from "@/lib/session";
@@ -9,12 +9,12 @@ import { getAdminSessionUser } from "@/lib/session";
 const navItems = [
   { href: "/admin", label: "Visão Geral", icon: <LayoutDashboard size={18} /> },
   { href: "/admin/users", label: "Usuários", icon: <Users size={18} /> },
+  { href: "/admin/audit-logs", label: "Auditoria", icon: <ScrollText size={18} /> },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const adminUser = await getAdminSessionUser();
-  console.log(adminUser);
-  if (!adminUser) redirect("/");
+  if (!adminUser) redirect("/admin-login");
 
   return (
     <div className="min-h-screen bg-background text-foreground">

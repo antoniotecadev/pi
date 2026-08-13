@@ -11,8 +11,8 @@ const USER_KEY = 'preparacao_user';
 
 type SessionUser = {
   id: string;
+  username: string;
   phone: string;
-  bi: string | null;
   name: string | null;
   status: string;
   accountType: string;
@@ -20,14 +20,15 @@ type SessionUser = {
   role: string;
 };
 
-function formatBi(raw: string): string {
-  return raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 14);
+function formatUsername(raw: string): string {
+  return raw.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20);
 }
 
 export default function EntryForm() {
   const router = useRouter();
-  const [bi, setBi] = useState('');
+  const [username, setUsername] = useState('');
   const [phone, setPhone] = useState('');
+  const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false);
 
   function persistUser(user: SessionUser) {
@@ -72,8 +73,13 @@ export default function EntryForm() {
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
 
-    if (!bi.trim() || !phone.trim()) {
-      toast.error('Preenche o número do BI e o telefone.');
+    if (!username.trim() || !phone.trim()) {
+      toast.error('Preenche o nome de utilizador e o telefone.');
+      return;
+    }
+
+    if (!consent) {
+      toast.error('É necessário aceitares os Termos e a Política de Privacidade.');
       return;
     }
 
@@ -99,7 +105,7 @@ export default function EntryForm() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bi: bi.replace(/\s/g, ''), phone }),
+        body: JSON.stringify({ username, phone, consent }),
       });
       const data = await res.json();
 
@@ -139,22 +145,22 @@ export default function EntryForm() {
 
           <h1 className="text-xl font-extrabold text-foreground mb-1">Entrar na tua conta</h1>
           <p className="text-xs text-muted-foreground mb-6 leading-relaxed">
-            Usa o teu número de telefone e o BI para entrar. A conta gratuita fica disponível imediatamente; o Premium é activado depois da confirmação do pagamento.
+            Usa o teu nome de utilizador e o número de telefone para entrar. A conta gratuita fica disponível imediatamente; o Premium é activado depois da confirmação do pagamento.
           </p>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-foreground mb-1.5">
-                Número do Bilhete de Identidade
+                Nome de Utilizador
               </label>
               <div className="relative">
                 <CreditCard size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input
-                  value={bi}
-                  onChange={(e) => setBi(formatBi(e.target.value))}
-                  placeholder="000123456LA040"
-                  inputMode="text"
-                  autoCapitalize="characters"
+                  value={username}
+                  onChange={(e) => setUsername(formatUsername(e.target.value))}
+                  placeholder="ex: estudante_2026"
+                  autoCapitalize="none"
+                  autoComplete="username"
                   className="w-full pl-10 pr-3 py-3 bg-muted/40 border border-border rounded-[8px] text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition-all"
                 />
               </div>
@@ -176,6 +182,22 @@ export default function EntryForm() {
               </div>
             </div>
 
+            <label className="flex items-start gap-2.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+                className="mt-0.5 w-4 h-4 accent-primary shrink-0"
+              />
+              <span className="text-[11px] text-muted-foreground leading-relaxed">
+                Li e aceito os{' '}
+                <a href="/termos" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 hover:opacity-80">Termos de Utilização</a>{' '}
+                e a{' '}
+                <a href="/privacidade" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2 hover:opacity-80">Política de Privacidade</a>,
+                incluindo o tratamento do meu número de telefone nos termos da Lei n.º 22/11 (Lei de Protecção de Dados Pessoais de Angola).
+              </span>
+            </label>
+
             <button
               type="submit"
               disabled={loading}
@@ -193,6 +215,11 @@ export default function EntryForm() {
           <p className="text-[11px] text-muted-foreground mt-4 text-center leading-relaxed flex items-center justify-center gap-1">
             <Fingerprint size={11} />
             Pagamento fora da aplicação. O administrador confirma manualmente o acesso Premium.
+          </p>
+
+          <p className="text-[11px] text-muted-foreground mt-2 text-center leading-relaxed">
+            Protecção de dados: o teu número de telefone é tratado nos termos da{' '}
+            <a href="/privacidade" className="text-primary underline underline-offset-2 hover:opacity-80">Política de Privacidade</a>.
           </p>
         </motion.div>
       </div>

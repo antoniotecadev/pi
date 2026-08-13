@@ -8,6 +8,7 @@ type UserStatus = "active" | "inactive" | "banned" | "pending";
 
 type User = {
   id: string;
+  username: string;
   phone: string;
   name: string;
   avatar?: string;
@@ -277,7 +278,7 @@ export default function AdminUsersPage() {
                       )}
                       <div>
                         <div className="font-medium">{u.name}</div>
-                        <div className="text-sm text-muted-foreground">{u.phone}</div>
+                        <div className="text-sm text-muted-foreground">@{u.username || '—'} · {u.phone}</div>
                       </div>
                     </div>
                   </td>

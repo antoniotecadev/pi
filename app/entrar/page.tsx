@@ -42,7 +42,10 @@ export default function EntrarPage() {
       </main>
 
       <footer className="py-6 text-center text-xs text-muted-foreground border-t border-border/60">
-        Ao entrares, o teu histórico de estudos e resultados ficam guardados na tua conta.
+        Ao entrares, o teu histórico de estudos e resultados ficam guardados na tua conta.{' '}
+        <Link href="/termos" className="text-primary underline underline-offset-2">Termos</Link> ·{' '}
+        <Link href="/privacidade" className="text-primary underline underline-offset-2">Privacidade</Link> ·{' '}
+        <Link href="/admin-login" className="text-primary underline underline-offset-2">Acesso de administrador</Link>
       </footer>
     </div>
   );

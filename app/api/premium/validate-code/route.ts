@@ -69,7 +69,14 @@ export async function POST(request: Request) {
       : await prisma.user.findUnique({ where: { phone } });
 
     if (!user) {
-      user = await prisma.user.create({ data: { phone } });
+      user = await prisma.user.create({
+        data: {
+          phone,
+          username: `user${phone.slice(-9)}`,
+          consentAcceptedAt: new Date(),
+          consentVersion: 'v1-2026-08-13',
+        },
+      });
     }
 
     await prisma.user.update({
@@ -87,8 +94,8 @@ export async function POST(request: Request) {
       phone: storedCode.phone,
       user: {
         id: user.id,
+        username: user.username,
         phone: user.phone,
-        bi: user.bi,
         name: user.name,
         isPremium: true,
         role: user.role,

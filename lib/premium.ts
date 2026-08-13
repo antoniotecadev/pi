@@ -5,7 +5,7 @@
 export interface PremiumActivation {
   code: string;
   phone: string;
-  bi: string;
+  username: string;
   name: string;
   plan: 'premium';
   price: string;
@@ -166,7 +166,7 @@ export function getWhatsAppUrl(): string {
 export function generateWhatsAppMessage(params: {
   reference: string;
   name: string;
-  bi: string;
+  username: string;
   phone: string;
   method: PaymentMethod;
   methodName: string;
@@ -176,7 +176,7 @@ export function generateWhatsAppMessage(params: {
     '',
     `REF: ${params.reference}`,
     `Nome: ${params.name}`,
-    `BI: ${params.bi}`,
+    `User: ${params.username}`,
     `Tel: ${params.phone}`,
     `Plano: Premium (${PREMIUM_PRICE})`,
     `Método: ${params.methodName}`,
@@ -205,7 +205,7 @@ const USER_KEY = 'preparacao_user';
 export interface PremiumUser {
   id: string;
   phone: string;
-  bi: string | null;
+  username: string | null;
   name: string | null;
   isPremium: boolean;
   role: string;
@@ -251,7 +251,7 @@ export async function refreshPremiumStatus(): Promise<boolean> {
       const merged: PremiumUser = {
         id: data.user.id,
         phone: data.user.phone,
-        bi: data.user.bi ?? stored?.bi ?? null,
+        username: data.user.username ?? stored?.username ?? null,
         name: data.user.name ?? stored?.name ?? null,
         isPremium: Boolean(data.user.isPremium),
         role: data.user.role ?? stored?.role ?? 'USER',
@@ -326,7 +326,7 @@ export async function activatePremium(code: string): Promise<{ success: boolean;
       writeStoredUser({
         id: validateResult.user.id,
         phone: validateResult.user.phone,
-        bi: validateResult.user.bi ?? stored?.bi ?? null,
+        username: validateResult.user.username ?? stored?.username ?? null,
         name: validateResult.user.name ?? stored?.name ?? pending.name ?? null,
         isPremium: true,
         role: validateResult.user.role ?? stored?.role ?? 'USER',
@@ -338,7 +338,7 @@ export async function activatePremium(code: string): Promise<{ success: boolean;
     const activation: PremiumActivation = {
       code: code.toUpperCase(),
       phone: pending.phone,
-      bi: pending.bi,
+      username: pending.username,
       name: pending.name,
       plan: 'premium',
       price: PREMIUM_PRICE,
@@ -366,7 +366,7 @@ export async function activatePremium(code: string): Promise<{ success: boolean;
 
 export function savePendingActivation(data: {
   name: string;
-  bi: string;
+  username: string;
   phone: string;
   method: PaymentMethod;
 }): void {

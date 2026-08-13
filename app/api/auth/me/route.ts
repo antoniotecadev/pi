@@ -9,8 +9,8 @@ export async function GET() {
     ok: true,
     user: {
       id: user.id,
+      username: user.username,
       phone: user.phone,
-      bi: user.bi,
       name: user.name,
       status: user.status,
       accountType: user.accountType,

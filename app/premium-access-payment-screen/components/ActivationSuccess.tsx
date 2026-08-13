@@ -65,10 +65,7 @@ export default function ActivationSuccess() {
               <span className="font-600 text-foreground">Nome:</span> {premium.name}
             </p>
             <p className="text-xs text-muted-foreground">
-              <span className="font-600 text-foreground">BI:</span> {premium.bi}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              <span className="font-600 text-foreground">Telefone:</span> {premium.phone}
+              <span className="font-600 text-foreground">Utilizador:</span> {premium.username}
             </p>
             <p className="text-xs text-muted-foreground">
               <span className="font-600 text-foreground">Código:</span> {premium.code}
