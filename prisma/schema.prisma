@@ -74,17 +74,6 @@ model PremiumCode {
   @@index([usedAt])
 }
 
-model PhoneVerification {
-  id        String   @id @default(cuid())
-  phone     String
-  code      String
-  expiresAt DateTime
-  attempts  Int      @default(0)
-  consumed  Boolean  @default(false)
-  createdAt DateTime @default(now())
-  bi        String?
-}
-
 model AuditLog {
   id          String   @id @default(cuid())
   adminId     String?

@@ -4,16 +4,13 @@ import prisma from '@/lib/prisma'
 
 export const SESSION_COOKIE = 'pi_session'
 export const SESSION_TTL_DAYS = 30
-export const OTP_TTL_MS = 5 * 60 * 1000
-export const OTP_RESEND_COOLDOWN_MS = 60 * 1000
-export const MAX_OTP_ATTEMPTS = 5
 
 type SessionUserRow = {
   sessionId: string
   expiresAt: Date
   id: string
+  username: string
   phone: string
-  bi: string | null
   name: string | null
   avatar: string | null
   createdAt: Date
