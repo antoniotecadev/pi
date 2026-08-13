@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default async function StudentHubPage() {
   const premiumUser = await getPremiumSessionUser();
   return <StudentHubClient initialIsPremium={Boolean(premiumUser)} initialUser={premiumUser ? {
-    bi: premiumUser.bi,
+    username: premiumUser.username,
     phone: premiumUser.phone,
     name: premiumUser.name,
     isPremium: premiumUser.isPremium,

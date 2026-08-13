@@ -49,3 +49,34 @@ export async function deleteOfflineValue(key: string): Promise<void> {
     // ignore storage failures
   }
 }
+
+const USER_LOCAL_KEYS = ['preparacao_user', 'preparacao_quiz_history', 'preparacao_quiz_history_pending'];
+const USER_DB_KEYS = ['auth-user', 'quiz-history', 'quiz-history-pending'];
+
+export async function clearUserLocalData(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  for (const key of USER_LOCAL_KEYS) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // ignore storage failures
+    }
+  }
+}
+
+export async function logoutUser(): Promise<void> {
+  try {
+    await fetch('/api/auth/logout', { method: 'POST' });
+  } catch {
+    // ignore network errors; local session is cleared regardless
+  }
+  await clearUserLocalData();
+  try {
+    const db = await getDb();
+    for (const key of USER_DB_KEYS) {
+      await db.delete(STORE_NAME, key);
+    }
+  } catch {
+    // ignore storage failures
+  }
+}

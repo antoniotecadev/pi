@@ -23,6 +23,7 @@ import {
 import AppLogo from '@/components/ui/AppLogo';
 import ThemeToggle from '@/components/ThemeToggle';
 import ContestIcon from '@/components/ui/ContestIcon';
+import { logoutUser } from '@/lib/offline-store';
 import {
   getContestMaterialData,
   getContestChapterContent,
@@ -81,7 +82,7 @@ type TabType = 'todos' | 'capitulos' | 'audios';
 type HubTab = 'overview' | 'chapters' | 'roadmap' | 'gap' | 'audio' | 'ranking';
 
 interface SessionUser {
-  bi?: string | null;
+  username?: string | null;
   phone?: string;
   name?: string | null;
   isPremium: boolean;
@@ -514,9 +515,9 @@ export default function FavoritesClient() {
             {user ? (
               <button
                 onClick={async () => {
-                  await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-                  localStorage.removeItem('preparacao_user');
+                  await logoutUser();
                   setUser(null);
+                  router.push('/entrar');
                 }}
                 title="Sair da conta"
                 aria-label="Sair da conta"
@@ -574,16 +575,16 @@ export default function FavoritesClient() {
                   </div>
                   <div className="leading-tight">
                     <p className="text-xs font-extrabold text-foreground">
-                      {user.name || (user.bi ? `BI ${user.bi}` : user.phone)}
+                      {user.name || user.username}
                     </p>
                     <p className="text-[10px] text-muted-foreground">Conta verificada</p>
                   </div>
                 </div>
                 <button
                   onClick={async () => {
-                    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
-                    localStorage.removeItem('preparacao_user');
+                    await logoutUser();
                     setUser(null);
+                    router.push('/entrar');
                   }}
                   title="Sair da conta"
                   className="w-8 h-8 rounded-xl border border-border bg-card text-muted-foreground hover:text-red-500 hover:border-red-300 flex items-center justify-center transition-colors cursor-pointer"

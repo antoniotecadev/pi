@@ -8,7 +8,7 @@ import { jsPDF } from 'jspdf';
 import { getContestMaterialData } from '@/data/contest-materials';
 import type { SubjectProgressData, WeeklyTrendData, QuizScore, ChapterProgress, ActiveContestInfo } from '@/data/contest-materials';
 import { loadQuizHistory } from '@/lib/quiz-history';
-import { readOfflineValue, writeOfflineValue } from '@/lib/offline-store';
+import { readOfflineValue, writeOfflineValue, logoutUser } from '@/lib/offline-store';
 import ContestIcon from '@/components/ui/ContestIcon';
 import {
   LayoutDashboard,
@@ -138,7 +138,7 @@ type TabType = 'overview' | 'chapters' | 'roadmap' | 'gap' | 'audio' | 'ranking'
 
 interface StudentHubClientProps {
   initialIsPremium?: boolean;
-  initialUser?: { bi?: string | null; phone?: string; name?: string | null; isPremium: boolean; role: string } | null;
+  initialUser?: { username?: string | null; phone?: string; name?: string | null; isPremium: boolean; role: string } | null;
 }
 
 export default function StudentHubClient({ initialIsPremium = false, initialUser = null }: StudentHubClientProps) {
@@ -149,7 +149,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
   // Active Contest Selection from LocalStorage
   const [selectedContestId, setSelectedContestId] = useState<string>('minint');
   const [selectedAreaId, setSelectedAreaId] = useState<string | null>(null);
-  const [user, setUser] = useState<{ bi?: string | null; phone?: string; name?: string | null } | null>(initialUser);
+  const [user, setUser] = useState<{ username?: string | null; phone?: string; name?: string | null } | null>(initialUser);
 
   // Navigation Tabs State
   const [activeTab, setActiveTab] = useState<TabType>('overview');
@@ -159,7 +159,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
   const [chapterSearch, setChapterSearch] = useState<string>('');
   const [chapterFilter, setChapterFilter] = useState<'all' | 'completed' | 'in-progress' | 'locked'>('all');
 
-  type SessionUser = { id: string; phone: string; bi?: string | null; name?: string | null; isPremium: boolean; role: string } | null;
+  type SessionUser = { id: string; phone: string; username?: string | null; name?: string | null; isPremium: boolean; role: string } | null;
 
   const authQuery = useQuery<SessionUser>({
     queryKey: ['auth-me'],
@@ -168,7 +168,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
         ? {
           id: 'initial-user',
           phone: initialUser.phone || '',
-          bi: initialUser.bi ?? null,
+          username: initialUser.username ?? null,
           name: initialUser.name ?? null,
           isPremium: initialUser.isPremium,
           role: initialUser.role,
@@ -183,8 +183,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       try {
         const response = await fetch('/api/auth/me');
         if (!response.ok) {
-          const cached = await readOfflineValue<SessionUser>('auth-user');
-          return cached ?? fallback;
+          return fallback;
         }
 
         const data = await response.json() as { ok?: boolean; user?: SessionUser };
@@ -206,7 +205,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       ? {
         id: 'initial-user',
         phone: initialUser.phone || '',
-        bi: initialUser.bi ?? null,
+        username: initialUser.username ?? null,
         name: initialUser.name ?? null,
         isPremium: initialUser.isPremium,
         role: initialUser.role,
@@ -1478,9 +1477,9 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
             {user ? (
               <button
                 onClick={async () => {
-                  await fetch('/api/auth/logout', { method: 'POST' }).catch(() => { });
-                  localStorage.removeItem('preparacao_user');
+                  await logoutUser();
                   setUser(null);
+                  router.push('/entrar');
                 }}
                 title="Sair da conta"
                 aria-label="Sair da conta"
@@ -1562,20 +1561,20 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-border bg-card">
                   <div className="w-6 h-6 rounded-[8px] bg-primary/10 text-primary flex items-center justify-center text-[10px] font-extrabold">
-                    {user.name ? user.name.charAt(0).toUpperCase() : 'BI'}
+                    {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
                   </div>
                   <div className="leading-tight">
                     <p className="text-xs font-extrabold text-foreground">
-                      {user.name || (user.bi ? `BI ${user.bi}` : user.phone)}
+                      {user.name || user.username}
                     </p>
                     <p className="text-[10px] text-muted-foreground">Conta verificada</p>
                   </div>
                 </div>
                 <button
                   onClick={async () => {
-                    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => { });
-                    localStorage.removeItem('preparacao_user');
+                    await logoutUser();
                     setUser(null);
+                    router.push('/entrar');
                   }}
                   title="Sair da conta"
                   className="w-8 h-8 rounded-xl border border-border bg-card text-muted-foreground hover:text-red-500 hover:border-red-300 flex items-center justify-center transition-colors cursor-pointer"
