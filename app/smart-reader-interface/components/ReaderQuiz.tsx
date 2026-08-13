@@ -218,7 +218,7 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
 
         {!passed && (
           <p className="text-xs text-amber-600 mt-4 bg-amber-50 rounded-lg p-3">
-            <Sparkles size={14} className="inline mr-1" /> Recomendamos reler o capítulo antes de avançar.
+           Recomendamos reler o capítulo antes de avançar.
           </p>
         )}
 

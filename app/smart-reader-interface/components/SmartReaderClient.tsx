@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Menu, X, Sun, Moon, Coffee, VolumeX, Play, Pause, Bookmark, BookmarkCheck, CheckCircle2, AlertCircle, ZoomIn, ZoomOut, Settings2, Home, CreditCard, BookOpen, Clock, Target, Eye, EyeOff, Sparkles, Mic, MicOff, FileText, Trash2, Copy, Check, Save, Edit, RefreshCw, Printer, Lock, Crown, ArrowLeft } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Menu, X, Sun, Moon, Coffee, VolumeX, Play, Pause, Bookmark, BookmarkCheck, BookMarked, CheckCircle2, AlertCircle, ZoomIn, ZoomOut, Settings2, Home, CreditCard, BookOpen, Clock, Target, Eye, EyeOff, Sparkles, Mic, MicOff, FileText, Trash2, Copy, Check, Save, Edit, RefreshCw, Printer, Lock, Crown, ArrowLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
 import AppLogo from '@/components/ui/AppLogo';
@@ -11,7 +11,7 @@ import ReaderQuiz from './ReaderQuiz';
 import ProgressRing from './ProgressRing';
 import ExportPdfModal from './ExportPdfModal';
 
-import { getContestMaterialData, getContestChapterContent, getContestQuizQuestions, getContestSubCareerChapterByNumber, getContestSubCareerChapters, getSubCareersForContest } from '@/data/contest-materials';
+import { getContestMaterialData, getContestChapterContent, getContestQuizQuestions, getContestSubCareerChapterByNumber, getContestSubCareerChapters, getSubCareersForContest, getSubCareerKeyForArea } from '@/data/contest-materials';
 import type { ChapterProgress, ActiveContestInfo } from '@/data/contest-materials';
 import type { SubCareerChapter } from '@/data/sub-career-content';
 
@@ -69,7 +69,11 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
     if (typeof window === 'undefined') return;
     setIsPremium(initialIsPremium);
     const savedContestId = localStorage.getItem('preparacao_active_contest') || 'minint';
-    const savedSubCareerKey = localStorage.getItem('preparacao_active_sub_career') || undefined;
+    let savedSubCareerKey = localStorage.getItem('preparacao_active_sub_career') || undefined;
+    if (!savedSubCareerKey) {
+      const savedArea = localStorage.getItem('preparacao_active_area') || undefined;
+      savedSubCareerKey = getSubCareerKeyForArea(savedContestId, savedArea);
+    }
     setContestId(savedContestId);
     setSubCareerKey(savedSubCareerKey);
     const materialData = getContestMaterialData(savedContestId);
@@ -968,7 +972,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
             </button>
 
             <div className="flex items-center gap-2 mr-auto cursor-pointer">
-              <AppLogo size={28} onClick={() => router.push('/')} />
+              <AppLogo size={28} onClick={() => router.push('/smart-reader-interface')} />
               <div className="hidden sm:block">
                 <p className="text-xs text-muted-foreground leading-none">{contestInfo?.sigla || 'MININT'} · {contestInfo?.area || 'Função Pública'}</p>
                 <p className="text-sm font-600 text-foreground leading-tight truncate max-w-55">
@@ -999,6 +1003,15 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
               ) : (
                 <Bookmark size={18} className="text-muted-foreground" />
               )}
+            </button>
+
+            <button
+              onClick={() => router.push('/favoritos')}
+              className="p-2 rounded-lg hover:bg-muted transition-colors cursor-pointer"
+              aria-label="Os Meus Favoritos"
+              title="Os Meus Favoritos"
+            >
+              <BookMarked size={18} className="text-muted-foreground" />
             </button>
 
             <button
@@ -1561,8 +1574,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
             } ${focusMode
               ? 'hidden pointer-events-none'
               : 'xl:relative xl:translate-x-0 xl:pt-0 xl:flex'
-            } ${
-              !focusMode && !notesOpen ? 'xl:hidden' : ''
+            } ${!focusMode && !notesOpen ? 'xl:hidden' : ''
             }`}
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
