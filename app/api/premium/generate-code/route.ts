@@ -26,6 +26,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'Não autorizado' }, { status: 401 });
     }
 
+    // Segunda camada para operações sensíveis: o script CLI envia o secret
+    // no header x-admin-secret. Sem ele, a geração é recusada.
+    const secret = process.env.ADMIN_SECRET;
+    if (secret) {
+      const headerSecret = request.headers.get('x-admin-secret') || '';
+      if (headerSecret !== secret) {
+        return NextResponse.json({ success: false, error: 'Não autorizado' }, { status: 401 });
+      }
+    }
+
     const rate = checkRateLimit(getRequestClientKey(request, 'premium-code-generate'), 20, 60 * 60 * 1000);
     if (!rate.allowed) {
       return NextResponse.json({ success: false, error: 'Limite de geração atingido. Tente mais tarde.' }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter) } });
@@ -33,7 +43,7 @@ export async function POST(request: Request) {
 
     const body = await request.json();
     const phone = normalizePhone(String(body.phone || ''));
-    const reference = String(body.reference || '').trim();
+    const reference = String(body.reference || '').trim().slice(0, 200);
 
     if (!phone) {
       return NextResponse.json({ success: false, error: 'Telefone inválido.' }, { status: 400 });
@@ -65,6 +75,20 @@ export async function POST(request: Request) {
 
     if (!stored) {
       return NextResponse.json({ success: false, error: 'Não foi possível gerar um código único. Tente novamente.' }, { status: 500 });
+    }
+
+    // Registo de auditoria: quem gerou o código e para quem.
+    try {
+      await prisma.auditLog.create({
+        data: {
+          adminId: adminUser.id,
+          targetUserId: null,
+          action: 'generate_code',
+          reason: `${stored.code} → ${phone}`,
+        },
+      })
+    } catch (auditError) {
+      console.error('Falha ao registar geração de código na auditoria:', auditError)
     }
 
     return NextResponse.json({

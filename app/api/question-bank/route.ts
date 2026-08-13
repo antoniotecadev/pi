@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import bank from '@/data/cataloged-questions.json';
+import { getActiveSessionUser } from '@/lib/session';
 
 type CatalogedQuestion = {
   id: string;
@@ -25,6 +26,11 @@ function stableOffset(value: string, length: number) {
 }
 
 export async function GET(req: Request) {
+  const user = await getActiveSessionUser()
+  if (!user) {
+    return NextResponse.json({ error: 'Sessão necessária.' }, { status: 401 })
+  }
+
   const url = new URL(req.url);
   const category = url.searchParams.get('category');
   const seed = url.searchParams.get('seed') || 'default';

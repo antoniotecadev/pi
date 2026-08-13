@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getActiveSessionUser } from '@/lib/session'
+import { createHash } from 'node:crypto'
 
 type RankingEntry = {
   id: string
@@ -48,6 +49,10 @@ function getAvatarSeed(name: string, fallbackIndex: number) {
   const firstLetter = name.replace(/[^\p{L}\p{N}]/gu, '').trim().charAt(0).toUpperCase()
   if (firstLetter) return firstLetter
   return String.fromCharCode(65 + (fallbackIndex % 26))
+}
+
+function publicRankingId(userId: string): string {
+  return createHash('sha256').update(userId).digest('hex').slice(0, 12)
 }
 
 export async function GET() {
@@ -102,7 +107,7 @@ export async function GET() {
         const xp = Math.round(entry.results.reduce((sum, value) => sum + value, 0) * 2 + streak * 25)
 
         return {
-          id: entry.userId,
+          id: publicRankingId(entry.userId),
           name: entry.name || '-----',
           location: '-----',
           quizAverage,

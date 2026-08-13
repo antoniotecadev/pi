@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getActiveSessionUser, getPremiumSessionUser } from '@/lib/session'
-import type { Prisma } from '@prisma/client'
+import { Prisma } from '@prisma/client'
 
 const MAX_PER_USER = 200
 
@@ -25,6 +25,23 @@ function validateEntry(body: Record<string, unknown>) {
   if (typeof body.id !== 'string' || !/^[\w-]{8,64}$/.test(body.id)) return null
   if (typeof body.score !== 'number' || typeof body.total !== 'number') return null
   if (!Array.isArray(body.perguntas)) return null
+  const dataISO = String(body.dataISO || '').slice(0, 40)
+  if (!Number.isFinite(Date.parse(dataISO))) return null
+  const perguntas = (body.perguntas as unknown[])
+    .slice(0, 200)
+    .map((p) => {
+      if (!p || typeof p !== 'object') return null
+      const q = p as Record<string, unknown>
+      if (typeof q.pergunta !== 'string' || typeof q.opcaoEscolhida !== 'string' || typeof q.opcaoCorreta !== 'string') return null
+      return {
+        pergunta: q.pergunta.slice(0, 2000),
+        opcaoEscolhida: q.opcaoEscolhida.slice(0, 500),
+        opcaoCorreta: q.opcaoCorreta.slice(0, 500),
+        correta: Boolean(q.correta),
+        explicacao: String(q.explicacao || '').slice(0, 2000),
+      }
+    })
+    .filter((p): p is NonNullable<typeof p> => p !== null)
   return {
     id: body.id as string,
     contestId: String(body.contestId).slice(0, 64),
@@ -37,8 +54,8 @@ function validateEntry(body: Record<string, unknown>) {
     pct: Math.max(0, Math.min(100, Math.round((body.pct as number) || 0))),
     passed: Boolean(body.passed),
     duracaoSeg: Math.max(0, Math.min(86400, Math.round((body.duracaoSeg as number) || 0))),
-    dataISO: String(body.dataISO),
-    perguntas: (body.perguntas as unknown[]).slice(0, 200),
+    dataISO,
+    perguntas,
   }
 }
 
@@ -101,16 +118,48 @@ export async function POST(req: Request) {
       duracaoSeg: entry.duracaoSeg,
       perguntas: entry.perguntas as Prisma.InputJsonValue,
     }
-    const stored = await prisma.quizResult.upsert({
-      where: { id: entry.id },
-      update: { ...storeData, createdAt: Number.isNaN(createdAt.getTime()) ? new Date() : createdAt },
-      create: {
-        id: entry.id,
-        userId: user.id,
-        ...storeData,
-        createdAt: Number.isNaN(createdAt.getTime()) ? new Date() : createdAt,
-      },
+
+    // O id é escolhido pelo cliente apenas para permitir re-submissão da mesma
+    // tentativa (ex: resolução offline). Nunca sobrescrevemos resultados de
+    // outros utilizadores: se o id já existe e não é nosso, geramos um novo.
+    const owned = await prisma.quizResult.findFirst({
+      where: { id: entry.id, userId: user.id },
+      select: { id: true },
     })
+
+    let stored
+    if (owned) {
+      stored = await prisma.quizResult.update({
+        where: { id: entry.id },
+        data: { ...storeData, createdAt: Number.isNaN(createdAt.getTime()) ? new Date() : createdAt },
+      })
+    } else {
+      try {
+        stored = await prisma.quizResult.create({
+          data: {
+            id: entry.id,
+            userId: user.id,
+            ...storeData,
+            createdAt: Number.isNaN(createdAt.getTime()) ? new Date() : createdAt,
+          },
+        })
+      } catch (err) {
+        // O id já pertence a outro utilizador: registar com um id novo em vez
+        // de sobrescrever o resultado alheio.
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+          stored = await prisma.quizResult.create({
+            data: {
+              id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+              userId: user.id,
+              ...storeData,
+              createdAt: Number.isNaN(createdAt.getTime()) ? new Date() : createdAt,
+            },
+          })
+        } else {
+          throw err
+        }
+      }
+    }
 
     return NextResponse.json({ ok: true, result: stored.id })
   } catch (err) {
