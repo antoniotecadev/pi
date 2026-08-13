@@ -1546,6 +1546,35 @@ export const CONTEST_SUB_CAREER_MAP: Record<string, string[]> = {
   'minint': ['minint-pn', 'minint-sic', 'minint-sme', 'minint-spcb', 'minint-spe'],
 };
 
+const AREA_TO_SUB_CAREER_MAP: Record<string, string> = {
+  'minsa:medico': 'minsa-medico',
+  'minsa:enfermeiro': 'minsa-enfermeiro',
+  'minsa:farmaceutico': 'minsa-farmaceutico',
+  'minsa:laboratorista': 'minsa-laboratorista',
+  'minsa:admin-saude': 'minsa-administrativo',
+  'med:primario': 'med-primario',
+  'med:sec-1': 'med-secundario',
+  'med:sec-2': 'med-secundario',
+  'med:matematica': 'med-matematica',
+  'med:portugues': 'med-portugues',
+  'minint:pna': 'minint-pn',
+  'minint:sic': 'minint-sic',
+  'minint:sme': 'minint-sme',
+  'minint:spcb': 'minint-spcb',
+  'minint:spe': 'minint-spe',
+};
+
+/**
+ * Converte o id da área selecionada no onboarding para a chave da sub-carreira
+ * (ex: 'minsa' + 'medico' → 'minsa-medico'). Retorna undefined se não houver
+ * conteúdo específico para a área.
+ */
+export function getSubCareerKeyForArea(contestId: string, areaId?: string | null): string | undefined {
+  if (!contestId || !areaId) return undefined;
+  const key = `${contestId.toLowerCase()}:${areaId.toLowerCase()}`;
+  return AREA_TO_SUB_CAREER_MAP[key];
+}
+
 /**
  * Obtém as sub-carreiras disponíveis para um concurso.
  */

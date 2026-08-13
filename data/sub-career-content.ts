@@ -4288,6 +4288,87 @@ Conjunto de procedimentos que garantem a integridade e autenticidade dos vestíg
 A prova pericial é valorada livremente pelo juiz, mas tem especial relevância em crimes que deixam vestígios materiais.
 `.trim()
   },
+  {
+    id: 'minint-sic-cap-06', numero: 6,
+    titulo: 'Regulamento Orgânico e Competências do SIC',
+    duracao: '35 min',
+    conteudo: `
+**Serviço de Investigação Criminal (SIC)**
+
+**I. IDENTIFICAÇÃO E DIPLOMA FUNDAMENTAL**
+
+O Serviço de Investigação Criminal (SIC) é um órgão executivo central do Ministério do Interior. Possui autonomia administrativa e de gestão orçamental, constitui o corpo superior de polícia criminal e judiciária e rege-se pelo seu Regulamento Orgânico e pela demais legislação aplicável.
+
+A sua actividade de instrução processual está sujeita à fiscalização do Ministério Público, nos termos da lei.
+
+O diploma fundamental é o **Decreto Presidencial n.º 179/17, de 9 de Agosto de 2017**, que aprova o Regulamento Orgânico do Serviço de Investigação Criminal, entra em vigor na data da sua publicação e revoga a legislação que o contrarie.
+
+**II. COMPETÊNCIAS FUNDAMENTAIS**
+
+Compete ao SIC, nos termos da lei:
+
+- Investigar indícios de crimes e instruir processos-crime da sua competência;
+- Controlar o potencial delituoso e actuar na prevenção e repressão da criminalidade;
+- Garantir a protecção de pessoas e bens contra a criminalidade;
+- Defender e salvaguardar os direitos dos cidadãos e o interesse público juridicamente tutelado;
+- Garantir a salubridade pública, a concorrência económica, o respeito pelo ambiente e a protecção dos bens jurídicos colectivos;
+- Promover meios, métodos e procedimentos eficazes de prevenção da criminalidade;
+- Auxiliar as autoridades encarregues da administração da justiça, sem prejuízo da sua autonomia técnica e operacional;
+- Assegurar que a acção contra a criminalidade produza efeitos de prevenção geral e especial;
+- Operacionalizar serviços de piquete para atendimento de denúncias;
+- Propor aos órgãos competentes diplomas legais relativos à sua actividade.
+
+O SIC pode realizar, sempre nos termos da lei, detenções, revistas, buscas, apreensões, perícias e exames, além de executar a instrução preparatória dos processos-crime da sua competência.
+
+**III. PREVENÇÃO CRIMINAL**
+
+No âmbito da prevenção criminal, o SIC pode analisar as causas e consequências da criminalidade, propor medidas para a sua resolução, realizar revistas, buscas, apreensões e detenções nos termos da Lei Processual Penal, efectuar exames médico-legais e perícias criminalísticas, vigiar e fiscalizar determinados estabelecimentos e locais que possam favorecer a delinquência, bem como pessoas ou grupos habitualmente associados a comportamentos de risco ou perigo para a segurança pública.
+
+**IV. INVESTIGAÇÃO E ACESSO À INFORMAÇÃO**
+
+As atribuições do SIC em matéria de investigação e instrução processual incidem, nos termos da lei penal e processual penal, sobre os crimes da sua competência e sobre aqueles que não pertencem à competência de outros órgãos de polícia criminal. Não é rigoroso afirmar simplesmente que o SIC investiga apenas “crimes graves”.
+
+Nos termos da Constituição, da lei e dos procedimentos aplicáveis, o SIC pode aceder a informações de interesse policial existentes em ficheiros analógicos, ficheiros digitais, outros sistemas de informação e instituições ou organismos nacionais sediados em Angola. Quando necessário, pode celebrar protocolos de cooperação.
+
+**V. AUTORIDADES DE POLÍCIA CRIMINAL**
+
+São autoridades de polícia criminal do SIC:
+
+- Director-Geral;
+- Directores-Gerais-Adjuntos;
+- Directores dos Órgãos Executivos Centrais;
+- Directores Provinciais;
+- Chefes Municipais.
+
+Estas autoridades podem, por iniciativa própria e nos termos da lei, ordenar determinados actos, incluindo perícias, exames, revistas, buscas, apreensões e detenções, conforme legalmente permitido.
+
+**VI. COOPERAÇÃO E ESTRUTURA**
+
+Entidades públicas e privadas, incluindo as que exercem funções de vigilância, protecção e segurança de pessoas, bens ou instalações, têm o dever especial de prestar cooperação e colaboração justificadamente solicitada pelo SIC. O SIC pode cooperar internacionalmente através da INTERPOL, de outras organizações internacionais de polícia e de acordos de cooperação bilateral.
+
+O SIC compreende:
+
+- **Órgãos Centrais de Direcção:** Director-Geral e Directores-Gerais-Adjuntos;
+- **Órgãos de Apoio Consultivo:** Conselho Consultivo, Conselho de Quadros, Conselho Técnico e Conselho de Disciplina;
+- **Serviços Executivos Centrais:** Laboratório Central de Criminalística, Direcção de Medicina Legal, Gabinete Nacional da INTERPOL, Direcção Central de Operações, Direcção de Combate aos Crimes Contra as Pessoas, Direcção de Combate aos Crimes Contra o Património, Direcção de Combate ao Crime Organizado, Direcção de Combate aos Crimes Financeiros e Fiscais, Direcção de Combate aos Crimes Económicos e Contra a Saúde Pública, Direcção de Combate ao Narcotráfico e Direcção de Inteligência Criminal.
+
+O SIC é dirigido por um Director-Geral, coadjuvado por 2 Directores-Gerais-Adjuntos.
+
+**VII. ORGANIZAÇÃO LOCAL E REGIMES ESPECIAIS**
+
+A nível local, o SIC organiza-se em **SIC/Provincial** e **SIC/Municipal**. O SIC/Provincial é dirigido por um Director Provincial e possui dependência orgânica, administrativa e metodológica da Direcção-Geral do SIC e dependência funcional da Delegação Provincial do Ministério do Interior. O SIC/Municipal é chefiado por um Chefe Municipal.
+
+O pessoal do SIC rege-se por um regime especial de carreiras aprovado pelo **Decreto Presidencial n.º 194/17**. O regime disciplinar do pessoal da carreira específica é regulado pelo **Decreto Presidencial n.º 183/17, de 10 de Agosto**.
+
+A função de Investigação Criminal é incompatível, entre outras situações previstas no artigo 58.º do Regulamento, com o exercício de profissão ligada aos órgãos da administração da justiça, emprego remunerado noutras instituições salvo excepções legais e o exercício da profissão liberal de advogado ou solicitador.
+
+**VIII. SÍMBOLOS DO SIC**
+
+Os símbolos do SIC são o brasão, a bandeira, o estandarte e o selo branco ou a óleo.
+
+**Lema oficial:** INTELIGÊNCIA – AUDÁCIA – LEALDADE
+`.trim()
+  },
 ];
 
 const minintSICQuizzes: SubCareerQuizQuestion[] = [
@@ -4350,6 +4431,54 @@ const minintSICQuizzes: SubCareerQuizQuestion[] = [
     ],
     correta: 'b',
     explicacao: 'A teoria clássica (Beccaria) vê o crime como uma escolha racional do indivíduo que pondera custos e benefícios.',
+  },
+  {
+    id: 'minint-sic-q-06',
+    pergunta: 'Qual diploma aprova o Regulamento Orgânico do Serviço de Investigação Criminal?',
+    opcoes: [
+      { id: 'a', texto: 'Decreto Presidencial n.º 179/17, de 9 de Agosto' },
+      { id: 'b', texto: 'Decreto Presidencial n.º 183/17, de 10 de Agosto' },
+      { id: 'c', texto: 'Decreto Presidencial n.º 194/17' },
+      { id: 'd', texto: 'Lei n.º 3/10, de 29 de Março' },
+    ],
+    correta: 'a',
+    explicacao: 'O Decreto Presidencial n.º 179/17, de 9 de Agosto de 2017, aprova o Regulamento Orgânico do SIC.',
+  },
+  {
+    id: 'minint-sic-q-07',
+    pergunta: 'Qual destas opções integra a estrutura do SIC como órgão de apoio consultivo?',
+    opcoes: [
+      { id: 'a', texto: 'Direcção de Inteligência Criminal' },
+      { id: 'b', texto: 'Conselho Técnico' },
+      { id: 'c', texto: 'Direcção de Medicina Legal' },
+      { id: 'd', texto: 'Laboratório Central de Criminalística' },
+    ],
+    correta: 'b',
+    explicacao: 'O Conselho Técnico é um órgão de apoio consultivo. As restantes opções são serviços executivos centrais.',
+  },
+  {
+    id: 'minint-sic-q-08',
+    pergunta: 'A nível local, o SIC organiza-se em:',
+    opcoes: [
+      { id: 'a', texto: 'SIC/Distrital e SIC/Comunal' },
+      { id: 'b', texto: 'SIC/Provincial e SIC/Municipal' },
+      { id: 'c', texto: 'Comando Provincial e Esquadra Municipal' },
+      { id: 'd', texto: 'Direcção Regional e Posto Local' },
+    ],
+    correta: 'b',
+    explicacao: 'O Regulamento Orgânico estabelece a organização local em SIC/Provincial e SIC/Municipal.',
+  },
+  {
+    id: 'minint-sic-q-09',
+    pergunta: 'Qual é o lema oficial do SIC?',
+    opcoes: [
+      { id: 'a', texto: 'Ordem – Disciplina – Justiça' },
+      { id: 'b', texto: 'Honra – Pátria – Dever' },
+      { id: 'c', texto: 'Inteligência – Audácia – Lealdade' },
+      { id: 'd', texto: 'Verdade – Justiça – Segurança' },
+    ],
+    correta: 'c',
+    explicacao: 'O lema oficial do Serviço de Investigação Criminal é: INTELIGÊNCIA – AUDÁCIA – LEALDADE.',
   },
 ];
 
