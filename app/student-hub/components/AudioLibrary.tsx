@@ -42,7 +42,7 @@ export interface AudioTrack {
   tamanhoOfflineMB: string;
 }
 
-const initialAudioLibrary: AudioTrack[] = [
+export const initialAudioLibrary: AudioTrack[] = [
   {
     id: 'audio-01',
     titulo: 'Estatuto Geral dos Funcionários Públicos (Lei 26/22) — Resumo Essencial',

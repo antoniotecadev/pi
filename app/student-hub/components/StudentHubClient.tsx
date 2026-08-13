@@ -166,13 +166,13 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
     queryFn: async () => {
       const fallback = initialUser
         ? {
-            id: 'initial-user',
-            phone: initialUser.phone || '',
-            bi: initialUser.bi ?? null,
-            name: initialUser.name ?? null,
-            isPremium: initialUser.isPremium,
-            role: initialUser.role,
-          }
+          id: 'initial-user',
+          phone: initialUser.phone || '',
+          bi: initialUser.bi ?? null,
+          name: initialUser.name ?? null,
+          isPremium: initialUser.isPremium,
+          role: initialUser.role,
+        }
         : null;
 
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -204,13 +204,13 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
     },
     initialData: initialUser
       ? {
-          id: 'initial-user',
-          phone: initialUser.phone || '',
-          bi: initialUser.bi ?? null,
-          name: initialUser.name ?? null,
-          isPremium: initialUser.isPremium,
-          role: initialUser.role,
-        }
+        id: 'initial-user',
+        phone: initialUser.phone || '',
+        bi: initialUser.bi ?? null,
+        name: initialUser.name ?? null,
+        isPremium: initialUser.isPremium,
+        role: initialUser.role,
+      }
       : null,
     // O administrador pode activar o Premium enquanto o utilizador mantém
     // esta página aberta. A sessão no servidor é a fonte de verdade.
@@ -271,6 +271,12 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
   // Load contest & premium state from localStorage
   useEffect(() => {
     if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const aba = params.get('aba');
+      if (aba && ['chapters', 'roadmap', 'gap', 'audio', 'ranking'].includes(aba)) {
+        setActiveTab(aba as TabType);
+      }
+
       const savedContest = localStorage.getItem('preparacao_active_contest');
       if (savedContest && ['minint', 'med', 'minsa', 'agt', 'inss', 'bna', 'tribunal', 'inefop'].includes(savedContest)) {
         setSelectedContestId(savedContest);
@@ -1367,7 +1373,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
         {/* Sidebar Header: Logo & Member Tier */}
         <div className="px-6 py-5 border-b border-border flex flex-col gap-3">
           <div className="flex items-center gap-3">
-            <AppLogo size={34} onClick={() => router.push('/')} />
+            <AppLogo size={34} onClick={() => router.push('/student-hub')} />
             <span className="font-display text-base font-extrabold text-primary">
               Prep. Inteligente
             </span>
@@ -1418,6 +1424,14 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
               </button>
             );
           })}
+          <button
+            onClick={() => router.push('/favoritos')}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-[8px] text-xs font-bold transition-all cursor-pointer text-muted-foreground hover:text-foreground hover:bg-muted/30"
+            aria-label="Os Meus Favoritos"
+          >
+            <BookMarked size={18} />
+            <span>Favoritos</span>
+          </button>
         </nav>
 
         {/* Active Contest Card (Compact) */}
@@ -1448,6 +1462,14 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
             </span>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              onClick={() => router.push('/favoritos')}
+              aria-label="Os Meus Favoritos"
+              title="Os Meus Favoritos"
+              className="w-8 h-8 rounded-xl border border-border bg-card text-muted-foreground hover:text-primary flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <BookMarked size={14} />
+            </button>
             <ExamTimerWidget autoStartToken={examLaunchToken} activeContestId={selectedContestId} />
             <div className="flex items-center gap-1 bg-amber-500/10 border border-amber-500/20 rounded-full px-2.5 py-0.5 text-amber-600 dark:text-amber-400 text-xs">
               <Zap size={11} className="text-amber-500 fill-amber-500/20" />
@@ -1456,7 +1478,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
             {user ? (
               <button
                 onClick={async () => {
-                  await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+                  await fetch('/api/auth/logout', { method: 'POST' }).catch(() => { });
                   localStorage.removeItem('preparacao_user');
                   setUser(null);
                 }}
@@ -1530,7 +1552,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
             {!isPremium && (
               <button
                 onClick={() => router.push('/premium-access-payment-screen')}
-                className="inline-flex items-center gap-1.5 bg-linear-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-xs font-extrabold px-3.5 py-1.5 rounded-xl transition-all shadow-md active:scale-95 cursor-pointer"
+                className="inline-flex  items-center gap-1.5 bg-linear-to-r from-muted-500 to-muted-600 hover:to-muted-700 text-slate-700 text-xs font-extrabold px-3.5 py-1.5 rounded-xl transition-all shadow-md cursor-pointer"
               >
                 <Crown size={13} />
                 <span>Seja Premium</span>
@@ -1551,7 +1573,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
                 </div>
                 <button
                   onClick={async () => {
-                    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+                    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => { });
                     localStorage.removeItem('preparacao_user');
                     setUser(null);
                   }}

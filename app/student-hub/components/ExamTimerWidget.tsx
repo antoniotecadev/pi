@@ -397,7 +397,7 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
           {/* Header */}
           <div className="flex items-center justify-between border-b border-border/60 pb-3">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-primary/15 text-primary flex items-center justify-center font-800">
+              <div className="w-8 h-8 rounded-[8px] bg-primary/15 text-primary flex items-center justify-center font-800">
                 <Timer size={18} />
               </div>
               <div>
