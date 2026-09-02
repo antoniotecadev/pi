@@ -21,8 +21,17 @@ type SessionUser = {
 };
 
 function formatUsername(raw: string): string {
-  return raw.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20);
-}
+    return raw.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20);
+  }
+
+  function getNextPath(): string {
+    if (typeof window === 'undefined') return '/student-hub';
+    const next = new URLSearchParams(window.location.search).get('next');
+    if (next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\')) {
+      return next;
+    }
+    return '/student-hub';
+  }
 
 export default function EntryForm() {
   const router = useRouter();
@@ -42,7 +51,7 @@ export default function EntryForm() {
       return;
     }
 
-    router.push('/student-hub');
+    router.push(getNextPath());
   }
 
   useEffect(() => {

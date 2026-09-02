@@ -24,12 +24,9 @@ import AppLogo from '@/components/ui/AppLogo';
 import ThemeToggle from '@/components/ThemeToggle';
 import ContestIcon from '@/components/ui/ContestIcon';
 import { logoutUser } from '@/lib/offline-store';
-import {
-  getContestMaterialData,
-  getContestChapterContent,
-  getContestSubCareerChapterByNumber,
-  getSubCareerKeyForArea,
-} from '@/data/contest-materials';
+import { getSubCareerKeyForArea } from '@/data/contest-meta';
+import { fetchContestMeta } from '@/lib/content-client';
+import type { ActiveContestInfo } from '@/lib/content-types';
 import { initialAudioLibrary } from '@/app/student-hub/components/AudioLibrary';
 
 const CONTEST_IDS = ['minint', 'med', 'minsa', 'agt', 'inss', 'bna', 'tribunal', 'inefop'];
@@ -97,11 +94,12 @@ export default function FavoritesClient() {
   const [audioFavorites, setAudioFavorites] = useState<AudioFavorite[]>([]);
   const [activeContestId, setActiveContestId] = useState<string>('minint');
   const [user, setUser] = useState<SessionUser | null>(null);
+  const [activeContestInfo, setActiveContestInfo] = useState<ActiveContestInfo | null>(null);
 
-  const activeConcurso = { ...getContestMaterialData(activeContestId).activeContest, color: ACCENT_COLOR };
+  const activeConcurso = { ...(activeContestInfo ?? { id: 'minint', sigla: 'MININT', nome: 'Ministério do Interior', area: 'Função Pública', color: ACCENT_COLOR, bgLight: '#1B3A6B14', borderColor: '#1B3A6B30', textColor: '#1B3A6B', icon: 'shield', dataExame: '', diasRestantes: 0 }), color: ACCENT_COLOR };
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const timer = setTimeout(async () => {
       if (typeof window === 'undefined') return;
 
       setMounted(true);
@@ -110,6 +108,8 @@ export default function FavoritesClient() {
       if (savedContest && CONTEST_IDS.includes(savedContest)) {
         setActiveContestId(savedContest);
       }
+      const metaForActive = await fetchContestMeta(savedContest && CONTEST_IDS.includes(savedContest) ? savedContest : 'minint');
+      if (metaForActive) setActiveContestInfo(metaForActive.activeContest);
 
       const savedUser = localStorage.getItem('preparacao_user');
       if (savedUser) {
@@ -133,27 +133,28 @@ export default function FavoritesClient() {
       const numbers = readBookmarkedChapters(contestId);
       if (numbers.length === 0) continue;
 
-      const material = getContestMaterialData(contestId);
-      const sigla = material.activeContest.sigla;
-      const color = material.activeContest.color;
+      const meta = await fetchContestMeta(contestId);
+      if (!meta) continue;
+      const sigla = meta.activeContest.sigla;
+      const color = meta.activeContest.color;
 
       for (const numero of numbers) {
         let titulo = '';
         let duracao: string | undefined;
 
         if (activeSubCareer) {
-          const sub = getContestSubCareerChapterByNumber(contestId, activeSubCareer, numero);
+          const sub = meta.subCareers.find((s) => s.key === activeSubCareer)?.chapters.find((c) => c.numero === numero);
           if (sub) {
             titulo = sub.titulo;
             duracao = sub.duracao;
           }
         }
         if (!titulo) {
-          const chapter = material.chapters.find((c) => c.numero === numero);
+          const chapter = meta.chapters.find((c) => c.numero === numero);
           if (chapter) {
             titulo = chapter.titulo;
           } else {
-            const content = getContestChapterContent(contestId, numero);
+            const content = meta.extraTitles.find((c) => c.numero === numero);
             if (content) {
               titulo = content.titulo;
               duracao = content.duracao;
@@ -251,8 +252,8 @@ export default function FavoritesClient() {
       </div>
 
       {totalCount === 0 ? (
-        <div className="bg-card border border-border rounded-2xl p-10 text-center shadow-card">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-4">
+        <div className="bg-card border border-border rounded-[8px] p-10 text-center shadow-card">
+          <div className="w-16 h-16 mx-auto rounded-[8px] bg-primary/10 text-primary flex items-center justify-center mb-4">
             <BookMarked size={28} />
           </div>
           <h2 className="text-base font-800 text-foreground">Ainda não tens favoritos</h2>
@@ -283,7 +284,7 @@ export default function FavoritesClient() {
               </div>
 
               {chapterFavorites.length === 0 ? (
-                <div className="bg-card border border-dashed border-border rounded-2xl p-8 text-center">
+                <div className="bg-card border border-dashed border-border rounded-[8px] p-8 text-center">
                   <p className="text-xs text-muted-foreground max-w-xs mx-auto leading-relaxed">
                     Marca um capítulo com o ícone de marcador dentro do Leitor Inteligente para o veres aqui.
                   </p>
@@ -300,7 +301,7 @@ export default function FavoritesClient() {
                   {chapterFavorites.map((fav) => (
                     <div
                       key={fav.key}
-                      className="bg-card border border-border rounded-2xl p-4 shadow-card flex items-center gap-4 hover:shadow-md transition-shadow"
+                      className="bg-card border border-border rounded-[8px] p-4 shadow-card flex items-center gap-4 hover:shadow-md transition-shadow"
                     >
                       <div
                         className="w-10 h-10 rounded-xl flex items-center justify-center text-[10px] font-800 shrink-0"
@@ -363,7 +364,7 @@ export default function FavoritesClient() {
               </div>
 
               {audioFavorites.length === 0 ? (
-                <div className="bg-card border border-dashed border-border rounded-2xl p-8 text-center">
+                <div className="bg-card border border-dashed border-border rounded-[8px] p-8 text-center">
                   <p className="text-xs text-muted-foreground max-w-xs mx-auto leading-relaxed">
                     Marca um áudio como favorito dentro da Biblioteca de Áudio para o veres aqui.
                   </p>
@@ -380,7 +381,7 @@ export default function FavoritesClient() {
                   {audioFavorites.map((audio) => (
                     <div
                       key={audio.id}
-                      className="bg-card border border-border rounded-2xl p-4 shadow-card flex items-center gap-4 hover:shadow-md transition-shadow"
+                      className="bg-card border border-border rounded-[8px] p-4 shadow-card flex items-center gap-4 hover:shadow-md transition-shadow"
                     >
                       <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                         <Headphones size={16} />

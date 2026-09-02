@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { CheckCircle2, XCircle, ArrowRight, Trophy, RotateCcw, Lock, Sparkles } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { getContestQuizQuestions, getContestSubCareerQuizzes } from '@/data/contest-materials';
+import { fetchQuizQuestions } from '@/lib/content-client';
 import { saveQuizResult, newQuizEntryId, contestSiglaById } from '@/lib/quiz-history';
 import type { QuizHistoryEntry } from '@/lib/quiz-history';
 
@@ -44,24 +44,11 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
     let cancelled = false;
     startedAtRef.current = Date.now();
     savedRef.current = false;
-    const premium = initialIsPremium;
     async function loadQuestions() {
-      // Prefer the specific quizzes already written for the chapter.
-      let loadedQuestions: Question[] = [];
-      if (subCareerKey) {
-        const subQuizzes = getContestSubCareerQuizzes(contestId, subCareerKey);
-        loadedQuestions = subQuizzes.map(q => ({
-          id: q.id,
-          pergunta: q.pergunta,
-          opcoes: q.opcoes,
-          correta: q.correta,
-          explicacao: q.explicacao,
-          trecho: '',
-        }));
-      }
-      if (loadedQuestions.length === 0) loadedQuestions = getContestQuizQuestions(contestId, chapterId);
-
-      if (!cancelled) setQuestions(premium ? loadedQuestions : loadedQuestions.slice(0, 2));
+      // O servidor decide o acesso: plano gratuito recebe apenas as 2
+      // primeiras perguntas; premium recebe o quiz completo.
+      const loadedQuestions = await fetchQuizQuestions(contestId, chapterId, subCareerKey);
+      if (!cancelled) setQuestions(loadedQuestions);
       if (!cancelled) setLoading(false);
     }
 

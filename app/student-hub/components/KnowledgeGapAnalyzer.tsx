@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { KnowledgeGap as TopicGap } from '@/data/contest-materials';
+import type { KnowledgeGap as TopicGap } from '@/lib/content-types';
 import { loadQuizHistory } from '@/lib/quiz-history';
 import type { QuizHistoryEntry } from '@/lib/quiz-history';
 import {

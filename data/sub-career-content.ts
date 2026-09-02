@@ -4,53 +4,18 @@
 // por sub-carreira (MINSA, MED, MININT)
 // ──────────────────────────────────────────────────────────────
 
+import 'server-only';
+
+import type {
+  SubCareerChapter,
+  SubCareerQuizQuestion,
+  SubCareerKnowledgeGap,
+  SubCareerData,
+} from '@/lib/content-types';
+
 // ──────────────────────────────────────────────────────────────
-// 1. INTERFACES
+// 1. INTERFACES (definidos em lib/content-types.ts)
 // ──────────────────────────────────────────────────────────────
-
-export interface SubCareerChapter {
-  id: string;
-  numero: number;
-  titulo: string;
-  conteudo: string;
-  duracao: string;
-}
-
-export interface SubCareerQuizQuestion {
-  id: string;
-  pergunta: string;
-  opcoes: { id: string; texto: string }[];
-  correta: string;
-  explicacao: string;
-}
-
-export interface SubCareerKnowledgeGap {
-  id: string;
-  subject: string;
-  topicName: string;
-  accuracy: number;
-  totalQuestions: number;
-  correctAnswers: number;
-  errorReason: string;
-  recommendedAction: string;
-  riskLevel: 'critical' | 'warning' | 'mastered';
-  trend: 'improving' | 'declining' | 'stable';
-  lastTested: string;
-  priority: boolean;
-  drillQuestions: {
-    id: string;
-    question: string;
-    options: string[];
-    correctIndex: number;
-    explanation: string;
-  }[];
-}
-
-export interface SubCareerData {
-  chapters: SubCareerChapter[];
-  quizzes: SubCareerQuizQuestion[];
-  knowledgeGaps: SubCareerKnowledgeGap[];
-}
 
 // ──────────────────────────────────────────────────────────────
 // 2. MINSA - MÉDICO GERAL

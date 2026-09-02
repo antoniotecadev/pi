@@ -1,122 +1,31 @@
-import { Concurso } from '@/interface/Concurso';
+import 'server-only';
+
 import {
-  getSubCareerData,
   getSubCareerChapters,
   getSubCareerQuizzes,
   getSubCareerKnowledgeGaps,
   listAllSubCareers,
   getSubCareersByMinistry,
+} from './sub-career-content';
+import { getSubCareersForContest } from './contest-meta';
+import type {
+  SubjectProgressData,
+  ReaderChapterContent,
+  QuizQuestion,
+  WeeklyTrendData,
+  QuizScore,
+  ChapterProgress,
+  KnowledgeGap,
+  ContestStats,
+  ContestMaterialData,
   SubCareerChapter,
   SubCareerQuizQuestion,
   SubCareerKnowledgeGap,
-} from './sub-career-content';
+} from '@/lib/content-types';
 
 // ──────────────────────────────────────────────────────────────
-// 1. INTERFACES/TYPES
+// 1. INTERFACES/TYPES (definidos em lib/content-types.ts)
 // ──────────────────────────────────────────────────────────────
-
-export interface SubjectProgressData {
-  materia: string;
-  concluido: number;
-  notaMedia: number;
-  cor: string;
-}
-
-export interface ReaderChapterContent {
-  id: string;
-  numero: number;
-  titulo: string;
-  conteudo: string;
-  duracao: string;
-}
-
-export interface QuizQuestion {
-  id: string;
-  pergunta: string;
-  opcoes: { id: string; texto: string }[];
-  correta: string;
-  explicacao: string;
-  trecho: string;
-}
-
-export interface WeeklyTrendData {
-  semana: string;
-  rendimento: number;
-  meta: number;
-}
-
-export interface QuizScore {
-  id: string;
-  capitulo: string;
-  score: number;
-  total: number;
-  data: string;
-  passed: boolean;
-}
-
-export interface ChapterProgress {
-  id: string;
-  numero: number;
-  titulo: string;
-  concluido: boolean;
-  atual?: boolean;
-  progresso?: number;
-  confidence?: 'Baixo' | 'Médio' | 'Alto';
-}
-
-export interface KnowledgeGap {
-  id: string;
-  subject: string;
-  topicName: string;
-  accuracy: number;
-  totalQuestions: number;
-  correctAnswers: number;
-  errorReason: string;
-  recommendedAction: string;
-  riskLevel: 'critical' | 'warning' | 'mastered';
-  trend: 'improving' | 'declining' | 'stable';
-  lastTested: string;
-  priority: boolean;
-  drillQuestions?: {
-    id: string;
-    question: string;
-    options: string[];
-    correctIndex: number;
-    explanation: string;
-  }[];
-}
-
-export interface ContestStats {
-  diasConsecutivos: number;
-  tempoEstudado: string;
-  capitulosconcluidos: number;
-  totalCapitulos: number;
-  mediaQuiz: number;
-  xpTotal: number;
-}
-
-export interface ActiveContestInfo {
-  id: string;
-  sigla: string;
-  nome: string;
-  area: string;
-  color: string;
-  bgLight: string;
-  borderColor: string;
-  textColor: string;
-  icon: string;
-  dataExame: string;
-  diasRestantes: number;
-}
-
-export interface ContestMaterialData {
-  activeContest: ActiveContestInfo;
-  chapters: ChapterProgress[];
-  subjectProgress: SubjectProgressData[];
-  recentQuizzes: QuizScore[];
-  weeklyTrend: WeeklyTrendData[];
-  stats: ContestStats;
-}
 
 // ──────────────────────────────────────────────────────────────
 // 2. HELPER: Data de exame → dias restantes
@@ -1535,52 +1444,6 @@ export function getContestMaterialData(contestId: string): ContestMaterialData {
 // ──────────────────────────────────────────────────────────────
 // 12. INTEGRAÇÃO COM SUB-CAREER-CONTENT.TS
 // ──────────────────────────────────────────────────────────────
-
-/**
- * Mapa de concursos para sub-carreiras disponíveis.
- * Cada concurso pode ter múltiplas sub-carreiras.
- */
-export const CONTEST_SUB_CAREER_MAP: Record<string, string[]> = {
-  'minsa': ['minsa-medico', 'minsa-enfermeiro', 'minsa-farmaceutico', 'minsa-laboratorista', 'minsa-administrativo'],
-  'med': ['med-primario', 'med-secundario', 'med-matematica', 'med-portugues', 'med-historia', 'med-geografia', 'med-fisica-quimica'],
-  'minint': ['minint-pn', 'minint-sic', 'minint-sme', 'minint-spcb', 'minint-spe'],
-};
-
-const AREA_TO_SUB_CAREER_MAP: Record<string, string> = {
-  'minsa:medico': 'minsa-medico',
-  'minsa:enfermeiro': 'minsa-enfermeiro',
-  'minsa:farmaceutico': 'minsa-farmaceutico',
-  'minsa:laboratorista': 'minsa-laboratorista',
-  'minsa:admin-saude': 'minsa-administrativo',
-  'med:primario': 'med-primario',
-  'med:sec-1': 'med-secundario',
-  'med:sec-2': 'med-secundario',
-  'med:matematica': 'med-matematica',
-  'med:portugues': 'med-portugues',
-  'minint:pna': 'minint-pn',
-  'minint:sic': 'minint-sic',
-  'minint:sme': 'minint-sme',
-  'minint:spcb': 'minint-spcb',
-  'minint:spe': 'minint-spe',
-};
-
-/**
- * Converte o id da área selecionada no onboarding para a chave da sub-carreira
- * (ex: 'minsa' + 'medico' → 'minsa-medico'). Retorna undefined se não houver
- * conteúdo específico para a área.
- */
-export function getSubCareerKeyForArea(contestId: string, areaId?: string | null): string | undefined {
-  if (!contestId || !areaId) return undefined;
-  const key = `${contestId.toLowerCase()}:${areaId.toLowerCase()}`;
-  return AREA_TO_SUB_CAREER_MAP[key];
-}
-
-/**
- * Obtém as sub-carreiras disponíveis para um concurso.
- */
-export function getSubCareersForContest(contestId: string): string[] {
-  return CONTEST_SUB_CAREER_MAP[contestId] || [];
-}
 
 /**
  * Obtém os capítulos de uma sub-carreira específica dentro de um concurso.

@@ -27,9 +27,7 @@ function stableOffset(value: string, length: number) {
 
 export async function GET(req: Request) {
   const user = await getActiveSessionUser()
-  if (!user) {
-    return NextResponse.json({ error: 'Sessão necessária.' }, { status: 401 })
-  }
+  const access = { tier: user?.isPremium ? ('premium' as const) : ('free' as const) }
 
   const url = new URL(req.url);
   const category = url.searchParams.get('category');
@@ -40,6 +38,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
       total: questionBank.total,
       categories: Object.entries(questionBank.categories).map(([id, data]) => ({ id, ...data, total: questionBank.questions[id]?.length || 0 })),
+      access,
     });
   }
 
@@ -48,5 +47,5 @@ export async function GET(req: Request) {
 
   const offset = stableOffset(seed, entries.length);
   const questions = Array.from({ length: Math.min(limit, entries.length) }, (_, index) => entries[(offset + index) % entries.length]);
-  return NextResponse.json({ category, label: questionBank.categories[category]?.label || category, questions });
+  return NextResponse.json({ category, label: questionBank.categories[category]?.label || category, questions, access });
 }

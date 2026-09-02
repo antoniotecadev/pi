@@ -65,22 +65,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Limite de pedidos atingido. Tente mais tarde.' }, { status: 429, headers: { 'Retry-After': String(rate.retryAfter) } });
     }
 
-    const { apiKey } = await request.json();
-    if (typeof apiKey !== 'undefined' && (typeof apiKey !== 'string' || apiKey.length > 256)) {
-      return NextResponse.json({ error: 'Chave inválida.' }, { status: 400 });
-    }
-    
-    // Se o cliente enviar uma chave, usamos essa; caso contrário, usamos a global como fallback
-    const useApiKey = apiKey || process.env.GEMINI_API_KEY;
+    // A chave da API é sempre a do servidor (env), nunca aceite do cliente.
+    const apiKey = process.env.GEMINI_API_KEY;
 
-    if (!useApiKey) {
+    if (!apiKey) {
       // Return a random fallback tip gracefully to avoid breaking the application flow.
       const randomTip = fallbackTips[Math.floor(Math.random() * fallbackTips.length)];
       return NextResponse.json({ tip: randomTip, source: "fallback" });
     }
 
     const ai = new GoogleGenAI({
-      apiKey: useApiKey,
+      apiKey: apiKey,
       httpOptions: {
         headers: {
           'User-Agent': 'aistudio-build',
@@ -97,7 +92,7 @@ export async function POST(request: Request) {
     });
 
     const tip = response.text?.trim() || fallbackTips[Math.floor(Math.random() * fallbackTips.length)];
-    return NextResponse.json({ tip, source: apiKey ? "user-gemini" : "gemini" });
+    return NextResponse.json({ tip, source: "gemini" });
   } catch (error) {
     console.error("Error generating study tip from Gemini:", error);
     const randomTip = fallbackTips[Math.floor(Math.random() * fallbackTips.length)];

@@ -14,8 +14,8 @@ import { toast } from 'sonner';
 import PaymentMethods from './PaymentMethods';
 import {
   PREMIUM_PRICE,
+  PaymentMethod,
   openWhatsApp,
-  type PaymentMethod,
 } from '@/lib/premium';
 
 interface PlanFeature {
@@ -145,6 +145,12 @@ function PageLayout({ children }: { children: React.ReactNode }) {
               <Shield size={13} className="text-green-500" />
               <span className="hidden sm:inline">Pagamento seguro</span>
             </div>
+            <button
+              onClick={() => router.push('/entrar')}
+              className="px-3.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-700 hover:opacity-90 transition-opacity active:scale-95"
+            >
+              Entrar
+            </button>
           </div>
         </div>
       </header>
@@ -299,8 +305,6 @@ export default function PremiumPaymentClient({
   const [step, setStep] = useState<Step>(initialAuthenticated ? 'form' : 'plans');
   const [alreadyPremium] = useState(initialAlreadyPremium);
 
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
-
   function handleCopy(value: string, fieldId: string) {
     navigator.clipboard.writeText(value).then(() => {
       setCopiedField(fieldId);
@@ -310,27 +314,16 @@ export default function PremiumPaymentClient({
   }
 
   function handleStartPayment() {
-    if (!paymentMethod) {
-      toast.error('Seleccione um método de pagamento.');
-      return;
-    }
-    const methodNames: Record<PaymentMethod, string> = {
-      express: 'Multicaixa Express',
-      bci: 'BCI — Transferência Bancária',
-      bai: 'BAI — Transferência Bancária',
-      unitel: 'Unitel Money',
-      paypal: 'PayPal África',
-    };
     const message = [
       '*PAGAMENTO PREMIUM — Preparação Inteligente*',
       '',
       `Plano: Premium (${PREMIUM_PRICE})`,
-      `Método utilizado: ${methodNames[paymentMethod]}`,
       '',
       'Pagamento efectuado. Segue em anexo o comprovativo para validação manual.',
     ].join('\n');
     openWhatsApp(message);
     toast.success('WhatsApp aberto. Anexe e envie o comprovativo.');
+    router.push('/entrar');
   }
 
   if (alreadyPremium) {
@@ -374,25 +367,10 @@ export default function PremiumPaymentClient({
       {step === 'plans' && (
         <>
           <PlanComparison
-            onGetPremium={() => {
-              if (!initialAuthenticated) {
-                router.push('/entrar?next=/premium-access-payment-screen');
-                return;
-              }
-              setStep('form');
-            }}
+            onGetPremium={() => setStep('form')}
           />
-          {!initialAuthenticated && (
-            <div className="max-w-xl mx-auto text-center text-sm text-muted-foreground">
-              Para efectuar a subscrição, entre primeiro na sua conta ou crie uma nova conta.
-            </div>
-          )}
-          {initialAuthenticated && (
-            <>
-              <StatsBanner />
-              <FAQSection openFaq={openFaq} setOpenFaq={setOpenFaq} faqItems={faqItems} />
-            </>
-          )}
+          <StatsBanner />
+          <FAQSection openFaq={openFaq} setOpenFaq={setOpenFaq} faqItems={faqItems} />
         </>
       )}
 
@@ -404,32 +382,30 @@ export default function PremiumPaymentClient({
                 <span className="text-[10px] font-800 uppercase tracking-[0.16em] text-primary">Etapa 2 de 2</span>
                 <h2 className="text-2xl font-800 text-foreground mt-1">Dados de pagamento</h2>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Escolha um método e utilize os dados de transferência abaixo.
+                  Utilize os dados de transferência abaixo para efectuar o pagamento.
                 </p>
               </div>
-              <div className="shrink-0 rounded-2xl bg-primary/10 border border-primary/20 px-3 py-2 text-right">
-                <p className="text-[10px] font-700 uppercase tracking-wider text-muted-foreground">Premium</p>
+              <div className="shrink-0 rounded-2xl border border-primary/20 px-3 py-2 text-right">
                 <p className="text-lg font-800 text-primary">{PREMIUM_PRICE}</p>
               </div>
             </div>
 
             <div className="border-t border-border pt-6">
               <div className="mb-3">
-                <h3 className="font-800 text-foreground">Como pretende pagar?</h3>
-                <p className="text-xs text-muted-foreground mt-1">Escolha um método e use os dados abaixo para efectuar o pagamento.</p>
+                <h3 className="font-800 text-foreground">Métodos de pagamento disponíveis</h3>
+                <p className="text-xs text-muted-foreground mt-1">Transfira para um dos métodos abaixo e guarde o comprovativo.</p>
               </div>
               <PaymentMethods
-                selected={paymentMethod}
-                onSelect={setPaymentMethod}
                 copiedField={copiedField}
-                onCopy={handleCopy}
-              />
+                onCopy={handleCopy} selected={null} onSelect={function (method: PaymentMethod): void {
+                  throw new Error('Function not implemented.');
+                } }              />
             </div>
 
             <div className="mt-6 flex items-start gap-2.5 p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl">
               <AlertCircle size={15} className="text-amber-600 flex-shrink-0 mt-0.5" />
               <p className="text-xs text-amber-800 leading-relaxed">
-                A plataforma não processa pagamentos. Depois de pagar pelos dados acima, guarde o comprovativo e envie-o pelo WhatsApp. O administrador validará manualmente a sua subscrição em pouco tempo.
+                Depois de pagar, envie o comprovativo pelo WhatsApp. Em seguida, faça o login na plataforma para que o administrador associe o pagamento à sua conta e active o acesso Premium.
               </p>
             </div>
 
@@ -438,7 +414,7 @@ export default function PremiumPaymentClient({
               className="mt-6 w-full py-3.5 rounded-xl bg-primary text-primary-foreground text-sm font-700 hover:opacity-90 transition-opacity active:scale-95 flex items-center justify-center gap-2"
             >
               <MessageSquare size={16} />
-              Abrir WhatsApp e enviar comprovativo
+              Enviar comprovativo pelo WhatsApp
             </button>
           </div>
         </div>

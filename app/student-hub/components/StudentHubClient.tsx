@@ -5,8 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { jsPDF } from 'jspdf';
-import { getContestMaterialData } from '@/data/contest-materials';
-import type { SubjectProgressData, WeeklyTrendData, QuizScore, ChapterProgress, ActiveContestInfo } from '@/data/contest-materials';
+import { getSubCareerKeyForArea } from '@/data/contest-meta';
+import { fetchContestMeta } from '@/lib/content-client';
+import type { ContestMeta } from '@/lib/content-client';
+import type { SubjectProgressData, WeeklyTrendData, QuizScore, ChapterProgress, ActiveContestInfo } from '@/lib/content-types';
+import { concursos } from '@/data/concurso-data';
 import { loadQuizHistory } from '@/lib/quiz-history';
 import { readOfflineValue, writeOfflineValue, logoutUser } from '@/lib/offline-store';
 import ContestIcon from '@/components/ui/ContestIcon';
@@ -149,6 +152,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
   // Active Contest Selection from LocalStorage
   const [selectedContestId, setSelectedContestId] = useState<string>('minint');
   const [selectedAreaId, setSelectedAreaId] = useState<string | null>(null);
+  const [subCareerKey, setSubCareerKey] = useState<string | null>(null);
   const [user, setUser] = useState<{ username?: string | null; phone?: string; name?: string | null } | null>(initialUser);
 
   // Navigation Tabs State
@@ -286,6 +290,9 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
         setSelectedAreaId(savedArea);
       }
 
+      const savedSubCareer = localStorage.getItem('preparacao_active_sub_career') || getSubCareerKeyForArea(savedContest ?? 'minint', savedArea);
+      setSubCareerKey(savedSubCareer || null);
+
       const savedUser = localStorage.getItem('preparacao_user');
       if (savedUser) {
         try {
@@ -301,8 +308,56 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
     }
   }, [initialIsPremium, initialUser]);
 
-  // Material data for current contest
-  const contestData = useMemo(() => getContestMaterialData(selectedContestId), [selectedContestId]);
+  // Material data for current contest (metadata servida pelo servidor)
+  const [contestMeta, setContestMeta] = useState<ContestMeta | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchContestMeta(selectedContestId).then((meta) => {
+      if (!cancelled) setContestMeta(meta);
+    });
+    return () => { cancelled = true; };
+  }, [selectedContestId]);
+
+  const contestData = useMemo(() => ({
+    chapters: contestMeta?.chapters ?? [],
+    activeContest: contestMeta?.activeContest ?? {
+      id: selectedContestId,
+      sigla: selectedContestId.toUpperCase(),
+      nome: '',
+      area: 'Função Pública',
+      color: '#274473',
+      bgLight: '#27447314',
+      borderColor: '#27447330',
+      textColor: '#274473',
+      icon: 'book',
+      dataExame: '',
+      diasRestantes: 0,
+    },
+    subjectProgress: [] as SubjectProgressData[],
+  }), [contestMeta, selectedContestId]);
+
+  // Chapters específicos da sub-carreira (área escolhida no onboarding)
+  const subCareerChapters = useMemo(() => {
+    if (!subCareerKey) return [] as ChapterProgress[];
+    const chapters = contestMeta?.subCareers.find((s) => s.key === subCareerKey)?.chapters ?? [];
+    return chapters.map((ch, index) => ({
+      id: ch.id,
+      numero: ch.numero,
+      titulo: ch.titulo,
+      concluido: false,
+      atual: index === 0,
+      progresso: index === 0 ? 0 : undefined,
+    }));
+  }, [contestMeta, subCareerKey]);
+
+  const baseChapters = subCareerChapters.length > 0 ? subCareerChapters : contestData.chapters;
+
+  // Key do progresso no localStorage: inclui a sub-carreira para que cada
+  // área tenha o seu próprio progresso.
+  const chaptersStorageKey = subCareerKey
+    ? `preparacao_chapters_${selectedContestId}_${subCareerKey}`
+    : `preparacao_chapters_${selectedContestId}`;
   // Override active contest color to a neutral blue accent site-wide
   const activeConcurso = { ...contestData.activeContest, color: '#274473' };
   const subjectProgressList = contestData.subjectProgress;
@@ -327,16 +382,17 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
   }, [quizHistoryQuery.data, selectedContestId]);
 
   function getStudyTipFallback() {
-    return `Foque no edital do ${getContestMaterialData(selectedContestId).activeContest.sigla} e resolva os exercícios dos primeiros capítulos.`;
+    return `Foque no edital do ${selectedContestId.toUpperCase()} e resolva os exercícios dos primeiros capítulos.`;
   }
 
   const fallbackStudyTip = useMemo(() => `Foque no edital do ${activeConcurso.sigla} e resolva os exercícios dos primeiros capítulos.`, [activeConcurso.sigla]);
 
   // Selected Area name
   const areaName = useMemo(() => {
-    if (!selectedAreaId) return activeConcurso.area;
-    return activeConcurso.area;
-  }, [activeConcurso, selectedAreaId]);
+    const contest = concursos.find((c) => c.id === selectedContestId);
+    const area = contest?.areas.find((a) => a.id === selectedAreaId);
+    return area?.nome || activeConcurso.area;
+  }, [activeConcurso, selectedAreaId, selectedContestId]);
 
   const [metricTab, setMetricTab] = useState<'completion' | 'averageScore'>('completion');
   const [theme, setTheme] = useState<'day' | 'night' | 'sepia'>('day');
@@ -388,8 +444,8 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       }
     }
     return initialIsPremium
-      ? contestData.chapters
-      : contestData.chapters.map((chapter, index) => ({
+      ? baseChapters
+      : baseChapters.map((chapter, index) => ({
         ...chapter,
         concluido: false,
         atual: index === 0,
@@ -397,40 +453,46 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       }));
   });
 
-  // Update chapters when selectedContestId changes
+  // Update chapters when selectedContestId or subCareerKey changes
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem(`preparacao_chapters_${selectedContestId}`);
+    // Aguarda os capítulos do servidor antes de tocar no progresso local,
+    // senão um registo completo poderia ser substituído por uma lista vazia.
+    if (typeof window !== 'undefined' && baseChapters.length > 0) {
+      let parsed: ChapterProgress[] | null = null;
+      const saved = localStorage.getItem(chaptersStorageKey);
       if (saved) {
         try {
-          setChapters(JSON.parse(saved));
-          return;
+          parsed = JSON.parse(saved);
         } catch (e) {
           console.error(e);
         }
       }
-      setChapters(initialIsPremium
-        ? contestData.chapters
-        : contestData.chapters.map((chapter, index) => ({
-          ...chapter,
-          concluido: false,
-          atual: index === 0,
-          progresso: index === 0 ? 0 : undefined,
-        })));
 
-      // Persist the initial record so progress made directly in the reader
-      // can always update the same chapter list.
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        // Merge: preserva o progresso guardado e completa com todos os
+        // capítulos actuais (evita listas truncadas gravadas pelo leitor).
+        const byNumero = new Map(parsed.map((c) => [c.numero, c]));
+        const merged = baseChapters.map((c) => byNumero.get(c.numero) ?? c);
+        setChapters(merged);
+        localStorage.setItem(chaptersStorageKey, JSON.stringify(merged));
+        return;
+      }
+
       const initialChapters = initialIsPremium
-        ? contestData.chapters
-        : contestData.chapters.map((chapter, index) => ({
+        ? baseChapters
+        : baseChapters.map((chapter, index) => ({
           ...chapter,
           concluido: false,
           atual: index === 0,
           progresso: index === 0 ? 0 : undefined,
         }));
-      localStorage.setItem(`preparacao_chapters_${selectedContestId}`, JSON.stringify(initialChapters));
+      setChapters(initialChapters);
+
+      // Persist the initial record so progress made directly in the reader
+      // can always update the same chapter list.
+      localStorage.setItem(chaptersStorageKey, JSON.stringify(initialChapters));
     }
-  }, [selectedContestId, contestData, initialIsPremium]);
+  }, [selectedContestId, contestData, initialIsPremium, baseChapters, chaptersStorageKey, subCareerKey]);
 
   // Study Goals State
   const [goals, setGoals] = useState<StudyGoal[]>(() => {
@@ -578,7 +640,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
     setChapters(prev => {
       const next = prev.map(ch => ch.id === id ? { ...ch, confidence } : ch);
       if (typeof window !== 'undefined') {
-        localStorage.setItem(`preparacao_chapters_${selectedContestId}`, JSON.stringify(next));
+        localStorage.setItem(chaptersStorageKey, JSON.stringify(next));
       }
       return next;
     });
@@ -917,7 +979,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
           <div className="flex flex-col gap-4 relative z-10">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-sm">
-                <Lightbulb size={20} className="text-amber-400" />
+                <Lightbulb size={20} className="text-muted-400" />
               </div>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -927,7 +989,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
                   </span>
                 </div>
                 {loadingTip ? (
-                  <p className="text-xs text-muted-foreground animate-pulse">A gerar dica com base no edital do ${activeConcurso.sigla}...</p>
+                  <p className="text-xs text-muted-foreground animate-pulse">A gerar dica com base no edital do {activeConcurso.sigla}...</p>
                 ) : (
                   <p className="text-xs text-foreground/90 font-medium leading-relaxed">
                     {studyTip}
@@ -1118,7 +1180,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
             <p className="text-[11px] text-muted-foreground">Mostrando {filteredChapters.length} de {chapters.length} capítulos</p>
           </div>
           {!isPremium && (
-            <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20">
+            <span className="text-[10px] font-bold text-muted-600 dark:text-muted-400 bg-muted-500/10 px-2.5 py-1 rounded-lg border border-muted-500/20">
               Capítulos 2+ requerem Premium
             </span>
           )}
@@ -1171,7 +1233,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
                           </span>
                         )}
                         {chapter.progresso && chapter.progresso > 0 && !chapter.concluido && (
-                          <span className="bg-amber-500/10 text-amber-600 border border-amber-500/20 text-[8px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
+                          <span className="bg-muted-500/10 text-muted-600 border border-muted-500/20 text-[8px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
                             Estudando ({chapter.progresso}%)
                           </span>
                         )}
@@ -1191,7 +1253,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
                     <button
                       onClick={() => handleChapterClick(chapter.numero)}
                       className={`flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-xl transition-all cursor-pointer border ${isLocked
-                        ? 'bg-amber-500/10 hover:bg-amber-500/15 border-amber-500/20 text-amber-600 dark:text-amber-400'
+                        ? 'bg-muted-500/10 hover:bg-muted-500/15 border-muted-500/20 text-muted-600 dark:text-muted-400'
                         : 'bg-primary hover:bg-primary/95 text-primary-foreground border-primary shadow-sm hover:scale-102'
                         }`}
                     >
@@ -1286,7 +1348,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
 
       {/* Main Knowledge Gap Analyzer */}
       <div className="bg-card border border-border rounded-[8px] p-6">
-        <KnowledgeGapAnalyzer activeContestId={selectedContestId} />
+        <KnowledgeGapAnalyzer activeContestId={selectedContestId} subCareerKey={subCareerKey ?? undefined} />
       </div>
     </div>
   );
@@ -1469,9 +1531,9 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
             >
               <BookMarked size={14} />
             </button>
-            <ExamTimerWidget autoStartToken={examLaunchToken} activeContestId={selectedContestId} />
-            <div className="flex items-center gap-1 bg-amber-500/10 border border-amber-500/20 rounded-full px-2.5 py-0.5 text-amber-600 dark:text-amber-400 text-xs">
-              <Zap size={11} className="text-amber-500 fill-amber-500/20" />
+            <ExamTimerWidget autoStartToken={examLaunchToken} activeContestId={selectedContestId} initialIsPremium={isPremium} />
+            <div className="flex items-center gap-1 bg-muted-500/10 border border-muted-500/20 rounded-full px-2.5 py-0.5 text-muted-600 dark:text-muted-400 text-xs">
+              <Zap size={11} className="text-muted-500 fill-muted-500/20" />
               <span className="font-bold">{realQuizXp} XP</span>
             </div>
             {user ? (
@@ -1541,7 +1603,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
               <span className="truncate text-xs font-extrabold">{activeConcurso.sigla}</span>
               <ChevronDown size={14} aria-hidden="true" />
             </button>
-            <ExamTimerWidget autoStartToken={examLaunchToken} activeContestId={selectedContestId} />
+            <ExamTimerWidget autoStartToken={examLaunchToken} activeContestId={selectedContestId} initialIsPremium={isPremium} />
             <ThemeToggle onChange={(t) => setTheme(t)} className="flex mr-1" />
             <div className="flex items-center gap-1.5 bg-muted-500/10 border border-muted-500/20 rounded-full px-3 py-1 text-muted-600 dark:text-muted-400">
               <Zap size={13} className="text-muted-500 fill-muted-500/20" />
@@ -1648,11 +1710,11 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
                 <X size={18} />
               </button>
 
-              <div className="w-16 h-16 bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto mb-4 border border-amber-500/20">
+              <div className="w-16 h-16 bg-muted-500/10 text-muted-500 flex items-center justify-center mx-auto mb-4 border border-muted-500/20">
                 <Crown size={32} />
               </div>
 
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-extrabold mb-2 border border-amber-500/20">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-muted-500/10 text-muted-600 dark:text-muted-400 text-xs font-extrabold mb-2 border border-muted-500/20">
                 Recurso Exclusivo Premium
               </span>
 
@@ -1667,7 +1729,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
               <div className="space-y-3">
                 <button
                   onClick={() => router.push('/premium-access-payment-screen')}
-                  className="w-full py-3.5 rounded-[8px] bg-linear-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold text-sm shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-3.5 rounded-[8px] bg-slate-600 from-muted-500 to-orange-600 hover:from-muted-600 hover:to-orange-700 text-white font-extrabold text-sm shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Crown size={16} />
                   <span>Obter Acesso Premium Agora</span>

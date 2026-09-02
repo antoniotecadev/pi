@@ -11,9 +11,10 @@ import ReaderQuiz from './ReaderQuiz';
 import ProgressRing from './ProgressRing';
 import ExportPdfModal from './ExportPdfModal';
 
-import { getContestMaterialData, getContestChapterContent, getContestQuizQuestions, getContestSubCareerChapterByNumber, getContestSubCareerChapters, getSubCareersForContest, getSubCareerKeyForArea } from '@/data/contest-materials';
-import type { ChapterProgress, ActiveContestInfo } from '@/data/contest-materials';
-import type { SubCareerChapter } from '@/data/sub-career-content';
+import { getSubCareerKeyForArea } from '@/data/contest-meta';
+import type { ChapterProgress, ActiveContestInfo } from '@/lib/content-types';
+import { fetchChapterContent, fetchContestMeta } from '@/lib/content-client';
+import type { ContestMeta } from '@/lib/content-client';
 
 interface Chapter {
   id: string;
@@ -59,6 +60,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
   const [contestId, setContestId] = useState<string>('minint');
   const [subCareerKey, setSubCareerKey] = useState<string | undefined>(undefined);
   const [contestInfo, setContestInfo] = useState<ActiveContestInfo | null>(null);
+  const [contestMeta, setContestMeta] = useState<ContestMeta | null>(null);
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [chapterContent, setChapterContent] = useState<string>('');
   const [currentChapter, setCurrentChapter] = useState<Chapter | null>(null);
@@ -67,6 +69,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
   const [isPremium, setIsPremium] = useState(initialIsPremium);
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    let cancelled = false;
     setIsPremium(initialIsPremium);
     const savedContestId = localStorage.getItem('preparacao_active_contest') || 'minint';
     let savedSubCareerKey = localStorage.getItem('preparacao_active_sub_career') || undefined;
@@ -76,56 +79,67 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
     }
     setContestId(savedContestId);
     setSubCareerKey(savedSubCareerKey);
-    const materialData = getContestMaterialData(savedContestId);
-    setContestInfo(materialData.activeContest);
-    const activeChapter = materialData.chapters.find(c => c.atual) || materialData.chapters[0];
-    if (!activeChapter) { setLoading(false); return; }
-    // Free users: force to chapter 1 only
-    const premium = initialIsPremium;
-    const chapterNum = premium ? activeChapter.numero : 1;
-    setCurrentChapterNumero(chapterNum);
 
-    // Load content: prefer sub-career content if available
-    if (savedSubCareerKey) {
-      const subCareerChaptersData = getContestSubCareerChapters(savedContestId, savedSubCareerKey);
-      if (subCareerChaptersData.length > 0) {
-        const subChapter = subCareerChaptersData.find(c => c.numero === chapterNum) || subCareerChaptersData[0];
-        if (subChapter) {
-          setChapterContent(subChapter.conteudo);
-          setCurrentChapter({ id: subChapter.id, numero: subChapter.numero, titulo: subChapter.titulo, duracao: subChapter.duracao, concluido: false, atual: true });
-          const uiChapters: Chapter[] = subCareerChaptersData.map(cp => ({
-            id: cp.id,
-            numero: cp.numero,
-            titulo: cp.titulo,
-            duracao: cp.duracao,
-            concluido: false,
-            atual: cp.numero === chapterNum,
-            bloqueado: !premium && cp.numero > 1,
-          }));
-          setChapters(uiChapters);
-          setLoading(false);
-          return;
+    void (async () => {
+      const meta = await fetchContestMeta(savedContestId);
+      if (cancelled) return;
+      setContestMeta(meta);
+      if (!meta) { setLoading(false); return; }
+      setContestInfo(meta.activeContest);
+      const activeChapter = meta.chapters.find(c => c.atual) || meta.chapters[0];
+      if (!activeChapter) { setLoading(false); return; }
+      // Free users: force to chapter 1 only
+      const premium = initialIsPremium;
+      const chapterNum = premium ? activeChapter.numero : 1;
+      setCurrentChapterNumero(chapterNum);
+
+      // Prefer sub-career content if available
+      const subCareerList = savedSubCareerKey
+        ? meta.subCareers.find(s => s.key === savedSubCareerKey)?.chapters
+        : undefined;
+      if (subCareerList && subCareerList.length > 0) {
+        const uiChapters: Chapter[] = subCareerList.map(cp => ({
+          id: cp.id,
+          numero: cp.numero,
+          titulo: cp.titulo,
+          duracao: cp.duracao,
+          concluido: false,
+          atual: cp.numero === chapterNum,
+          bloqueado: !premium && cp.numero > 1,
+        }));
+        setChapters(uiChapters);
+        const subChapter = subCareerList.find(c => c.numero === chapterNum) || subCareerList[0];
+        const content = await fetchChapterContent(savedContestId, subChapter.numero, savedSubCareerKey);
+        if (cancelled) return;
+        if (content) {
+          setChapterContent(content.conteudo);
+          setCurrentChapter({ id: content.id, numero: content.numero, titulo: content.titulo, duracao: content.duracao, concluido: false, atual: true });
         }
+        setLoading(false);
+        return;
       }
-    }
 
-    // Fallback: generic contest content
-    const chapterData = getContestChapterContent(savedContestId, chapterNum);
-    if (chapterData) {
-      setChapterContent(chapterData.conteudo);
-      setCurrentChapter({ id: chapterData.id, numero: chapterData.numero, titulo: chapterData.titulo, duracao: chapterData.duracao, concluido: false, atual: true });
-    }
-    const uiChapters: Chapter[] = materialData.chapters.map(cp => ({
-      id: cp.id,
-      numero: cp.numero,
-      titulo: cp.titulo,
-      duracao: '15 min',
-      concluido: cp.concluido && premium,
-      atual: premium ? (cp.atual ?? false) : cp.numero === 1,
-      bloqueado: !premium && cp.numero > 1,
-    }));
-    setChapters(uiChapters);
-    setLoading(false);
+      // Fallback: generic contest content
+      const chapterData = await fetchChapterContent(savedContestId, chapterNum);
+      if (cancelled) return;
+      if (chapterData) {
+        setChapterContent(chapterData.conteudo);
+        setCurrentChapter({ id: chapterData.id, numero: chapterData.numero, titulo: chapterData.titulo, duracao: chapterData.duracao, concluido: false, atual: true });
+      }
+      const uiChapters: Chapter[] = meta.chapters.map(cp => ({
+        id: cp.id,
+        numero: cp.numero,
+        titulo: cp.titulo,
+        duracao: '15 min',
+        concluido: cp.concluido && premium,
+        atual: premium ? (cp.atual ?? false) : cp.numero === 1,
+        bloqueado: !premium && cp.numero > 1,
+      }));
+      setChapters(uiChapters);
+      setLoading(false);
+    })();
+
+    return () => { cancelled = true; };
   }, []);
   const [fontSize, setFontSize] = useState(16);
   const [fontFamily, setFontFamily] = useState<FontFamily>('sans');
@@ -376,7 +390,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
     }
   };
 
-  const handleSelectChapter = (chNum: number) => {
+  const handleSelectChapter = async (chNum: number) => {
     if (!isPremium && chNum > 1) {
       setShowPremiumUpgradeModal(true);
       toast.error('Recurso Exclusivo Premium', {
@@ -391,7 +405,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
 
     // Try sub-career content first
     if (subCareerKey) {
-      const subChapter = getContestSubCareerChapterByNumber(contestId, subCareerKey, chNum);
+      const subChapter = await fetchChapterContent(contestId, chNum, subCareerKey);
       if (subChapter) {
         isTtsSpeakingRef.current = false;
         if (synthRef.current) synthRef.current.cancel();
@@ -414,7 +428,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
     }
 
     // Fallback: generic contest content
-    const nextChapterData = getContestChapterContent(contestId, chNum);
+    const nextChapterData = await fetchChapterContent(contestId, chNum);
     if (nextChapterData) {
       isTtsSpeakingRef.current = false;
       if (synthRef.current) synthRef.current.cancel();
@@ -699,23 +713,41 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
   // Sync reading progress & completion status to localStorage
   useEffect(() => {
     if (typeof window === 'undefined' || !currentChapterNumero) return;
-    const key = `preparacao_chapters_${contestId}`;
+    // Aguarda os capítulos do servidor: com a lista vazia nada é gravado,
+    // senão um registo completo seria substituído por um vazio/parcial.
+    const baseList: ChapterProgress[] = subCareerKey
+      ? (contestMeta?.subCareers.find(s => s.key === subCareerKey)?.chapters ?? []).map((chapter, index) => ({
+        id: chapter.id,
+        numero: chapter.numero,
+        titulo: chapter.titulo,
+        duracao: chapter.duracao,
+        concluido: false,
+        atual: index === 0,
+        progresso: index === 0 ? 0 : undefined,
+      }))
+      : (contestMeta?.chapters ?? []).map((chapter, index) => ({
+        ...chapter,
+        concluido: initialIsPremium ? chapter.concluido : false,
+        atual: initialIsPremium ? (chapter.atual ?? false) : index === 0,
+        progresso: initialIsPremium && chapter.concluido ? 100 : index === 0 ? 0 : undefined,
+      }));
+    if (baseList.length === 0) return;
+    const key = subCareerKey
+      ? `preparacao_chapters_${contestId}_${subCareerKey}`
+      : `preparacao_chapters_${contestId}`;
     const saved = localStorage.getItem(key);
 
     try {
       // The reader can be opened directly, before the student hub has had a
       // chance to create its progress record. Build that record here so that
       // finishing a chapter is never silently lost.
-      const materialData = getContestMaterialData(contestId);
-      const defaultList = materialData.chapters.map((chapter, index) => ({
-        ...chapter,
-        concluido: initialIsPremium ? chapter.concluido : false,
-        atual: initialIsPremium ? (chapter.atual ?? false) : index === 0,
-        progresso: initialIsPremium && chapter.concluido ? 100 : index === 0 ? 0 : undefined,
-      }));
       const parsed = saved ? JSON.parse(saved) : null;
-      const list = Array.isArray(parsed) ? parsed : defaultList;
-      let changed = !Array.isArray(parsed);
+      const savedList = Array.isArray(parsed) ? parsed : [];
+      // Merge: preserva o progresso guardado e completa com todos os
+      // capítulos actuais (evita registos truncados/parciais).
+      const savedByNumero = new Map(savedList.map((c: ChapterProgress) => [c.numero, c]));
+      const list = baseList.map((c) => savedByNumero.get(c.numero) ?? c);
+      let changed = !Array.isArray(parsed) || savedList.length !== list.length;
       let foundCurrentChapter = false;
       const updated = list.map((c: ChapterProgress) => {
         if (c.numero === currentChapterNumero) {
@@ -733,7 +765,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
       // Keep the record recoverable even if a chapter exists in the reader
       // but was not present in an older/incomplete saved list.
       if (!foundCurrentChapter) {
-        const chapter = materialData.chapters.find((item) => item.numero === currentChapterNumero);
+        const chapter = baseList.find((item) => item.numero === currentChapterNumero);
         if (chapter) {
           updated.push({
             ...chapter,
@@ -757,7 +789,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
     } catch (e) {
       console.error(e);
     }
-  }, [readingProgress, currentChapterNumero, contestId, initialIsPremium]);
+  }, [readingProgress, currentChapterNumero, contestId, subCareerKey, initialIsPremium, contestMeta]);
 
   // Keyboard shortcut for Focus Mode (Esc / F)
   useEffect(() => {

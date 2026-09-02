@@ -16,22 +16,19 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Loader2
+  Loader2,
+  Lock
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useRouter } from 'next/navigation';
+import { examTimerStore, useExamTimer, useExamTimerOwner, claimEffectsOwner, type PsychQuestion } from '@/lib/exam-timer-store';
 
 export interface ExamTimerWidgetProps {
   className?: string;
   onTimerComplete?: () => void;
   autoStartToken?: number;
   activeContestId?: string;
-}
-
-interface PsychQuestion {
-  id: string;
-  pergunta: string;
-  opcoes: { id: string; texto: string }[];
-  correta: string;
+  initialIsPremium?: boolean;
 }
 
 const psychCategoriesByTrack: Record<string, string[]> = {
@@ -46,153 +43,137 @@ const psychCategoriesByTrack: Record<string, string[]> = {
   inefop: ['matematica-raciocinio', 'portugues', 'med-educacao', 'gestao-marketing'],
 };
 
-function getSavedTimerState() {
-  if (typeof window === 'undefined') return null;
-  try {
-    const saved = localStorage.getItem('preparacao_exam_timer');
-    if (!saved) return null;
-    return JSON.parse(saved);
-  } catch {
-    return null;
-  }
-}
-
-export default function ExamTimerWidget({ className = '', onTimerComplete, autoStartToken = 0, activeContestId = 'minint' }: ExamTimerWidgetProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  
-  const [durationMinutes, setDurationMinutes] = useState<number>(() => {
-    const saved = getSavedTimerState();
-    return saved?.durationMinutes || 30;
-  });
-
-  const [targetQuestions, setTargetQuestions] = useState<number>(() => {
-    const saved = getSavedTimerState();
-    return saved?.targetQuestions || 20;
-  });
-
-  const [timeLeft, setTimeLeft] = useState<number>(() => {
-    const saved = getSavedTimerState();
-    if (saved?.endTime && saved?.isRunning) {
-      const remaining = saved.endTime - Math.floor(Date.now() / 1000);
-      return remaining > 0 ? remaining : 0;
-    }
-    if (saved?.timeLeft !== undefined) {
-      return saved.timeLeft;
-    }
-    return 30 * 60;
-  });
-
-  const [isRunning, setIsRunning] = useState<boolean>(() => {
-    const saved = getSavedTimerState();
-    if (saved?.endTime && saved?.isRunning) {
-      const remaining = saved.endTime - Math.floor(Date.now() / 1000);
-      return remaining > 0;
-    }
-    return false;
-  });
-
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
-  const [showCompletionModal, setShowCompletionModal] = useState<boolean>(() => {
-    const saved = getSavedTimerState();
-    if (saved?.endTime && saved?.isRunning) {
-      const remaining = saved.endTime - Math.floor(Date.now() / 1000);
-      return remaining <= 0;
-    }
-    return false;
-  });
-  const [isMinimizedBar, setIsMinimizedBar] = useState<boolean>(false);
-  const [showPsychTest, setShowPsychTest] = useState(false);
-  const [testType, setTestType] = useState<'psicotecnico' | 'trilha'>('psicotecnico');
-  const [psychQuestions, setPsychQuestions] = useState<PsychQuestion[]>([]);
-  const [psychAnswers, setPsychAnswers] = useState<Record<string, string>>({});
-  const [psychIndex, setPsychIndex] = useState(0);
-  const [psychTimeLeft, setPsychTimeLeft] = useState(20 * 60);
-  const [psychLoading, setPsychLoading] = useState(false);
-  const [psychFinished, setPsychFinished] = useState(false);
-  const [psychScore, setPsychScore] = useState(0);
+export default function ExamTimerWidget({ className = '', onTimerComplete, autoStartToken = 0, activeContestId = 'minint', initialIsPremium = false }: ExamTimerWidgetProps) {
+  const router = useRouter();
+  const [isPremium, setIsPremium] = useState(initialIsPremium);
+  const s = useExamTimer();
+  const isOwner = useExamTimerOwner();
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const formatPsychTime = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
   const finishPsychTest = useCallback(() => {
-    setPsychFinished(true);
-    setPsychTimeLeft(0);
-    const score = psychQuestions.reduce((total, question) => total + (psychAnswers[question.id] === question.correta ? 1 : 0), 0);
-    setPsychScore(score);
+    const snapshot = examTimerStore.getSnapshot();
+    examTimerStore.set({ psychFinished: true, psychTimeLeft: 0 });
+    const score = snapshot.psychQuestions.reduce((total, question) => total + (snapshot.psychAnswers[question.id] === question.correta ? 1 : 0), 0);
+    examTimerStore.set({ psychScore: score });
     if (typeof window !== 'undefined') {
-      localStorage.setItem(`preparacao_psychotecnico_${activeContestId}_${testType}`, JSON.stringify({ score, total: psychQuestions.length, completedAt: new Date().toISOString() }));
+      localStorage.setItem(`preparacao_psychotecnico_${activeContestId}_${snapshot.testType}`, JSON.stringify({ score, total: snapshot.psychQuestions.length, completedAt: new Date().toISOString() }));
     }
-  }, [activeContestId, psychAnswers, psychQuestions, testType]);
+  }, [activeContestId]);
 
   useEffect(() => {
-    if (!showPsychTest || psychFinished || psychTimeLeft <= 0) return;
+    if (!isOwner) return;
+    if (!s.showPsychTest || s.psychFinished || s.psychTimeLeft <= 0) return;
     const interval = window.setInterval(() => {
-      setPsychTimeLeft((current) => {
-        if (current <= 1) {
-          window.clearInterval(interval);
-          finishPsychTest();
-          return 0;
-        }
-        return current - 1;
-      });
+      const current = examTimerStore.getSnapshot().psychTimeLeft;
+      if (current <= 1) {
+        window.clearInterval(interval);
+        finishPsychTest();
+        examTimerStore.set({ psychTimeLeft: 0 });
+      } else {
+        examTimerStore.set({ psychTimeLeft: current - 1 });
+      }
     }, 1000);
     return () => window.clearInterval(interval);
-  }, [finishPsychTest, psychFinished, psychTimeLeft, showPsychTest]);
+  }, [isOwner, finishPsychTest, s.psychFinished, s.psychTimeLeft, s.showPsychTest]);
 
   const startPsychTest = async () => {
-    setPsychLoading(true);
-    setPsychFinished(false);
-    setPsychAnswers({});
-    setPsychIndex(0);
-    setPsychTimeLeft(durationMinutes * 60);
-    setShowPsychTest(true);
+    const snapshot = examTimerStore.getSnapshot();
+    examTimerStore.set({
+      psychLoading: true,
+      psychFinished: false,
+      psychError: null,
+      psychAnswers: {},
+      psychIndex: 0,
+      psychTimeLeft: snapshot.durationMinutes * 60,
+      showPsychTest: true,
+    });
     try {
-      const categories = testType === 'psicotecnico'
+      const categories = s.testType === 'psicotecnico'
         ? ['matematica-raciocinio']
         : (psychCategoriesByTrack[activeContestId] || psychCategoriesByTrack.minint);
       const results = await Promise.all(categories.map(async (category) => {
-        const response = await fetch(`/api/question-bank?category=${encodeURIComponent(category)}&limit=${targetQuestions}&seed=${encodeURIComponent(`${activeContestId}-${Date.now()}-${category}`)}`);
+        const response = await fetch(`/api/question-bank?category=${encodeURIComponent(category)}&limit=${s.targetQuestions}&seed=${encodeURIComponent(`${activeContestId}-${Date.now()}-${category}`)}`);
+        if (response.status === 403) {
+          const data = await response.json().catch(() => null) as { error?: string; needsPremium?: boolean } | null;
+          if (data?.needsPremium) {
+            toast.error(data.error || 'Acesso premium necessário para continuar.', {
+              description: 'Redirecionando para o plano premium...',
+            });
+            router.push('/premium-access-payment-screen');
+            return null;
+          }
+          return [] as PsychQuestion[];
+        }
         if (!response.ok) return [] as PsychQuestion[];
         const data = await response.json() as { questions?: PsychQuestion[] };
         return data.questions || [];
       }));
-      const questions = results.flat().sort(() => Math.random() - 0.5).slice(0, targetQuestions);
-      setPsychQuestions(questions);
+      if (results.includes(null)) {
+        examTimerStore.set({ psychLoading: false, showPsychTest: false });
+        return;
+      }
+      const questions = (results as PsychQuestion[][]).flat().sort(() => Math.random() - 0.5).slice(0, s.targetQuestions);
+      examTimerStore.set({ psychQuestions: questions });
       if (questions.length === 0) {
         toast.error('Não foi possível carregar o teste.');
-        setShowPsychTest(false);
+        examTimerStore.set({
+          psychLoading: false,
+          psychError: 'Não foi possível carregar as questões. Verifica a tua ligação e tenta novamente.',
+        });
+        return;
       }
     } catch {
       toast.error('Não foi possível carregar o teste.');
-      setShowPsychTest(false);
+      examTimerStore.set({
+        psychLoading: false,
+        psychError: 'Não foi possível carregar as questões. Verifica a tua ligação e tenta novamente.',
+      });
+      return;
     } finally {
-      setPsychLoading(false);
+      examTimerStore.set({ psychLoading: false });
     }
   };
 
   useEffect(() => {
-    if (!autoStartToken) return;
+    if (!autoStartToken || !isOwner) return;
 
     const timer = window.setTimeout(() => {
       const examMinutes = 90;
       const examQuestions = 60;
-      setDurationMinutes(examMinutes);
-      setTargetQuestions(examQuestions);
-      setTimeLeft(examMinutes * 60);
-      setIsOpen(true);
-      setIsRunning(true);
+      examTimerStore.set({
+        durationMinutes: examMinutes,
+        targetQuestions: examQuestions,
+        timeLeft: examMinutes * 60,
+        isOpen: true,
+        isRunning: true,
+      });
       toast.success('Sessão de exame iniciada!', {
         description: `Tens ${examMinutes} minutos para resolver ${examQuestions} questões.`,
       });
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [autoStartToken]);
+  }, [autoStartToken, isOwner]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let cancelled = false;
+    void fetch('/api/auth/me')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.user) return;
+        setIsPremium(Boolean(data.user.isPremium));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [initialIsPremium]);
 
   // Web Audio API Synthesizer for soft alert ticks & completion chime
   const playAlarmSound = useCallback(() => {
-    if (!soundEnabled || typeof window === 'undefined') return;
+    if (!examTimerStore.getSnapshot().soundEnabled || typeof window === 'undefined') return;
     try {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
@@ -216,12 +197,14 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
     } catch {
       // Audio fallback
     }
-  }, [soundEnabled]);
+  }, []);
 
   // Sync timer countdown
   useEffect(() => {
-    if (isRunning) {
-      const endTime = Math.floor(Date.now() / 1000) + timeLeft;
+    if (!isOwner) return;
+    claimEffectsOwner();
+    if (s.isRunning) {
+      const endTime = Math.floor(Date.now() / 1000) + s.timeLeft;
       
       // Save state
       if (typeof window !== 'undefined') {
@@ -229,10 +212,10 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
           'preparacao_exam_timer',
           JSON.stringify({
             endTime,
-            durationMinutes,
-            targetQuestions,
+            durationMinutes: s.durationMinutes,
+            targetQuestions: s.targetQuestions,
             isRunning: true,
-            soundEnabled
+            soundEnabled: s.soundEnabled
           })
         );
       }
@@ -242,8 +225,7 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
         const remaining = endTime - now;
 
         if (remaining <= 0) {
-          setTimeLeft(0);
-          setIsRunning(false);
+          examTimerStore.set({ timeLeft: 0, isRunning: false });
           if (timerRef.current) clearInterval(timerRef.current);
           
           if (typeof window !== 'undefined') {
@@ -251,7 +233,7 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
           }
 
           playAlarmSound();
-          setShowCompletionModal(true);
+          examTimerStore.set({ showCompletionModal: true });
           toast.error('⏰ Tempo Esgotado para o Simulado!', {
             description: 'Conclua a marcação do seu cartão de respostas no portal.'
           });
@@ -260,20 +242,20 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
             onTimerComplete();
           }
         } else {
-          setTimeLeft(remaining);
+          examTimerStore.set({ timeLeft: remaining });
         }
       }, 1000);
     } else {
       if (timerRef.current) clearInterval(timerRef.current);
-      if (typeof window !== 'undefined' && timeLeft > 0) {
+      if (typeof window !== 'undefined' && s.timeLeft > 0) {
         localStorage.setItem(
           'preparacao_exam_timer',
           JSON.stringify({
-            timeLeft,
-            durationMinutes,
-            targetQuestions,
+            timeLeft: s.timeLeft,
+            durationMinutes: s.durationMinutes,
+            targetQuestions: s.targetQuestions,
             isRunning: false,
-            soundEnabled
+            soundEnabled: s.soundEnabled
           })
         );
       }
@@ -282,28 +264,28 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [isRunning, timeLeft, durationMinutes, targetQuestions, soundEnabled, onTimerComplete, playAlarmSound]);
+  }, [isOwner, s.isRunning, s.timeLeft, s.durationMinutes, s.targetQuestions, s.soundEnabled, onTimerComplete, playAlarmSound]);
 
   const handleStart = () => {
-    if (timeLeft <= 0) {
-      const newSeconds = durationMinutes * 60;
-      setTimeLeft(newSeconds);
+    const snapshot = examTimerStore.getSnapshot();
+    if (snapshot.timeLeft <= 0) {
+      const newSeconds = snapshot.durationMinutes * 60;
+      examTimerStore.set({ timeLeft: newSeconds });
     }
-    setIsRunning(true);
+    examTimerStore.set({ isRunning: true });
     toast.success('Cronómetro de Exame Iniciado!', {
-      description: `Tens ${durationMinutes} minutos para resolver ${targetQuestions} questões.`
+      description: `Tens ${snapshot.durationMinutes} minutos para resolver ${snapshot.targetQuestions} questões.`
     });
   };
 
   const handlePause = () => {
-    setIsRunning(false);
+    examTimerStore.set({ isRunning: false });
     toast.info('Cronómetro Pausado');
   };
 
   const handleReset = () => {
-    setIsRunning(false);
-    const newSeconds = durationMinutes * 60;
-    setTimeLeft(newSeconds);
+    const newSeconds = examTimerStore.getSnapshot().durationMinutes * 60;
+    examTimerStore.set({ isRunning: false, timeLeft: newSeconds });
     if (typeof window !== 'undefined') {
       localStorage.removeItem('preparacao_exam_timer');
     }
@@ -311,10 +293,19 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
   };
 
   const selectDuration = (mins: number, defaultQuestions: number) => {
-    setIsRunning(false);
-    setDurationMinutes(mins);
-    setTimeLeft(mins * 60);
-    setTargetQuestions(defaultQuestions);
+    examTimerStore.set({ isRunning: false, durationMinutes: mins, timeLeft: mins * 60, targetQuestions: defaultQuestions });
+  };
+
+  const closePsychTest = () => {
+    const snapshot = examTimerStore.getSnapshot();
+    examTimerStore.set({
+      showPsychTest: false,
+      psychFinished: false,
+      psychAnswers: {},
+      psychIndex: 0,
+      psychQuestions: [],
+      psychTimeLeft: snapshot.durationMinutes * 60,
+    });
   };
 
   // Format MM:SS or HH:MM:SS
@@ -329,47 +320,47 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   };
 
-  const totalSeconds = durationMinutes * 60;
-  const progressPercent = totalSeconds > 0 ? Math.max(0, Math.min(100, (timeLeft / totalSeconds) * 100)) : 0;
-  const isUrgent = timeLeft > 0 && timeLeft <= 300; // Last 5 minutes
-  const isCritical = timeLeft > 0 && timeLeft <= 60; // Last 60 seconds
+  const totalSeconds = s.durationMinutes * 60;
+  const progressPercent = totalSeconds > 0 ? Math.max(0, Math.min(100, (s.timeLeft / totalSeconds) * 100)) : 0;
+  const isUrgent = s.timeLeft > 0 && s.timeLeft <= 300; // Last 5 minutes
+  const isCritical = s.timeLeft > 0 && s.timeLeft <= 60; // Last 60 seconds
 
   // Average pace per question
-  const paceSecondsPerQuestion = targetQuestions > 0 ? Math.round(totalSeconds / targetQuestions) : 0;
+  const paceSecondsPerQuestion = s.targetQuestions > 0 ? Math.round(totalSeconds / s.targetQuestions) : 0;
 
   return (
     <div className={`relative ${className}`}>
       {/* Header Button Trigger */}
       <button
         id="toggle-exam-timer-btn"
-        onClick={() => setIsOpen((v) => !v)}
+        onClick={() => examTimerStore.set({ isOpen: !examTimerStore.getSnapshot().isOpen })}
         className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-700 transition-all cursor-pointer ${
-          isRunning
+          s.isRunning
             ? isUrgent
               ? 'bg-red-500/15 border-red-500/40 text-red-600 dark:text-red-400 animate-pulse shadow-sm'
               : 'bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-400 shadow-sm'
-            : isOpen
+            : s.isOpen
             ? 'bg-primary text-primary-foreground border-primary'
             : 'bg-card text-foreground border-border hover:bg-muted'
         }`}
         title="Simulador de Pressão de Tempo em Exames"
       >
-        <Timer size={14} className={isRunning ? 'animate-spin-slow' : ''} />
+        <Timer size={14} className={s.isRunning ? 'animate-spin-slow' : ''} />
         <span className="font-mono font-800 tracking-tight">
-          {isRunning || timeLeft < totalSeconds ? formatTime(timeLeft) : 'Tempo de Exame'}
+          {s.isRunning || s.timeLeft < totalSeconds ? formatTime(s.timeLeft) : 'Tempo de Exame'}
         </span>
-        {isRunning && (
+        {s.isRunning && (
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
         )}
       </button>
 
       {/* Floating / Sticky Bar when Timer is Running and Minimized */}
-      {isRunning && isMinimizedBar && (
+      {s.isRunning && s.isMinimizedBar && (
         <div className="fixed bottom-4 right-4 z-40 bg-card/95 backdrop-blur-md border border-border shadow-2xl rounded-[8px] p-3 flex items-center gap-3 animate-slide-up">
           <div className="flex items-center gap-2">
             <Timer size={16} className={`text-primary ${isUrgent ? 'text-red-500 animate-pulse' : ''}`} />
             <span className={`font-mono font-900 text-sm ${isUrgent ? 'text-red-500' : 'text-foreground'}`}>
-              {formatTime(timeLeft)}
+              {formatTime(s.timeLeft)}
             </span>
           </div>
 
@@ -383,8 +374,7 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
 
           <button
             onClick={() => {
-              setIsMinimizedBar(false);
-              setIsOpen(true);
+              examTimerStore.set({ isMinimizedBar: false, isOpen: true });
             }}
             className="p-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 cursor-pointer"
             title="Expandir Painel"
@@ -395,7 +385,7 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
       )}
 
       {/* Main Timer Dropdown / Panel */}
-      {isOpen && (
+      {s.isOpen && (
         <div className="absolute right-0 top-12 z-40 w-80 sm:w-96 bg-card border border-border rounded-3xl shadow-2xl p-5 space-y-5 animate-scale-up">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-border/60 pb-3">
@@ -410,7 +400,7 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
             </div>
 
             <button
-              onClick={() => setIsOpen(false)}
+              onClick={() => examTimerStore.set({ isOpen: false })}
               className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
             >
               <X size={16} />
@@ -426,11 +416,11 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
               : 'bg-muted/40 border-border/80 text-foreground'
           }`}>
             <span className="text-xs font-700 uppercase tracking-widest text-muted-foreground block mb-1">
-              {isRunning ? 'Tempo Restante' : 'Duração Configurada'}
+              {s.isRunning ? 'Tempo Restante' : 'Duração Configurada'}
             </span>
 
             <div className="text-4xl sm:text-5xl font-mono font-900 tracking-tight my-1">
-              {formatTime(timeLeft)}
+              {formatTime(s.timeLeft)}
             </div>
 
             {/* Progress Bar */}
@@ -466,9 +456,9 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
             <div className="flex rounded-xl bg-muted/60 p-1 text-[11px]">
               <button
                 type="button"
-                onClick={() => setTestType('psicotecnico')}
+                onClick={() => examTimerStore.set({ testType: 'psicotecnico' })}
                 className={`flex-1 py-1.5 rounded-lg font-800 transition-all cursor-pointer text-center ${
-                  testType === 'psicotecnico'
+                  s.testType === 'psicotecnico'
                     ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
@@ -477,9 +467,9 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
               </button>
               <button
                 type="button"
-                onClick={() => setTestType('trilha')}
+                onClick={() => examTimerStore.set({ testType: 'trilha' })}
                 className={`flex-1 py-1.5 rounded-lg font-800 transition-all cursor-pointer text-center ${
-                  testType === 'trilha'
+                  s.testType === 'trilha'
                     ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
@@ -491,14 +481,14 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
             {/* Dynamic Description and Param Info */}
             <div className="space-y-2 pt-1">
               <p className="text-[11px] text-muted-foreground leading-normal">
-                {testType === 'psicotecnico'
+                {s.testType === 'psicotecnico'
                   ? 'Perguntas de lógica, matemática e raciocínio para avaliar a tua atenção e rapidez de raciocínio.'
                   : `Simulado completo baseado nos conteúdos da trilha do concurso do ${activeContestId.toUpperCase()}.`}
               </p>
               
               <div className="flex items-center gap-2 text-[10px] text-primary/80 font-700 bg-primary/10 border border-primary/20 rounded-lg px-2.5 py-1.5">
                 <Clock size={12} />
-                <span>Configurado: {durationMinutes} min ({targetQuestions} questões)</span>
+                <span>Configurado: {s.durationMinutes} min ({s.targetQuestions} questões)</span>
               </div>
             </div>
 
@@ -507,12 +497,12 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
               className="w-full flex items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-xs font-800 text-primary-foreground transition-opacity hover:opacity-90 cursor-pointer shadow-sm"
             >
               <Brain size={14} />
-              Começar {testType === 'psicotecnico' ? 'teste psicotécnico' : 'teste da trilha'}
+              Começar {s.testType === 'psicotecnico' ? 'teste psicotécnico' : 'teste da trilha'}
             </button>
           </div>
 
           {/* Presets Grid */}
-          {!isRunning && (
+          {!s.isRunning && (
             <div className="space-y-2">
               <span className="text-xs font-700 text-foreground block">Duração e Metas Pré-definidas:</span>
               <div className="grid grid-cols-2 gap-2">
@@ -521,22 +511,44 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
                   { mins: 30, questions: 20, label: '30 min (20 Questões)' },
                   { mins: 60, questions: 40, label: '60 min (40 Questões)' },
                   { mins: 90, questions: 60, label: '90 min (Exame Oficial)' },
-                ].map((p) => (
-                  <button
-                    key={p.mins}
-                    onClick={() => selectDuration(p.mins, p.questions)}
-                    className={`p-2.5 rounded-xl border text-left text-xs transition-all cursor-pointer ${
-                      durationMinutes === p.mins
-                        ? 'bg-primary/10 border-primary text-primary font-800'
-                        : 'bg-card border-border text-foreground hover:bg-muted'
-                    }`}
-                  >
-                    <div className="font-800">{p.label}</div>
-                    <div className="text-[10px] text-muted-foreground font-500">
-                      Simulado para {p.questions} questões
-                    </div>
-                  </button>
-                ))}
+                ].map((p) => {
+                  const locked = !isPremium && p.mins > 15;
+                  return (
+                    <button
+                      key={p.mins}
+                      onClick={() => {
+                        if (locked) {
+                          toast.error('Simulado premium', {
+                            description: 'Só utilizadores premium podem selecionar esta duração.',
+                          });
+                          router.push('/premium-access-payment-screen');
+                          return;
+                        }
+                        selectDuration(p.mins, p.questions);
+                      }}
+                      className={`p-2.5 rounded-xl border text-left text-xs transition-all ${
+                        locked
+                          ? 'bg-muted/40 border-dashed border-border text-muted-foreground opacity-70 cursor-not-allowed'
+                          : s.durationMinutes === p.mins
+                          ? 'bg-primary/10 border-primary text-primary font-800 cursor-pointer'
+                          : 'bg-card border-border text-foreground hover:bg-muted cursor-pointer'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-800">{p.label}</span>
+                        {locked && <Lock size={12} className="text-amber-500 shrink-0" />}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground font-500">
+                        Simulado para {p.questions} questões
+                      </div>
+                      {locked && (
+                        <div className="mt-1 inline-flex items-center gap-1 text-[9px] font-800 uppercase tracking-wide text-amber-600 bg-amber-500/10 border border-amber-500/30 rounded-md px-1.5 py-0.5">
+                          Premium
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -544,7 +556,7 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
           {/* Control Buttons */}
           <div className="flex items-center justify-between gap-2 pt-1">
             <div className="flex items-center gap-2">
-              {!isRunning ? (
+              {!s.isRunning ? (
                 <button
                   id="start-exam-timer-btn"
                   onClick={handleStart}
@@ -574,22 +586,21 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
 
             <div className="flex items-center gap-1">
               <button
-                onClick={() => setSoundEnabled(!soundEnabled)}
+                onClick={() => examTimerStore.set({ soundEnabled: !examTimerStore.getSnapshot().soundEnabled })}
                 className={`p-2.5 rounded-xl border transition-all cursor-pointer ${
-                  soundEnabled
+                  s.soundEnabled
                     ? 'bg-primary/10 border-primary/30 text-primary'
                     : 'bg-muted border-border text-muted-foreground'
                 }`}
-                title={soundEnabled ? 'Avisos de Áudio Ativos' : 'Áudio Desativado'}
+                title={s.soundEnabled ? 'Avisos de Áudio Ativos' : 'Áudio Desativado'}
               >
-                {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+                {s.soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
               </button>
 
-              {isRunning && (
+              {s.isRunning && (
                 <button
                   onClick={() => {
-                    setIsMinimizedBar(true);
-                    setIsOpen(false);
+                    examTimerStore.set({ isMinimizedBar: true, isOpen: false });
                   }}
                   className="p-2.5 rounded-xl bg-muted hover:bg-card border border-border text-muted-foreground hover:text-foreground transition-all cursor-pointer"
                   title="Minimizar em barra flutuante"
@@ -602,57 +613,78 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
         </div>
       )}
 
-      {showPsychTest && (
+      {s.showPsychTest && (
         <div className="fixed inset-0 z-50 bg-foreground/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-card border border-border rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-7 shadow-2xl animate-scale-up">
-            {psychLoading ? (
+          <div className="relative bg-card border border-border rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-7 shadow-2xl animate-scale-up">
+            <button
+              onClick={closePsychTest}
+              className="absolute top-3 right-3 z-10 p-2 rounded-lg bg-muted/80 hover:bg-muted border border-border text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              title="Fechar teste"
+              aria-label="Fechar teste"
+            >
+              <X size={16} />
+            </button>
+            {s.psychLoading ? (
               <div className="min-h-64 flex flex-col items-center justify-center gap-3 text-center">
                 <Loader2 size={28} className="text-primary animate-spin" />
                 <p className="text-sm font-800 text-foreground">
-                  {testType === 'psicotecnico'
+                  {s.testType === 'psicotecnico'
                     ? 'A preparar o teste psicotécnico...'
                     : `A preparar o teste da trilha ${activeContestId.toUpperCase()}...`}
                 </p>
               </div>
-            ) : psychFinished ? (
+            ) : s.psychError ? (
+              <div className="text-center py-8 space-y-4">
+                <div className="w-16 h-16 rounded-3xl bg-red-500/15 text-red-500 flex items-center justify-center mx-auto">
+                  <X size={34} />
+                </div>
+                <div>
+                  <h3 className="text-xl font-900 text-foreground">Não foi possível carregar o teste</h3>
+                  <p className="text-sm text-muted-foreground mt-1">{s.psychError}</p>
+                </div>
+                <button onClick={startPsychTest} className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-800 cursor-pointer">
+                  Tentar novamente
+                </button>
+              </div>
+            ) : s.psychFinished ? (
               <div className="text-center py-6 space-y-4">
                 <div className="w-16 h-16 rounded-3xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center mx-auto">
                   <CheckCircle2 size={34} />
                 </div>
                 <div>
                   <h3 className="text-xl font-900 text-foreground">Teste concluído</h3>
-                  <p className="text-sm text-muted-foreground mt-1">Resultado: <strong className="text-foreground">{psychScore} de {psychQuestions.length}</strong> ({psychQuestions.length ? Math.round((psychScore / psychQuestions.length) * 100) : 0}%).</p>
+                  <p className="text-sm text-muted-foreground mt-1">Resultado: <strong className="text-foreground">{s.psychScore} de {s.psychQuestions.length}</strong> ({s.psychQuestions.length ? Math.round((s.psychScore / s.psychQuestions.length) * 100) : 0}%).</p>
                 </div>
                 <p className="text-xs text-muted-foreground">O resultado foi guardado no teu histórico local de preparação.</p>
-                <button onClick={() => setShowPsychTest(false)} className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-800 cursor-pointer">Fechar</button>
+                <button onClick={() => examTimerStore.set({ showPsychTest: false })} className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-800 cursor-pointer">Fechar</button>
               </div>
-            ) : psychQuestions.length > 0 ? (
+            ) : s.psychQuestions.length > 0 ? (
               <div className="space-y-5">
                 <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
                   <div>
                     <p className="text-[10px] uppercase tracking-widest text-primary font-900">
-                      {testType === 'psicotecnico'
+                      {s.testType === 'psicotecnico'
                         ? 'Teste Psicotécnico'
                         : `Teste da Trilha · ${activeContestId.toUpperCase()}`}
                     </p>
-                    <h3 className="text-lg font-900 text-foreground">Questão {psychIndex + 1} de {psychQuestions.length}</h3>
+                    <h3 className="text-lg font-900 text-foreground">Questão {s.psychIndex + 1} de {s.psychQuestions.length}</h3>
                   </div>
-                  <span className="font-mono text-sm font-900 text-amber-600">{formatPsychTime(psychTimeLeft)}</span>
+                  <span className="font-mono text-sm font-900 text-amber-600">{formatPsychTime(s.psychTimeLeft)}</span>
                 </div>
 
                 <div className="h-2 bg-muted rounded-full overflow-hidden">
-                  <div className="h-full bg-primary transition-all" style={{ width: `${((psychIndex + 1) / psychQuestions.length) * 100}%` }} />
+                  <div className="h-full bg-primary transition-all" style={{ width: `${((s.psychIndex + 1) / s.psychQuestions.length) * 100}%` }} />
                 </div>
 
                 <div className="space-y-4">
-                  <p className="text-base font-700 leading-relaxed text-foreground">{psychQuestions[psychIndex].pergunta}</p>
+                  <p className="text-base font-700 leading-relaxed text-foreground">{s.psychQuestions[s.psychIndex].pergunta}</p>
                   <div className="grid gap-2">
-                    {psychQuestions[psychIndex].opcoes.map((option) => {
-                      const selected = psychAnswers[psychQuestions[psychIndex].id] === option.id;
+                    {s.psychQuestions[s.psychIndex].opcoes.map((option) => {
+                      const selected = s.psychAnswers[s.psychQuestions[s.psychIndex].id] === option.id;
                       return (
                         <button
                           key={option.id}
-                          onClick={() => setPsychAnswers((current) => ({ ...current, [psychQuestions[psychIndex].id]: option.id }))}
+                          onClick={() => examTimerStore.set({ psychAnswers: { ...s.psychAnswers, [s.psychQuestions[s.psychIndex].id]: option.id } })}
                           className={`text-left rounded-xl border px-4 py-3 text-sm transition-colors cursor-pointer ${selected ? 'border-primary bg-primary/10 text-primary font-700' : 'border-border bg-card hover:bg-muted text-foreground'}`}
                         >
                           <span className="font-900 mr-2">{option.id.toUpperCase()})</span>{option.texto}
@@ -663,11 +695,11 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
                 </div>
 
                 <div className="flex items-center justify-between gap-3 pt-2">
-                  <button disabled={psychIndex === 0} onClick={() => setPsychIndex((current) => current - 1)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border text-xs font-800 text-muted-foreground disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"><ChevronLeft size={14} />Anterior</button>
-                  {psychIndex === psychQuestions.length - 1 ? (
+                  <button disabled={s.psychIndex === 0} onClick={() => examTimerStore.set({ psychIndex: s.psychIndex - 1 })} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border text-xs font-800 text-muted-foreground disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"><ChevronLeft size={14} />Anterior</button>
+                  {s.psychIndex === s.psychQuestions.length - 1 ? (
                     <button onClick={finishPsychTest} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-800 cursor-pointer">Concluir teste</button>
                   ) : (
-                    <button onClick={() => setPsychIndex((current) => current + 1)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-800 cursor-pointer">Próxima <ChevronRight size={14} /></button>
+                    <button onClick={() => examTimerStore.set({ psychIndex: s.psychIndex + 1 })} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-800 cursor-pointer">Próxima <ChevronRight size={14} /></button>
                   )}
                 </div>
               </div>
@@ -677,7 +709,7 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
       )}
 
       {/* Completion Modal Overlay */}
-      {showCompletionModal && (
+      {s.showCompletionModal && (
         <div className="fixed inset-0 z-50 bg-foreground/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-card border border-border rounded-3xl max-w-md w-full p-6 text-center shadow-2xl space-y-5 animate-scale-up">
             <div className="w-16 h-16 rounded-3xl bg-red-500/15 text-red-500 flex items-center justify-center mx-auto text-2xl font-800">
@@ -687,18 +719,18 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
             <div className="space-y-2">
               <h3 className="text-xl font-900 text-foreground">Tempo Esgotado! ⏰</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                O tempo configurado de <strong className="text-foreground">{durationMinutes} minutos</strong> para a resolução de exames terminou. Reveja as tuas respostas!
+                O tempo configurado de <strong className="text-foreground">{s.durationMinutes} minutos</strong> para a resolução de exames terminou. Reveja as tuas respostas!
               </p>
             </div>
 
             <div className="bg-muted/50 border border-border rounded-[8px] p-4 text-left space-y-2 text-xs">
               <div className="flex items-center justify-between text-muted-foreground">
                 <span>Duração Total:</span>
-                <span className="font-800 text-foreground">{durationMinutes} minutos</span>
+                <span className="font-800 text-foreground">{s.durationMinutes} minutos</span>
               </div>
               <div className="flex items-center justify-between text-muted-foreground">
                 <span>Meta de Questões:</span>
-                <span className="font-800 text-foreground">{targetQuestions} questões</span>
+                <span className="font-800 text-foreground">{s.targetQuestions} questões</span>
               </div>
               <div className="flex items-center justify-between text-muted-foreground">
                 <span>Ritmo Calculado:</span>
@@ -707,7 +739,7 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
             </div>
 
             <button
-              onClick={() => setShowCompletionModal(false)}
+              onClick={() => examTimerStore.set({ showCompletionModal: false })}
               className="w-full bg-primary hover:bg-primary/90 text-primary-foreground py-3 rounded-xl font-800 text-xs transition-all cursor-pointer shadow-md"
             >
               Concluir & Revisar Exercícios

@@ -23,7 +23,7 @@ import {
 import AppLogo from '@/components/ui/AppLogo';
 import ThemeToggle from '@/components/ThemeToggle';
 import ContestIcon from '@/components/ui/ContestIcon';
-import { getSubCareerKeyForArea } from '@/data/contest-materials';
+import { getSubCareerKeyForArea } from '@/data/contest-meta';
 import { Concurso } from '@/interface/Concurso';
 import { Area } from '@/interface/Area';
 

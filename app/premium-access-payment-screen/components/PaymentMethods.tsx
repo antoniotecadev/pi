@@ -1,26 +1,21 @@
 'use client';
 
 import React from 'react';
-import { Building2, CheckCircle2, Clock, Copy, Check, Globe2, Smartphone } from 'lucide-react';
-import { PAYMENT_METHODS, type PaymentMethod } from '@/lib/premium';
+import { Building2, Clock, Copy, Check, Globe2, Smartphone } from 'lucide-react';
+import { PAYMENT_METHODS } from '@/lib/premium';
 
 interface PaymentMethodsProps {
-  selected: PaymentMethod | null;
-  onSelect: (method: PaymentMethod) => void;
   copiedField: string | null;
   onCopy: (value: string, fieldId: string) => void;
 }
 
 export default function PaymentMethods({
-  selected,
-  onSelect,
   copiedField,
   onCopy,
 }: PaymentMethodsProps) {
   return (
     <div className="space-y-3">
       {PAYMENT_METHODS.map((method) => {
-        const isSelected = selected === method.id;
         const MethodIcon = method.id === 'paypal'
           ? Globe2
           : method.id === 'express' || method.id === 'unitel'
@@ -29,21 +24,7 @@ export default function PaymentMethods({
         return (
           <div
             key={method.id}
-            onClick={() => onSelect(method.id)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                onSelect(method.id);
-              }
-            }}
-            role="button"
-            tabIndex={0}
-            aria-pressed={isSelected}
-            className={`w-full text-left border rounded-xl p-4 transition-all ${
-              isSelected
-                ? 'border-primary bg-primary/5 shadow-sm'
-                : 'border-border bg-card hover:border-primary/50 hover:bg-muted/50'
-            }`}
+            className="w-full text-left border rounded-xl p-4"
           >
             {/* Header */}
             <div className="flex items-center justify-between mb-3">
@@ -63,15 +44,6 @@ export default function PaymentMethods({
                     </span>
                   )}
                 </div>
-              </div>
-              <div
-                className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
-                  isSelected
-                    ? 'border-primary bg-primary'
-                    : 'border-muted-foreground/30'
-                }`}
-              >
-                {isSelected && <CheckCircle2 size={14} className="text-white" />}
               </div>
             </div>
 

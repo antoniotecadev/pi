@@ -1,0 +1,20 @@
+{
+  "_meta": {
+    "version": 2
+  },
+  "entries": {
+    "728a391249c1320ecdba36c3c617bbae6647f258": {
+      "cached_at": "2026-08-14T13:32:37.102950+00:00",
+      "payload": {
+        "summary": "This finding matches a known security pattern, but the local knowledge base has no specific entry yet.",
+        "root_cause": "The scanner detected a rule that should be reviewed manually to confirm the true attack surface.",
+        "impact": "Impact depends on the exact code path and the data flow that reaches the sink.",
+        "severity": "high",
+        "remediation": "Review the code path, confirm whether user input reaches the sink, and apply the scanner's recommended fix.",
+        "references": [
+          "https://owasp.org/www-project-top-ten/"
+        ]
+      }
+    }
+  }
+}
