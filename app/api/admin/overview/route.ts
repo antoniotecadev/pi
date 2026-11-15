@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { getAdminSessionUser } from '@/lib/session'
+import { PREMIUM_PRICE_KZ } from '@/lib/payments'
 
-const REVENUE_PER_PREMIUM_USER = 1000
+// Preço actual (os pagamentos antigos guardam o valor que foi realmente pago).
+const REVENUE_PER_PREMIUM_USER = PREMIUM_PRICE_KZ
 
 type AdminOverviewUser = {
   id: string

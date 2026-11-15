@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Menu, X, Sun, Moon, Coffee, VolumeX, Play, Pause, Bookmark, BookmarkCheck, BookMarked, CheckCircle2, AlertCircle, ZoomIn, ZoomOut, Settings2, Home, CreditCard, BookOpen, Clock, Target, Eye, EyeOff, Sparkles, Mic, MicOff, FileText, Trash2, Copy, Check, Save, Edit, RefreshCw, Printer, Lock, Crown, ArrowLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
+import { PREMIUM_PRICE } from '@/lib/premium';
 import AppLogo from '@/components/ui/AppLogo';
 import ThemeToggle from '@/components/ThemeToggle';
 import ReaderQuiz from './ReaderQuiz';
@@ -1053,11 +1054,21 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
               initial={{ y: -60, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: -60, opacity: 0 }}
-              className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-card/95 backdrop-blur-md border border-border px-3 sm:px-4 py-2 rounded-full shadow-2xl flex items-center gap-2 sm:gap-3 max-w-[95vw] overflow-x-auto"
+              className="fixed top-3 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-50 bg-card/95 backdrop-blur-md border border-border pl-1.5 pr-1 sm:px-4 py-1.5 sm:py-2 rounded-full shadow-2xl flex items-center gap-2 sm:gap-3"
             >
+              {/* Sair do Modo Foco — primeiro e sempre visível (no telemóvel a barra desliza) */}
+              <button
+                onClick={() => setFocusMode(false)}
+                className="order-first sm:order-last bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-700 min-h-9 px-3 rounded-full transition-all flex items-center gap-1.5 cursor-pointer shrink-0 shadow-sm active:scale-95"
+                title="Sair do Modo Foco (Esc)"
+              >
+                <EyeOff size={14} />
+                <span>Sair<span className="hidden sm:inline"> do Foco</span></span>
+              </button>
+              <div className="flex-1 min-w-0 overflow-x-auto scrollbar-none flex items-center gap-2 sm:gap-3 [&>*]:shrink-0">
               <div className="flex items-center gap-2 border-r border-border pr-2 sm:pr-3 shrink-0">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-xs font-800 text-foreground uppercase tracking-wider hidden xs:inline">
+                <span className="text-xs font-800 text-foreground uppercase tracking-wider hidden sm:inline">
                   Modo Foco
                 </span>
               </div>
@@ -1141,16 +1152,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
                 </button>
               </div>
 
-              {/* Exit Focus Mode Button */}
-              <button
-                onClick={() => setFocusMode(false)}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-700 px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer shrink-0 shadow-sm active:scale-95"
-                title="Sair do Modo Foco (Pressione Esc)"
-              >
-                <EyeOff size={13} />
-                <span className="hidden sm:inline">Sair do Foco</span>
-                <span className="text-[9px] bg-primary-foreground/20 px-1 rounded font-mono hidden xs:inline">Esc</span>
-              </button>
+              </div>
             </motion.div>
           </>
         )}
@@ -1159,16 +1161,16 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
       {/* Top Nav */}
       {!focusMode && (
         <header className="sticky top-0 z-40 bg-card border-b border-border shadow-card">
-          <div className="flex items-center h-14 px-3 sm:px-5 gap-3">
+          <div className="flex items-center h-14 px-2 sm:px-5 gap-1 sm:gap-3">
             <button
               onClick={() => router.back()}
-              className="p-2 rounded-lg hover:bg-muted transition-colors cursor-pointer"
-              aria-label="Abrir índice"
+              className="p-2 rounded-lg hover:bg-muted transition-colors cursor-pointer shrink-0"
+              aria-label="Voltar"
             >
               <ArrowLeft size={18} className="text-muted-foreground" />
             </button>
 
-            <div className="flex items-center gap-2 mr-auto cursor-pointer">
+            <div className="flex items-center gap-2 shrink-0 cursor-pointer">
               <AppLogo size={28} onClick={() => router.push('/smart-reader-interface')} />
               <div className="hidden sm:block">
                 <p className="text-xs text-muted-foreground leading-none">{contestInfo?.sigla || 'MININT'} · {contestInfo?.area || 'Função Pública'}</p>
@@ -1178,6 +1180,10 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
               </div>
             </div>
 
+            {/* Acções: no telemóvel deslizam na horizontal (nada fica sobreposto). */}
+            <div className="relative flex-1 min-w-0">
+            <div className="overflow-x-auto scrollbar-none overscroll-x-contain">
+            <div className="flex items-center gap-1 sm:gap-3 w-max ml-auto pr-5 sm:pr-0 [&>*]:shrink-0">
             {/* Reading progress */}
             <div className="hidden sm:flex items-center gap-2">
               <div className="w-24 h-1.5 bg-muted rounded-full overflow-hidden">
@@ -1286,6 +1292,11 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
               <CreditCard size={13} />
               Premium
             </button>
+            </div>
+            </div>
+            {/* Indica que há mais botões para a direita (só no telemóvel). */}
+            <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-5 bg-gradient-to-l from-card to-transparent sm:hidden" />
+            </div>
           </div>
         </header>
       )}
@@ -1649,7 +1660,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
                       className="flex items-center gap-2 bg-primary text-primary-foreground text-xs font-700 px-4 py-2.5 rounded-xl hover:opacity-90 transition-all active:scale-95 shadow-sm"
                     >
                       <Sparkles size={14} />
-                      Desbloquear Premium — 1000 Kz
+                      Desbloquear Premium — {PREMIUM_PRICE}
                     </button>
                   </div>
                 </div>

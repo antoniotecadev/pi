@@ -79,7 +79,7 @@ export const PAYMENT_METHODS: PaymentMethodData[] = [
   },
 ];
 
-export const PREMIUM_PRICE = '1000 Kz';
+export const PREMIUM_PRICE = '2000 Kz';
 
 /** Referência que o candidato indica na descrição da transferência. */
 export function generatePaymentReference(phone: string): string {

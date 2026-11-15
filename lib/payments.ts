@@ -1,7 +1,7 @@
 // Constantes de pagamentos partilhadas entre o painel (cliente) e a API.
 import { PAYMENT_METHODS, PREMIUM_PRICE } from '@/lib/premium';
 
-export const PREMIUM_PRICE_KZ = Number(PREMIUM_PRICE.replace(/\D/g, '')) || 1000;
+export const PREMIUM_PRICE_KZ = Number(PREMIUM_PRICE.replace(/\D/g, '')) || 2000;
 
 export type PaymentKindValue = 'PAID' | 'COMPLIMENTARY';
 

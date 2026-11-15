@@ -43,13 +43,21 @@ function ScoreRing({ pct, target }: { pct: number; target: number }) {
 }
 
 export default function ReportView({ report, mode, diagnostic, isLoggedIn, onRestart }: Props) {
-  const [filter, setFilter] = useState<'erradas' | 'todas'>('erradas');
+  const wrongCount = report.perguntas.filter((q) => !q.acertou).length;
+  const rightCount = report.perguntas.length - wrongCount;
+  // Abre nas erradas (o que mais interessa rever); se não houver, mostra todas.
+  const [filter, setFilter] = useState<'erradas' | 'certas' | 'todas'>(wrongCount > 0 ? 'erradas' : 'todas');
   const weak = report.porMateria.filter((m) => m.pct < report.targetPct);
   const answered = report.total - report.timeouts;
   const averageSeconds = answered > 0 && report.duracaoSeg > 0 ? Math.round(report.duracaoSeg / report.total) : 0;
 
   const reviewed = useMemo(
-    () => (filter === 'erradas' ? report.perguntas.filter((q) => !q.acertou) : report.perguntas),
+    () =>
+      filter === 'erradas'
+        ? report.perguntas.filter((q) => !q.acertou)
+        : filter === 'certas'
+          ? report.perguntas.filter((q) => q.acertou)
+          : report.perguntas,
     [filter, report.perguntas],
   );
 
@@ -137,24 +145,45 @@ export default function ReportView({ report, mode, diagnostic, isLoggedIn, onRes
 
         {/* Revisão das perguntas */}
         <section className="rounded-2xl border border-border bg-card p-5">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-extrabold">Revisão</h2>
-            <div className="grid grid-cols-2 gap-1 p-1 bg-muted/60 rounded-lg text-xs font-bold">
-              {(['erradas', 'todas'] as const).map((value) => (
+          <h2 className="text-base font-extrabold">Revisão das perguntas</h2>
+          <div role="tablist" aria-label="Filtrar perguntas" className="mt-3 grid grid-cols-3 gap-1 p-1 bg-muted rounded-xl text-xs font-bold">
+            {([
+              { value: 'erradas', label: 'Erradas', count: wrongCount },
+              { value: 'certas', label: 'Certas', count: rightCount },
+              { value: 'todas', label: 'Todas', count: report.perguntas.length },
+            ] as const).map((tab) => {
+              const active = filter === tab.value;
+              return (
                 <button
-                  key={value}
+                  key={tab.value}
                   type="button"
-                  onClick={() => setFilter(value)}
-                  className={`min-h-8 px-3 rounded-md ${filter === value ? 'bg-card shadow-sm' : 'text-muted-foreground'}`}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setFilter(tab.value)}
+                  className={`min-h-10 px-2 rounded-lg flex items-center justify-center gap-1.5 transition-colors ${
+                    active ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground'
+                  }`}
                 >
-                  {value === 'erradas' ? `Erradas (${report.total - report.score})` : 'Todas'}
+                  {tab.label}
+                  <span className={`tabular-nums rounded-full px-1.5 text-[11px] ${active ? 'bg-primary-foreground/20' : 'bg-background'}`}>
+                    {tab.count}
+                  </span>
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            {filter === 'erradas'
+              ? `A mostrar as ${wrongCount} perguntas que erraste ou deixaste sem resposta.`
+              : filter === 'certas'
+                ? `A mostrar as ${rightCount} perguntas que acertaste.`
+                : `A mostrar todas as ${report.perguntas.length} perguntas.`}
+          </p>
 
           {reviewed.length === 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">Não erraste nenhuma pergunta. Excelente!</p>
+            <p className="mt-4 text-sm text-muted-foreground">
+              {filter === 'erradas' ? 'Não erraste nenhuma pergunta. Excelente!' : 'Ainda não acertaste nenhuma pergunta — revê as explicações nas erradas.'}
+            </p>
           ) : (
             <ol className="mt-4 space-y-4">
               {reviewed.map((q) => {

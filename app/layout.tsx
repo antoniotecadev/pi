@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { Toaster } from 'sonner';
 import OfflineManager from '@/components/OfflineManager';
+import { PREMIUM_PRICE_KZ } from '@/lib/payments';
 import Providers from './providers';
 import "./globals.css";
 
@@ -108,7 +109,7 @@ const jsonLdSchema = {
   operatingSystem: 'All',
   offers: [
     { '@type': 'Offer', name: 'Gratuito', price: '0', priceCurrency: 'AOA' },
-    { '@type': 'Offer', name: 'Premium (ciclo do concurso)', price: '1000', priceCurrency: 'AOA' },
+    { '@type': 'Offer', name: 'Premium (ciclo do concurso)', price: String(PREMIUM_PRICE_KZ), priceCurrency: 'AOA' },
   ],
   provider: {
     '@type': 'Organization',

@@ -287,6 +287,15 @@
   }
 }
 
+/* Barras com deslocação horizontal (cabeçalhos no telemóvel) sem barra visível. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Safe-area (iPhone com notch / barra de gestos) para barras fixas inferiores. */
 @utility pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import AppLogo from '@/components/ui/AppLogo';
+import { PREMIUM_PRICE } from '@/lib/premium';
 
 export const metadata: Metadata = {
   title: 'Termos de Utilização',
@@ -79,7 +80,7 @@ export default function TermosPage() {
           <section>
             <h2 className="text-base font-bold mb-2">5. Pagamentos e Premium</h2>
             <p>
-              O Premium custa <strong>1000 Kz, em pagamento único</strong>, e é válido durante o ciclo do
+              O Premium custa <strong>{PREMIUM_PRICE}, em pagamento único</strong>, e é válido durante o ciclo do
               concurso em curso, isto é, até à conclusão desse concurso. Os pagamentos são efectuados fora da
               plataforma (Multicaixa Express, Unitel Money, transferência bancária ou PayPal) e o comprovativo
               é enviado pelo WhatsApp do suporte. A activação é feita manualmente pelo administrador, na tua

@@ -1606,13 +1606,16 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       {/* Mobile Top Header Navigation */}
       <div className="md:hidden flex flex-col w-full bg-card border-b border-border sticky top-0 z-30 px-4 py-3 shadow-xs">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2 shrink-0">
             <AppLogo size={28} onClick={() => router.push('/')} />
-            <span className="font-display text-sm font-extrabold text-primary truncate">
+            <span className="hidden min-[400px]:inline font-display text-sm font-extrabold text-primary">
               Prep. Inteligente
             </span>
           </div>
-          <div className="flex items-center gap-2.5 shrink-0">
+          {/* Acções: deslizam na horizontal em ecrãs estreitos (nada sobreposto). */}
+          <div className="relative flex-1 min-w-0">
+          <div className="overflow-x-auto scrollbar-none overscroll-x-contain">
+          <div className="flex items-center gap-2.5 w-max ml-auto pr-4 [&>*]:shrink-0">
             <button
               onClick={() => router.push('/favoritos')}
               aria-label="Os Meus Favoritos"
@@ -1647,6 +1650,9 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
                 Entrar
               </button>
             )}
+          </div>
+          </div>
+          <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-4 bg-gradient-to-l from-card to-transparent" />
           </div>
         </div>
         <button
