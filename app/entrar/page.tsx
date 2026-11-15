@@ -13,8 +13,8 @@ export default function EntrarPage() {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col relative overflow-hidden">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-125 pointer-events-none z-0">
-        <div className="absolute top-10 left-1/4 w-80 h-80 bg-primary/10 rounded-full blur-3xl" />
-        <div className="absolute top-20 right-1/4 w-80 h-80 bg-accent/15 rounded-full blur-3xl" />
+        <div aria-hidden className="absolute top-10 left-1/4 w-80 h-80 bg-[radial-gradient(circle,rgba(27,58,107,0.10)_0%,transparent_70%)]" />
+        <div aria-hidden className="absolute top-20 right-1/4 w-80 h-80 bg-[radial-gradient(circle,rgba(79,195,247,0.12)_0%,transparent_70%)]" />
       </div>
 
       <header className="sticky top-0 z-30 bg-card/90 backdrop-blur-md border-b border-border px-4 sm:px-8 py-3.5 flex items-center justify-between shadow-sm">

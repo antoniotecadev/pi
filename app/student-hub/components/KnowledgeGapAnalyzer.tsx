@@ -1,5 +1,6 @@
 'use client';
 
+import { openReader } from '@/lib/open-reader';
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -100,10 +101,10 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
     const minint = MININT_CHAPTERS[chapterId];
     if (minint) {
       writeStudyTrack(activeContestId, 'core');
-      router.push(`/smart-reader-interface?capitulo=${minint.numero}`);
+      openReader(minint.numero);
       return;
     }
-    router.push('/smart-reader-interface');
+    openReader();
   };
   const quizHistoryQuery = useQuery({
     queryKey: ['quiz-history', activeContestId],

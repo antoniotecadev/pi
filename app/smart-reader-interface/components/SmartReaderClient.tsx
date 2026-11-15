@@ -432,6 +432,17 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
     }
   };
 
+  // Volta ao início do capítulo. No computador quem rola é a área de leitura;
+  // no telemóvel pode ser a própria página — repõem-se as duas.
+  const scrollToTop = () => {
+    if (contentRef.current) contentRef.current.scrollTop = 0;
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => {
+      if (contentRef.current) contentRef.current.scrollTop = 0;
+      window.scrollTo(0, 0);
+    });
+  };
+
   const handleSelectChapter = async (chNum: number) => {
     const freeAccess = subCareerKey ? chNum === 1 : freeChapterNumbers.includes(chNum);
     if (!isPremium && !freeAccess) {
@@ -466,7 +477,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
         });
         setShowQuiz(false);
         setReadingProgress(0);
-        if (contentRef.current) contentRef.current.scrollTop = 0;
+        scrollToTop();
         return;
       }
     }
@@ -490,7 +501,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
       });
       setShowQuiz(false);
       setReadingProgress(0);
-      if (contentRef.current) contentRef.current.scrollTop = 0;
+      scrollToTop();
       return;
     }
 
@@ -507,7 +518,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
       setChapterContent(`**${listedChapter.titulo}**\n\nO conteúdo deste capítulo está a ser preparado. Consulte o material oficial do edital e volte em breve para continuar o estudo.`);
       setShowQuiz(false);
       setReadingProgress(0);
-      if (contentRef.current) contentRef.current.scrollTop = 0;
+      scrollToTop();
     }
   };
 
@@ -1618,9 +1629,19 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
                     <p className="text-sm font-700 text-foreground">Só falta desbloquear o acesso completo!</p>
                   </div>
                   <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
-                    Você está a estudar apenas o <strong className="text-foreground font-600">1º capítulo</strong> gratuito.
-                    Para aceder a todos os <strong className="text-foreground font-600">{chapters.length} capítulos</strong>,
-                    simulados completos e quizzes ilimitados — faça o upgrade para Premium.
+                    {freeChapterNumbers.length > 1 ? (
+                      <>
+                        No plano gratuito lês o <strong className="text-foreground font-600">início das {freeChapterNumbers.length} matérias</strong>.
+                        Com o Premium lês os <strong className="text-foreground font-600">{chapters.length} capítulos completos</strong>,
+                        com simulados e todas as perguntas comentadas.
+                      </>
+                    ) : (
+                      <>
+                        No plano gratuito lês o <strong className="text-foreground font-600">1.º capítulo</strong>.
+                        Com o Premium lês os <strong className="text-foreground font-600">{chapters.length} capítulos</strong>,
+                        com simulados e todas as perguntas comentadas.
+                      </>
+                    )}
                   </p>
                   <div className="flex items-center gap-3">
                     <button
@@ -1635,11 +1656,14 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
                 {/* Progress indicator showing how many chapters are locked */}
                 <div className="mt-3 pt-3 border-t border-primary/10">
                   <div className="flex items-center justify-between text-[10px] text-muted-foreground mb-1">
-                    <span>Capítulos disponíveis: <strong className="text-foreground">1</strong> de <strong className="text-foreground">{chapters.length}</strong></span>
-                    <span className="text-primary font-600">{Math.round((1 / chapters.length) * 100)}% gratuito</span>
+                    <span>
+                      {freeChapterNumbers.length > 1 ? 'Com pré-visualização grátis: ' : 'Capítulos grátis: '}
+                      <strong className="text-foreground">{Math.min(freeChapterNumbers.length, chapters.length)}</strong> de <strong className="text-foreground">{chapters.length}</strong>
+                    </span>
+                    <span className="text-primary font-600">Premium: tudo completo</span>
                   </div>
                   <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                    <div className="h-full bg-primary rounded-full" style={{ width: `${(1 / Math.max(chapters.length, 1)) * 100}%` }} />
+                    <div className="h-full bg-primary rounded-full" style={{ width: `${(Math.min(freeChapterNumbers.length, chapters.length) / Math.max(chapters.length, 1)) * 100}%` }} />
                   </div>
                 </div>
               </div>

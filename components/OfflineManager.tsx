@@ -67,7 +67,9 @@ function precacheAppShell(): Promise<{ status: string; count?: number }> {
 export default function OfflineManager() {
   const pathname = usePathname();
   // No simulado o botão flutuante distrai e pode tapar as opções de resposta.
-  const hideFloatingButton = pathname?.startsWith('/simulado') ?? false;
+  // Na página inicial tapava os botões principais (o acesso ao estudo
+  // offline continua no painel e nas restantes páginas).
+  const hideFloatingButton = pathname === '/' || (pathname?.startsWith('/simulado') ?? false);
   const [isOnline, setIsOnline] = useState(true);
   const [showDrawer, setShowDrawer] = useState(false);
   const [busy, setBusy] = useState<null | 'download' | 'pages' | 'remove'>(null);

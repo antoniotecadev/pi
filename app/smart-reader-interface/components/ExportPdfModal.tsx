@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, Copy, FileDown, Printer, X } from 'lucide-react';
+import { Check, Copy, FileDown, Loader2, Printer, X } from 'lucide-react';
+import { createStudyPdf, pdfFilename } from '@/lib/pdf/study-pdf';
 import { toast } from 'sonner';
 
 export interface StudyNoteItem {
@@ -39,6 +40,7 @@ export default function ExportPdfModal({
   const [includeContent, setIncludeContent] = useState(true);
   const [includeNotes, setIncludeNotes] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [generating, setGenerating] = useState(false);
 
   if (!isOpen) return null;
 
@@ -61,9 +63,31 @@ export default function ExportPdfModal({
     return out;
   };
 
-  const handlePrint = () => {
-    toast.info('A abrir a impressão', { description: 'Escolhe "Guardar como PDF" para criar o ficheiro.' });
-    setTimeout(() => window.print(), 300);
+  // PDF verdadeiro gerado no aparelho (funciona em iPhone, Android e computador).
+  const handleDownloadPdf = async () => {
+    setGenerating(true);
+    try {
+      const pdf = await createStudyPdf({
+        title: chapterTitle,
+        subtitle: `${chapterSubtitle} · ${dateFormatted}`,
+        footerNote: 'Preparação Inteligente · Ficha pessoal de estudo — não é um documento oficial',
+      });
+      if (includeContent) pdf.markdown(chapterContentText);
+      if (includeNotes && notesToPrint.length > 0) {
+        pdf.heading('As minhas notas');
+        notesToPrint.forEach((note) => {
+          pdf.paragraph(note.data, { muted: true, size: 8.5 });
+          pdf.paragraph(note.texto);
+        });
+      }
+      pdf.save(pdfFilename(`Ficha ${chapterTitle}`));
+      toast.success('PDF criado', { description: 'O ficheiro foi guardado no teu aparelho.' });
+    } catch (err) {
+      console.error('[pdf]', err);
+      toast.error('Não foi possível criar o PDF.');
+    } finally {
+      setGenerating(false);
+    }
   };
 
   const handleCopy = () => {
@@ -98,7 +122,7 @@ export default function ExportPdfModal({
             <h2 id="export-title" className="text-base font-800 text-foreground flex items-center gap-2">
               <Printer size={18} className="text-primary" /> Exportar ficha de estudo
             </h2>
-            <p className="text-xs text-muted-foreground mt-0.5">O texto do capítulo que estás a ler e as tuas notas, prontos a imprimir ou guardar em PDF.</p>
+            <p className="text-xs text-muted-foreground mt-0.5">O texto do capítulo que estás a ler e as tuas notas, num PDF guardado no teu aparelho.</p>
           </div>
           <button type="button" onClick={onClose} className="p-2 -mr-2 rounded-full text-muted-foreground hover:text-foreground" aria-label="Fechar">
             <X size={18} />
@@ -116,9 +140,9 @@ export default function ExportPdfModal({
           </label>
         </div>
 
-        {/* Pré-visualização (é este bloco que é impresso via @media print) */}
+        {/* Pré-visualização do conteúdo do PDF */}
         <div className="flex-1 overflow-y-auto bg-muted/30 p-3 sm:p-5">
-          <div id="printable-study-document" className="mx-auto max-w-2xl bg-white text-slate-900 rounded-lg shadow-sm p-6 sm:p-8 text-[13px] leading-6">
+          <div className="mx-auto max-w-2xl bg-white text-slate-900 rounded-lg shadow-sm p-6 sm:p-8 text-[13px] leading-6">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Preparação Inteligente · Ficha de estudo pessoal</p>
             <h1 className="mt-2 text-xl font-bold leading-tight">{chapterTitle}</h1>
             <p className="text-xs text-slate-500">{chapterSubtitle} · {dateFormatted}</p>
@@ -169,15 +193,17 @@ export default function ExportPdfModal({
             {copied ? <Check size={15} /> : <Copy size={15} />} Copiar
           </button>
           <button type="button" onClick={handleDownloadTxt} className="min-h-11 px-4 rounded-lg border border-border text-sm font-700 flex items-center gap-2">
-            <FileDown size={15} /> Texto (.txt)
+            <Printer size={15} /> Texto (.txt)
           </button>
           <button
             id="print-pdf-confirm-btn"
             type="button"
-            onClick={handlePrint}
-            className="min-h-11 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-800 flex items-center gap-2"
+            onClick={handleDownloadPdf}
+            disabled={generating || (!includeContent && !(includeNotes && notesToPrint.length > 0))}
+            className="min-h-11 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-800 flex items-center gap-2 disabled:opacity-50"
           >
-            <Printer size={15} /> Imprimir / Guardar PDF
+            {generating ? <Loader2 size={15} className="animate-spin" /> : <FileDown size={15} />}
+            {generating ? 'A criar…' : 'Descarregar PDF'}
           </button>
         </div>
       </div>

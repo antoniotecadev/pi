@@ -104,7 +104,8 @@ export default function InstallAppPrompt({ variant = 'card' }: Props) {
   return (
     <>
       {variant === 'card' ? (
-        <div className="flex items-center gap-4 rounded-2xl border border-primary/25 bg-primary/5 p-4">
+        <div className="flex flex-col gap-3 rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:flex-row sm:items-center sm:gap-4">
+          <div className="flex items-center gap-3 sm:contents">
           <Image src="/favicon/android-chrome-192x192.png" alt="" width={48} height={48} className="h-12 w-12 shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-extrabold text-foreground">Instala a app no teu telemóvel</p>
@@ -112,10 +113,11 @@ export default function InstallAppPrompt({ variant = 'card' }: Props) {
               Fica no ecrã principal como uma aplicação, abre mais rápido e ocupa pouco espaço.
             </p>
           </div>
+          </div>
           <button
             type="button"
             onClick={install}
-            className="min-h-11 shrink-0 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground flex items-center gap-1.5"
+            className="min-h-11 w-full sm:w-auto shrink-0 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground flex items-center justify-center gap-1.5"
           >
             <Download size={16} /> {primaryLabel}
           </button>

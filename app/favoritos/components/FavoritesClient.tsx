@@ -1,5 +1,6 @@
 'use client';
 
+import { openReader } from '@/lib/open-reader';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -205,7 +206,7 @@ export default function FavoritesClient() {
   const openChapter = (fav: ChapterFavorite) => {
     if (typeof window === 'undefined') return;
     localStorage.setItem('preparacao_active_contest', fav.contestId);
-    router.push(`/smart-reader-interface?capitulo=${fav.numero}`);
+    openReader(fav.numero);
   };
 
   const navigateHub = (item: { id: HubTab }) => {
@@ -295,7 +296,7 @@ export default function FavoritesClient() {
                     Marca um capítulo com o ícone de marcador dentro do Leitor Inteligente para o veres aqui.
                   </p>
                   <button
-                    onClick={() => router.push('/smart-reader-interface')}
+                    onClick={() => openReader()}
                     className="mt-4 inline-flex items-center gap-1.5 bg-primary text-primary-foreground text-xs font-700 px-3.5 py-2 rounded-lg hover:opacity-90 transition-opacity"
                   >
                     <BookOpen size={13} />

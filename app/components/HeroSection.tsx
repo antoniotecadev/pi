@@ -182,12 +182,12 @@ const HeroSection: React.FC = () => {
                 </div>
               </div>
 
-              <p className="mt-6 text-sm text-muted-foreground">10 perguntas, tempo por pergunta, sem criar conta. No fim vês em que matérias estás mais fraco.</p><div className="mt-4 flex flex-col gap-3 sm:flex-row"><Link href="/simulado" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-md bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow-[0_8px_20px_rgba(23,54,93,.18)] transition hover:bg-primary/90">Fazer diagnóstico grátis do MININT <ArrowRight className="h-4 w-4" /></Link><Link href="/onboarding-contest-selection-screen" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-border bg-card/70 px-6 py-3.5 text-sm font-bold text-foreground transition hover:border-primary hover:text-primary"><Play className="h-4 w-4" /> Escolher o meu concurso</Link></div><div className="mt-6 max-w-xl"><InstallAppPrompt variant="card" /></div>
+              <p className="mt-6 text-sm text-muted-foreground">10 perguntas, tempo por pergunta, sem criar conta. No fim vês em que matérias estás mais fraco.</p><div className="mt-4 flex flex-col gap-3 sm:flex-row"><Link href="/simulado" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-md bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow-[0_8px_20px_rgba(23,54,93,.18)] transition hover:bg-primary/90">Fazer diagnóstico grátis do MININT <ArrowRight className="h-4 w-4" /></Link><Link href="/onboarding-contest-selection-screen" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-border bg-card/70 px-6 py-3.5 text-sm font-bold text-foreground transition hover:border-primary hover:text-primary"><Play className="h-4 w-4" /> Escolher o meu concurso</Link></div><div className="mt-6 w-full"><InstallAppPrompt variant="card" /></div>
               <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-muted-foreground"><span className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-600" /> Sem cartão de crédito</span><span className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-600" /> Acesso imediato</span></div>
             </div>
 
             <div style={{ animationDelay: '180ms' }} className="hero-fade-left relative">
-              <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-[#b17620]/10 blur-3xl" />
+              <div aria-hidden className="pointer-events-none absolute -right-8 -top-8 h-40 w-40 bg-[radial-gradient(circle,rgba(177,118,32,0.14)_0%,transparent_70%)]" />
               <div className="relative overflow-hidden rounded-xl border border-border bg-card shadow-[0_24px_60px_rgba(23,54,93,.14)]">
                 <div className="flex items-center justify-between border-b border-border px-5 py-4"><div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Dossiê de preparação</p><p className="mt-1 text-sm font-bold">{selectedSector.badge}</p></div><span className="rounded bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">EM ESTUDO</span></div>
                 <div className="grid gap-0 sm:grid-cols-[.9fr_1.1fr]"><div className="relative min-h-60 overflow-hidden bg-slate-900"><Image src="/assets/images/herobanner.png" alt="Ambiente de estudo da plataforma" fill sizes="(max-width: 640px) 100vw, 40vw" priority className="object-cover opacity-60" /><div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/25 to-transparent" /><div className="absolute bottom-5 left-5 right-5 text-white"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#e7bd72]">Concurso seleccionado</p><p className="mt-1 text-xl font-bold">{selectedSector.name}</p><p className="mt-1 text-xs leading-5 text-slate-300">{selectedSector.description}</p></div></div>
@@ -305,8 +305,8 @@ const HeroSection: React.FC = () => {
           <div className="relative rounded-3xl bg-linear-to-r from-primary via-blue-900 to-indigo-950 text-white p-8 sm:p-12 overflow-hidden shadow-2xl border border-primary/30 text-center">
             
             {/* Ambient Lighting */}
-            <div className="absolute top-0 right-0 w-80 h-80 bg-accent/20 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute bottom-0 left-0 w-80 h-80 bg-primary-foreground/10 rounded-full blur-3xl pointer-events-none" />
+            <div aria-hidden className="absolute top-0 right-0 w-80 h-80 pointer-events-none bg-[radial-gradient(circle,rgba(255,255,255,0.12)_0%,transparent_70%)]" />
+            <div aria-hidden className="absolute bottom-0 left-0 w-80 h-80 pointer-events-none bg-[radial-gradient(circle,rgba(255,255,255,0.08)_0%,transparent_70%)]" />
 
             <div className="relative z-10 max-w-3xl mx-auto space-y-6">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-semibold backdrop-blur-md">

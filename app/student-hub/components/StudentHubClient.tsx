@@ -1,5 +1,6 @@
 'use client';
 
+import { openReader } from '@/lib/open-reader';
 import InstallAppPrompt from '@/components/InstallAppPrompt';
 import { localDayKey, streakFromDayKeys } from '@/lib/local-date';
 import { readActiveContest } from '@/lib/active-contest';
@@ -8,7 +9,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
-import { jsPDF } from 'jspdf';
 import { getSubCareerKeyForArea } from '@/data/contest-meta';
 import { readStudyTrack, writeStudyTrack, type StudyTrack } from '@/lib/study-track';
 import { fetchContestMeta } from '@/lib/content-client';
@@ -16,6 +16,8 @@ import type { ContestMeta } from '@/lib/content-client';
 import type { SubjectProgressData, WeeklyTrendData, QuizScore, ChapterProgress, ActiveContestInfo } from '@/lib/content-types';
 import { concursos } from '@/data/concurso-data';
 import { loadQuizHistory } from '@/lib/quiz-history';
+import { MININT_CHAPTERS } from '@/lib/minint-chapters';
+import { toast } from 'sonner';
 import { readOfflineValue, writeOfflineValue, logoutUser } from '@/lib/offline-store';
 import ContestIcon from '@/components/ui/ContestIcon';
 import {
@@ -680,7 +682,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       setShowPremiumUpgradeModal(true);
       return;
     }
-    router.push(`/smart-reader-interface?capitulo=${chapterNum}`);
+    openReader(chapterNum);
   };
 
   const handleOpenPdfExport = () => {
@@ -775,69 +777,97 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
     ];
   }, [chapters, quizHistoryQuery.data, selectedContestId]);
 
-  const exportToPDF = () => {
+  const exportToPDF = async () => {
     try {
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const primaryColor = [185, 28, 28];
-      const secondaryColor = [30, 41, 59];
-      const grayColor = [100, 116, 139];
-      const lightBg = [248, 250, 252];
-      const borderLineColor = [226, 232, 240];
+      const { createStudyPdf, pdfFilename } = await import('@/lib/pdf/study-pdf');
+      const dateFmt = (iso: string) => new Date(iso).toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const entries = (quizHistoryQuery.data ?? [])
+        .filter((e) => e.contestId === selectedContestId)
+        .sort((a, b) => b.dataISO.localeCompare(a.dataISO));
+      const name = user?.name || user?.username || 'Candidato';
+      const today = new Date().toLocaleDateString('pt-PT', { day: '2-digit', month: 'long', year: 'numeric' });
 
-      const pageWidth = doc.internal.pageSize.getWidth();
-      const pageHeight = doc.internal.pageSize.getHeight();
-
-      doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-      doc.rect(0, 0, pageWidth, 35, 'F');
-
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(16);
-      doc.text('PREPARAÇÃO INTELIGENTE', 15, 14);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(10);
-      doc.text('Relatório de Progresso e Desempenho', 15, 20);
-      doc.text(`Concurso: ${activeConcurso.sigla} — ${areaName}`, 15, 25);
-
-      const todayStr = new Date().toLocaleDateString('pt-AO');
-      doc.setFontSize(8);
-      doc.text(`Data: ${todayStr}`, pageWidth - 15, 14, { align: 'right' });
-
-      const y = 48;
-      doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(12);
-      doc.text('Resumo de Progresso', 15, y);
-
-      // Add actual data content to PDF
-      doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'normal');
-      doc.text(`Candidato: ${user?.name || user?.username || 'Candidato'}`, 15, y + 10);
-      doc.text(`Capítulos Concluídos: ${completedCount} de ${totalCount}`, 15, y + 16);
-      doc.text(`Progresso Geral: ${overallProgress}%`, 15, y + 22);
-      doc.text(`Horas de Estudo Registradas: ${loggedHours.toFixed(1)}h`, 15, y + 28);
-      doc.text(`Média nos Simulados: ${averageQuizScore}%`, 15, y + 34);
-
-      // Add chapters table
-      doc.setFont('helvetica', 'bold');
-      doc.text(`Detalhamento por Capítulo`, 15, y + 46);
-      doc.setFont('helvetica', 'normal');
-      let tableY = y + 54;
-      chapters.forEach((chapter, index) => {
-        if (tableY < pageHeight - 20) {
-          const status = chapter.concluido ? 'Concluído' : 'Não concluído';
-          const confidence = chapter.confidence ? `Confiança: ${chapter.confidence}` : 'Sem feedback';
-          doc.text(`Cap. ${chapter.numero} - ${chapter.titulo.substring(0, 50)}...`, 15, tableY);
-          doc.text(`[${status}] - ${confidence}`, pageWidth - 80, tableY);
-          tableY += 8;
-        }
+      const pdf = await createStudyPdf({
+        title: 'Relatório de progresso',
+        subtitle: `${name} · ${activeConcurso.sigla} — ${areaName} · ${today}`,
+        footerNote: 'Preparação Inteligente · Relatório pessoal de estudo',
       });
 
-      doc.save(`Relatorio_Progresso_${activeConcurso.sigla}.pdf`);
+      // 1. Resumo
+      pdf.heading('Resumo');
+      const totalQuestions = entries.reduce((sum, e) => sum + e.total, 0);
+      const totalCorrect = entries.reduce((sum, e) => sum + e.score, 0);
+      pdf.keyValues([
+        ['Capítulos concluídos', `${completedCount} de ${totalCount} (${overallProgress}%)`],
+        ['Testes e simulados feitos', String(entries.length)],
+        ['Perguntas respondidas', totalQuestions > 0 ? `${totalQuestions} (${Math.round((totalCorrect / totalQuestions) * 100)}% certas)` : '0'],
+        ['Média nos testes', entries.length > 0 ? `${averageQuizScore}%` : '—'],
+        ['Dias seguidos a estudar', String(realQuizStreak)],
+      ]);
+
+      // 2. Desempenho por matéria/capítulo (a partir do histórico real)
+      const groups = new Map<string, { title: string; count: number; score: number; total: number; best: number; last: string }>();
+      entries.forEach((e) => {
+        const key = e.chapterId;
+        const g = groups.get(key) ?? {
+          title: e.chapterId === 'simulado-oficial' ? 'Simulado completo' : MININT_CHAPTERS[e.chapterId]?.materia ?? e.chapterTitle,
+          count: 0, score: 0, total: 0, best: 0, last: e.dataISO,
+        };
+        g.count += 1; g.score += e.score; g.total += e.total;
+        g.best = Math.max(g.best, e.pct);
+        if (e.dataISO > g.last) g.last = e.dataISO;
+        groups.set(key, g);
+      });
+      const subjectRows = [...groups.values()]
+        .map((g) => ({ ...g, pct: g.total > 0 ? Math.round((g.score / g.total) * 100) : 0 }))
+        .sort((a, b) => a.pct - b.pct);
+
+      pdf.heading('Desempenho por matéria');
+      if (subjectRows.length === 0) {
+        pdf.paragraph('Ainda não há testes registados. Faz o teste no fim de cada capítulo ou um simulado para veres aqui o teu desempenho.', { muted: true });
+      } else {
+        pdf.table(
+          ['Matéria', 'Testes', 'Média', 'Melhor', 'Último'],
+          subjectRows.map((g) => [g.title, String(g.count), `${g.pct}%`, `${g.best}%`, dateFmt(g.last)]),
+          [46, 12, 12, 12, 18],
+        );
+        const weak = subjectRows.filter((g) => g.pct < 70);
+        pdf.subheading('Onde focar a seguir');
+        if (weak.length === 0) {
+          pdf.paragraph('Todas as matérias testadas estão acima de 70%. Mantém o ritmo com simulados completos.');
+        } else {
+          weak.slice(0, 3).forEach((g) => pdf.bullet(`${g.title}: ${g.pct}% de média — rever o capítulo e repetir o teste.`));
+        }
+      }
+
+      // 3. Últimos resultados
+      if (entries.length > 0) {
+        pdf.heading('Últimos resultados');
+        pdf.table(
+          ['Data', 'Teste', 'Certas', 'Nota'],
+          entries.slice(0, 15).map((e) => [dateFmt(e.dataISO), e.chapterTitle, `${e.score}/${e.total}`, `${e.pct}%`]),
+          [16, 52, 14, 12],
+        );
+      }
+
+      // 4. Estado dos capítulos
+      pdf.heading('Capítulos');
+      pdf.table(
+        ['Nº', 'Capítulo', 'Estado', 'Confiança'],
+        chapters.map((c) => [
+          String(c.numero),
+          c.titulo,
+          c.concluido ? 'Concluído' : (c.progresso ?? 0) > 0 ? 'Em curso' : 'Por começar',
+          c.confidence ?? '—',
+        ]),
+        [7, 55, 17, 15],
+      );
+
+      pdf.save(pdfFilename(`Relatorio ${activeConcurso.sigla} ${name}`));
+      toast.success('Relatório criado', { description: 'O PDF foi guardado no teu aparelho.' });
     } catch (error) {
       console.error('Erro ao gerar PDF:', error);
+      toast.error('Não foi possível criar o relatório.');
     }
   };
 

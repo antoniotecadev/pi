@@ -1,7 +1,7 @@
 'use client';
 
+import { openReader } from '@/lib/open-reader';
 import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { writeStudyTrack } from '@/lib/study-track';
 import { useQuery } from '@tanstack/react-query';
 import { loadQuizHistory } from '@/lib/quiz-history';
@@ -609,7 +609,6 @@ interface StudyRoadmapProps {
 }
 
 export default function StudyRoadmap({ activeContestId = 'minint', onContestSelect, onSimuladoSelect }: StudyRoadmapProps) {
-  const router = useRouter();
   const quizHistoryQuery = useQuery({
     queryKey: ['quiz-history', 'roadmap'],
     queryFn: loadQuizHistory,
@@ -761,7 +760,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
         </p>
         <button
           type="button"
-          onClick={() => router.push('/smart-reader-interface')}
+          onClick={() => openReader()}
           className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-700 text-primary-foreground"
         >
           <BookOpen size={15} /> Abrir o Leitor
@@ -1139,7 +1138,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
                           // Capítulos numerados são matérias do concurso; os restantes
                           // (ex: "matérias da tua área") abrem o percurso da área.
                           writeStudyTrack(selectedContestId, material.capitulo ? 'core' : 'area');
-                          router.push(material.capitulo ? `/smart-reader-interface?capitulo=${material.capitulo}` : '/smart-reader-interface?capitulo=1');
+                          openReader(material.capitulo || 1);
                         }}
                         className="flex items-center gap-1 bg-primary text-primary-foreground hover:opacity-90 text-xs font-700 px-3 py-1.5 rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer"
                         title={material.tipo === 'simulado' ? 'Iniciar sessão de exame' : 'Acessar material no Leitor Inteligente'}
