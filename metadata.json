@@ -1,8 +1,0 @@
-{
-  "name": "Preparação Inteligente",
-  "description": "Plataforma inteligente de preparação para concursos públicos em Angola. Estude MININT, MINSA, MED, AGT, INSS e muito mais com leitura organizada, exercícios e estatísticas.",
-  "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
-}
