@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone", // standalone: esta opção é usada para criar uma versão independente do aplicativo Next.js, que pode ser executada sem depender de um ambiente Node.js completo. Isso é útil para implantar o aplicativo em ambientes onde você deseja minimizar as dependências externas.
+  // Sem `output: "standalone"`: essa opção é para alojamento próprio (Docker).
+  // Na Vercel o adaptador oficial trata do empacotamento e o modo standalone
+  // faz falhar o build (ENOENT .next/next-server.js.nft.json). Para Docker,
+  // usar: ...(process.env.STANDALONE_BUILD === '1' ? { output: 'standalone' } : {})
   async headers() {
     const scriptSource = process.env.NODE_ENV === 'development'
       ? "'self' 'unsafe-inline' 'unsafe-eval'"
