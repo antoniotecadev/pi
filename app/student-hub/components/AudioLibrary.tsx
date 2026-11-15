@@ -255,7 +255,7 @@ export default function AudioLibrary({ isPremium = false }: AudioLibraryProps) {
 
   const splitTextIntoSentenceChunks = (text: string): string[] => {
     const clean = text.replace(/[*#_~`]/g, '').trim();
-    const parts = clean.split(/(?<=[.!?\n])\s+/);
+    const parts = clean.replace(/([.!?\n])\s+/g, '$1\u0000').split('\u0000');
     const chunks: string[] = [];
     let current = '';
 

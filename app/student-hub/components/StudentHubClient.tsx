@@ -1,5 +1,6 @@
 'use client';
 
+import InstallAppPrompt from '@/components/InstallAppPrompt';
 import { localDayKey, streakFromDayKeys } from '@/lib/local-date';
 import { readActiveContest } from '@/lib/active-contest';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -879,6 +880,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
   const renderOverview = () => (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="lg:col-span-2 space-y-6">
+        <InstallAppPrompt variant="banner" />
         {selectedContestId === 'minint' && (
           <Link
             href="/simulado"

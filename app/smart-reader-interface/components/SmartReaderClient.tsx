@@ -304,7 +304,7 @@ export default function SmartReaderClient({ initialIsPremium = false }: SmartRea
       .replace(/\bc\.\s(?=\d)/g, 'cerca de ')
       .replace(/(\d+)\/(\d{2,4})\b/g, '$1 barra $2')
       .trim();
-    const parts = clean.split(/(?<=[.!?\n])\s+/);
+    const parts = clean.replace(/([.!?\n])\s+/g, '$1\u0000').split('\u0000');
     const chunks: string[] = [];
     let current = '';
 

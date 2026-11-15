@@ -1,11 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import InstallAppPrompt from '@/components/InstallAppPrompt';
 import { PUBLISHED_CONTEST_IDS } from '@/data/contest-meta';
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowRight,
   BookOpen,
@@ -148,7 +147,6 @@ const featureList = [
 ];
 
 const HeroSection: React.FC = () => {
-  const router = useRouter();
   const [selectedSector, setSelectedSector] = useState<SectorInfo>(visibleSectors[0]);
   const [activeTab, setActiveTab] = useState<string>('todos');
 
@@ -157,7 +155,6 @@ const HeroSection: React.FC = () => {
     ? featureList
     : featureList.filter(f => f.category === activeTab);
 
-  const goToStart = () => router.push('/onboarding-contest-selection-screen');
 
   return (
     <div className="relative min-h-screen bg-background text-foreground overflow-hidden">
@@ -166,7 +163,7 @@ const HeroSection: React.FC = () => {
         <div className="relative mx-auto max-w-7xl px-5 pb-16 pt-6 sm:px-8 lg:px-10 lg:pb-24 lg:pt-8">
           <div className="mb-16 flex items-center justify-between border-b border-border/80 pb-5">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm"><BookOpen className="h-4 w-4" /></div>
+              <Image src="/favicon/android-chrome-192x192.png" alt="Preparação Inteligente" width={40} height={40} priority className="h-10 w-10 shrink-0" />
               <div><p className="text-sm font-extrabold tracking-tight">Preparação Inteligente</p><p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Concursos públicos · Angola</p></div>
             </div>
             <span className="hidden text-xs font-semibold text-muted-foreground sm:block">A sua aprovação começa com método.</span>
@@ -174,9 +171,9 @@ const HeroSection: React.FC = () => {
 
           <div className="grid items-center gap-14 lg:grid-cols-[0.92fr_1.08fr] lg:gap-20">
             <div>
-              <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mb-6 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#b17620]"><span className="h-px w-8 bg-[#b17620]" /> Preparação para o concurso do MININT</motion.div>
-              <motion.h1 initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .08 }} className="max-w-2xl text-[clamp(2.7rem,5.4vw,5rem)] font-extrabold leading-[1.02] tracking-[-0.055em]">Estude com clareza.<br /><span className="text-primary">Conquiste o seu lugar.</span></motion.h1>
-              <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .16 }} className="mt-7 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">As 5 matérias obrigatórias do concurso do MININT, perguntas comentadas com fonte legal e simulados com tempo por pergunta para preparar a sua prova com confiança.</motion.p>
+              <div className="hero-fade-up mb-6 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#b17620]"><span className="h-px w-8 bg-[#b17620]" /> Preparação para o concurso do MININT</div>
+              <h1 style={{ animationDelay: '80ms' }} className="hero-fade-up max-w-2xl text-[clamp(2.7rem,5.4vw,5rem)] font-extrabold leading-[1.02] tracking-[-0.055em]">Estude com clareza.<br /><span className="text-primary">Conquiste o seu lugar.</span></h1>
+              <p style={{ animationDelay: '160ms' }} className="hero-fade-up mt-7 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">As 5 matérias obrigatórias do concurso do MININT, perguntas comentadas com fonte legal e simulados com tempo por pergunta para preparar a sua prova com confiança.</p>
 
               <div className="mt-9">
                 {visibleSectors.length > 1 && <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Escolha o seu concurso alvo</p>}
@@ -185,11 +182,11 @@ const HeroSection: React.FC = () => {
                 </div>
               </div>
 
-              <p className="mt-6 text-sm text-muted-foreground">10 perguntas, tempo por pergunta, sem criar conta. No fim vês em que matérias estás mais fraco.</p><div className="mt-4 flex flex-col gap-3 sm:flex-row"><button onClick={() => router.push('/simulado')} className="inline-flex min-h-12 items-center justify-center gap-3 rounded-md bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow-[0_8px_20px_rgba(23,54,93,.18)] transition hover:bg-primary/90">Fazer diagnóstico grátis do MININT <ArrowRight className="h-4 w-4" /></button><button onClick={goToStart} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-border bg-card/70 px-6 py-3.5 text-sm font-bold text-foreground transition hover:border-primary hover:text-primary"><Play className="h-4 w-4" /> Escolher o meu concurso</button></div>
+              <p className="mt-6 text-sm text-muted-foreground">10 perguntas, tempo por pergunta, sem criar conta. No fim vês em que matérias estás mais fraco.</p><div className="mt-4 flex flex-col gap-3 sm:flex-row"><Link href="/simulado" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-md bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow-[0_8px_20px_rgba(23,54,93,.18)] transition hover:bg-primary/90">Fazer diagnóstico grátis do MININT <ArrowRight className="h-4 w-4" /></Link><Link href="/onboarding-contest-selection-screen" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border border-border bg-card/70 px-6 py-3.5 text-sm font-bold text-foreground transition hover:border-primary hover:text-primary"><Play className="h-4 w-4" /> Escolher o meu concurso</Link></div><div className="mt-6 max-w-xl"><InstallAppPrompt variant="card" /></div>
               <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-muted-foreground"><span className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-600" /> Sem cartão de crédito</span><span className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-emerald-600" /> Acesso imediato</span></div>
             </div>
 
-            <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: .18, duration: .55 }} className="relative">
+            <div style={{ animationDelay: '180ms' }} className="hero-fade-left relative">
               <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-[#b17620]/10 blur-3xl" />
               <div className="relative overflow-hidden rounded-xl border border-border bg-card shadow-[0_24px_60px_rgba(23,54,93,.14)]">
                 <div className="flex items-center justify-between border-b border-border px-5 py-4"><div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Dossiê de preparação</p><p className="mt-1 text-sm font-bold">{selectedSector.badge}</p></div><span className="rounded bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">EM ESTUDO</span></div>
@@ -197,7 +194,7 @@ const HeroSection: React.FC = () => {
                   <div className="p-5 sm:p-6"><div className="mb-5 flex items-center justify-between"><span className="flex items-center gap-2 text-xs font-bold text-primary"><Brain className="h-4 w-4" /> Leitor inteligente</span><span className="text-[10px] font-semibold text-muted-foreground">CRA · ART. 105.º</span></div><div className="space-y-3"><div className="h-2 w-4/5 rounded bg-border" /><div className="h-2 w-full rounded bg-border" /><div className="h-2 w-11/12 rounded bg-border" /><div className="mt-5 rounded border-l-2 border-[#b17620] bg-card p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-[#b17620]">Ponto importante</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Os artigos e as leis citadas ficam destacados automaticamente no texto.</p></div></div><div className="mt-6 flex items-center justify-between border-t border-border/60 pt-4"><span className="text-[10px] font-semibold text-muted-foreground">Progresso do edital</span><span className="text-xs font-bold text-primary">68%</span></div><div className="mt-2 h-1.5 rounded-full bg-border"><div className="h-1.5 w-[68%] rounded-full bg-primary" /></div></div></div>
               </div>
               <div className="mt-4 flex items-center justify-between px-1 text-xs text-muted-foreground"><span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Conteúdo revisto com a legislação em vigor</span><span className="font-bold text-primary">Preparação ao seu ritmo</span></div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
@@ -243,16 +240,10 @@ const HeroSection: React.FC = () => {
 
           {/* Features Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            <AnimatePresence mode="popLayout">
-              {filteredFeatures.map((feature) => (
-                <motion.div
-                  layout
+            {filteredFeatures.map((feature) => (
+                <div
                   key={feature.id}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.3 }}
-                  className="bg-card border border-border/80 hover:border-primary/50 rounded-[8px] p-6  transition-all duration-300 flex flex-col justify-between group relative overflow-hidden"
+                  className="hero-fade-in bg-card border border-border/80 hover:border-primary/50 rounded-[8px] p-6  transition-all duration-300 flex flex-col justify-between group relative overflow-hidden"
                 >
                   <div className={`absolute top-0 right-0 w-32 h-32 bg-linear-to-bl ${feature.highlightColor} rounded-bl-full pointer-events-none opacity-50 group-hover:opacity-100 transition-opacity`} />
                   
@@ -275,9 +266,8 @@ const HeroSection: React.FC = () => {
                     </p>
                   </div>
 
-                </motion.div>
+                </div>
               ))}
-            </AnimatePresence>
           </div>
 
         </div>
@@ -291,13 +281,10 @@ const HeroSection: React.FC = () => {
             {['Matérias organizadas com base na Constituição e na legislação angolana em vigor.',
               'Simulados com tempo por pergunta para treinares o ritmo de prova.',
               'Perguntas comentadas com a explicação e a fonte legal de cada resposta.'].map((text, idx) => (
-              <motion.div
+              <div
                 key={idx}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: idx * 0.15 }}
-                className="bg-card border border-border/80 rounded-[8px] p-6 shadow-sm hover:shadow-lg transition-all duration-300"
+                style={{ animationDelay: `${idx * 150}ms` }}
+                className="hero-fade-up bg-card border border-border/80 rounded-[8px] p-6 shadow-sm hover:shadow-lg transition-all duration-300"
               >
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center">
@@ -306,7 +293,7 @@ const HeroSection: React.FC = () => {
                   <p className="text-sm font-bold text-foreground">{idx + 1}. Compromisso com a verdade</p>
                 </div>
                 <p className="text-sm text-muted-foreground leading-relaxed">{text}</p>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
@@ -335,13 +322,13 @@ const HeroSection: React.FC = () => {
               </p>
 
               <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
-                <button
-                  onClick={() => router.push('/onboarding-contest-selection-screen')}
+                <Link
+                  href="/simulado"
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white text-slate-900 font-extrabold px-8 py-4 rounded-xl shadow-xl hover:bg-slate-100 transition-all duration-200 text-base"
                 >
                   Começar Minha Preparação
                   <ArrowRight className="w-5 h-5 text-primary" />
-                </button>
+                </Link>
               </div>
 
               <p className="text-xs text-slate-400 pt-2">

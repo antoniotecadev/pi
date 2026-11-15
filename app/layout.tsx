@@ -1,4 +1,5 @@
 import React from 'react';
+import { LEGACY_POLYFILLS } from '@/lib/legacy-polyfills';
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { Toaster } from 'sonner';
@@ -122,12 +123,31 @@ export default function RootLayout({
   return (
     <html lang="pt" className={plusJakartaSans.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        {/* Polyfills para iPads/Safari antigos — antes de qualquer outro script. */}
+        <script dangerouslySetInnerHTML={{ __html: LEGACY_POLYFILLS }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdSchema) }}
         />
       </head>
       <body className={plusJakartaSans.className}>
+        {/* Aviso para navegadores muito antigos (Safari < 15.4, sem suporte ao CSS da app),
+            onde a app não consegue correr. Script mínimo e independente. */}
+        <div
+          id="old-browser-warning"
+          role="alert"
+          style={{ display: 'none' }}
+          className="bg-amber-500 px-4 py-3 text-center text-sm font-semibold text-black"
+        >
+          O teu navegador é demasiado antigo e a plataforma pode não funcionar. Actualiza o iOS/iPadOS
+          (Definições › Geral › Actualização de software) para a versão 15.4 ou mais recente.
+        </div>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "if(!Array.prototype.at||!Object.hasOwn){var w=document.getElementById('old-browser-warning');if(w)w.style.display='block'}",
+          }}
+        />
         <Providers>
           <OfflineManager />
           {children}
