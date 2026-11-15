@@ -3803,7 +3803,7 @@ A Polícia Nacional é uma instituição do Estado, uniformizada e armada, de na
 **III. ESTRUTURA ORGÂNICA**
 
 - Comando-Geral da PNA (órgão superior)
-- Direcções Nacionais (Investigação Criminal, Ordem Pública, Trânsito)
+- Direcções e unidades centrais (por exemplo, Ordem Pública e Trânsito); a investigação criminal especializada cabe ao SIC, órgão autónomo do MININT
 - Comandos Provinciais
 
 **IV. DEVERES DOS AGENTES DA PNA**
@@ -3897,16 +3897,11 @@ A Declaração Universal dos Direitos Humanos e a Constituição Angolana estabe
 
 **I. INFRAÇÕES DISCIPLINARES**
 
-- Faltas leves: pequenas irregularidades, prescrevem em 1 ano
-- Faltas graves: actos de indisciplina, prescrevem em 3 anos
-- Faltas gravíssimas: atentam contra a honra e prestígio, prescrevem em 5 anos
+É infracção disciplinar o facto culposo que viola os deveres do efectivo (obediência, zelo, assiduidade, sigilo, correcção, isenção). A Polícia Nacional tem um regulamento disciplinar próprio: a lista de sanções, os prazos de prescrição e as entidades competentes devem ser estudados nesse diploma.
 
 **II. SANÇÕES DISCIPLINARES**
 
-- Repreensão (falta leve)
-- Multa (falta grave)
-- Suspensão (falta grave/gravíssima)
-- Expulsão (falta gravíssima)
+As sanções vão das correctivas, como a repreensão, às expulsivas, que fazem cessar o vínculo. A escolha da sanção obedece ao princípio da proporcionalidade e pondera as circunstâncias atenuantes e agravantes, como a reincidência.
 
 **III. PROCEDIMENTO DISCIPLINAR**
 
@@ -3934,24 +3929,25 @@ Respeito pelos princípios do contraditório e ampla defesa:
 
 **II. CRIMES CONTRA PESSOAS**
 
-- Homicídio (Art. 128.º CP): voluntário, negligente
-- Ofensas à integridade física (Art. 143.º CP)
+- Homicídio: doloso ou negligente
+- Ofensas à integridade física
 - Crime de violência doméstica
 - Sequestro e tomada de reféns
 
 **III. CRIMES CONTRA O PATRIMÓNIO**
 
-- Furto (Art. 376.º CP): subtracção ilegítima de coisa alheia
-- Roubo (Art. 381.º CP): furto com violência ou ameaça
-- Dano (Art. 404.º CP)
-- Burla (Art. 412.º CP)
+- Furto: subtracção ilegítima de coisa móvel alheia
+- Roubo: subtracção com violência ou ameaça contra a pessoa
+- Dano
+- Burla
 
 **IV. CRIMES CONTRA A ADMINISTRAÇÃO PÚBLICA**
 
-- Corrupção passiva (Art. 520.º CP)
-- Peculato (Art. 525.º CP)
-- Prevaricação (Art. 530.º CP)
-- Abuso de poder (Art. 532.º CP)
+- Corrupção passiva
+- Peculato
+- Abuso de poder
+
+Os crimes referidos estão previstos no Código Penal angolano (Lei n.º 38/20, de 11 de Novembro). Confirme sempre a numeração dos artigos no texto oficial do Código.
 `.trim()
   },
 ];
@@ -3971,15 +3967,15 @@ const minintPNQuizzes: SubCareerQuizQuestion[] = [
   },
   {
     id: 'minint-pn-q-02',
-    pergunta: 'As faltas graves no Regulamento Disciplinar prescrevem em:',
+    pergunta: 'No procedimento disciplinar, a sanção só pode ser aplicada:',
     opcoes: [
-      { id: 'a', texto: '6 meses' },
-      { id: 'b', texto: '1 ano' },
-      { id: 'c', texto: '3 anos' },
-      { id: 'd', texto: '5 anos' },
+      { id: 'a', texto: 'Por decisão verbal de qualquer superior' },
+      { id: 'b', texto: 'Sem ouvir o arguido, se a falta for evidente' },
+      { id: 'c', texto: 'Depois de garantida a audiência e defesa do arguido, por decisão fundamentada' },
+      { id: 'd', texto: 'Por votação dos colegas da unidade' },
     ],
     correta: 'c',
-    explicacao: 'Faltas graves prescrevem em 3 anos, leves em 1 ano e gravíssimas em 5 anos.',
+    explicacao: 'O contraditório (audiência e defesa) e a fundamentação da decisão são garantias essenciais do procedimento disciplinar.',
   },
   {
     id: 'minint-pn-q-03',
@@ -4118,10 +4114,12 @@ Elementos do crime:
 
 **I. FASES DO PROCESSO PENAL**
 
-1. Inquérito: investigação dirigida pelo Ministério Público com apoio do SIC
-2. Instrução: fase facultativa de preparação do julgamento
+1. Instrução preparatória: investigação dirigida pelo Ministério Público, coadjuvado pelos órgãos de polícia criminal, como o SIC
+2. Instrução contraditória: fase facultativa, conduzida pelo juiz de garantias, a requerimento do arguido ou do assistente, para comprovar judicialmente a decisão de acusar ou não acusar
 3. Julgamento: fase de produção de prova e decisão
 4. Recurso: impugnação da decisão
+
+O processo penal é regulado pelo Código de Processo Penal angolano (Lei n.º 39/20, de 11 de Novembro).
 
 **II. MEIOS DE OBTENÇÃO DE PROVA**
 
@@ -4339,15 +4337,15 @@ Os símbolos do SIC são o brasão, a bandeira, o estandarte e o selo branco ou 
 const minintSICQuizzes: SubCareerQuizQuestion[] = [
   {
     id: 'minint-sic-q-01',
-    pergunta: 'A fase de investigação criminal dirigida pelo Ministério Público é:',
+    pergunta: 'A fase de investigação criminal dirigida pelo Ministério Público, com o apoio do SIC, é a:',
     opcoes: [
-      { id: 'a', texto: 'Instrução' },
-      { id: 'b', texto: 'Inquérito' },
+      { id: 'a', texto: 'Instrução contraditória' },
+      { id: 'b', texto: 'Instrução preparatória' },
       { id: 'c', texto: 'Julgamento' },
       { id: 'd', texto: 'Recurso' },
     ],
     correta: 'b',
-    explicacao: 'O inquérito é a fase de investigação dirigida pelo Ministério Público com apoio do SIC.',
+    explicacao: 'A instrução preparatória é a fase de investigação dirigida pelo Ministério Público, coadjuvado pelos órgãos de polícia criminal. A instrução contraditória é facultativa e tem natureza judicial.',
   },
   {
     id: 'minint-sic-q-02',
@@ -4464,10 +4462,10 @@ const minintSICGaps: SubCareerKnowledgeGap[] = [
     drillQuestions: [
       {
         id: 'minint-sic-drill-01',
-        question: 'O prazo máximo do inquérito criminal em Angola é:',
-        options: ['3 meses', '6 meses', '8 meses', '1 ano'],
-        correctIndex: 2,
-        explanation: 'O inquérito tem duração máxima de 8 meses (prorrogável), conforme o CPP angolano.',
+        question: 'Quem dirige a instrução preparatória no processo penal angolano?',
+        options: ['O juiz de julgamento', 'O Ministério Público', 'O director do SIC', 'O advogado do arguido'],
+        correctIndex: 1,
+        explanation: 'A instrução preparatória é dirigida pelo Ministério Público, que é coadjuvado pelos órgãos de polícia criminal, como o SIC, sob a sua direcção funcional.',
       },
     ],
   },
@@ -5084,10 +5082,10 @@ const minintSPCBGaps: SubCareerKnowledgeGap[] = [
     drillQuestions: [
       {
         id: 'minint-spcb-drill-01',
-        question: 'O extintor de água NÃO deve ser usado em incêndios de:',
-        options: ['Classe A', 'Classe B (líquidos inflamáveis)', 'Classe D', 'Classes B e C'],
-        correctIndex: 3,
-        explanation: 'Água não deve ser usada em líquidos inflamáveis (espalha o fogo) nem em equipamentos eléctricos (risco de choque).',
+        question: 'Em qual destes incêndios o extintor de água é o mais indicado?',
+        options: ['Sólidos comuns, como madeira, papel e tecido', 'Gasolina ou outros líquidos inflamáveis', 'Equipamento eléctrico sob tensão', 'Metais combustíveis, como magnésio'],
+        correctIndex: 0,
+        explanation: 'A água actua por arrefecimento e é adequada para sólidos comuns. Em líquidos inflamáveis espalha o fogo, em equipamento sob tensão há risco de electrocussão e em metais combustíveis pode provocar reacções violentas.',
       },
     ],
   },
@@ -5123,10 +5121,10 @@ const minintSPCBGaps: SubCareerKnowledgeGap[] = [
 const minintSPEChapters: SubCareerChapter[] = [
   {
     id: 'minint-spe-cap-01', numero: 1,
-    titulo: 'Lei de Execução das Medidas Privativas de Liberdade',
+    titulo: 'Lei Penitenciária (Lei n.º 8/08)',
     duracao: '30 min',
     conteudo: `
-**Lei de Execução das Medidas Privativas de Liberdade**
+**Lei Penitenciária (Lei n.º 8/08, de 29 de Agosto)**
 
 **I. PRINCÍPIOS GERAIS**
 
@@ -5138,17 +5136,11 @@ A execução das penas privativas de liberdade visa:
 
 **II. TIPOS DE ESTABELECIMENTOS PRISIONAIS**
 
-- Cadeias municipais: detenção preventiva
-- Centros penitenciários provinciais: penas de curta/média duração
-- Estabelecimentos prisionais especiais: regimes especiais
-- Colónias penais: regime aberto
+Os estabelecimentos prisionais distinguem-se, nomeadamente, entre os destinados a presos preventivos e os destinados ao cumprimento de penas, e podem ter secções especiais (por exemplo, para mulheres e jovens).
 
-**III. REGIMES DE EXECUÇÃO DA PENA**
+**III. EXECUÇÃO DA PENA E CLASSIFICAÇÃO DOS RECLUSOS**
 
-- Regime fechado: segurança máxima
-- Regime semi-aberto: trabalho e saídas precárias
-- Regime aberto: trabalho externo e liberdade condicional
-- Regime de segurança: reclusos de alta perigosidade
+Os reclusos são classificados e afectos a regimes de execução com diferentes níveis de segurança, segundo critérios como a natureza do crime, a perigosidade, a duração da pena e as necessidades de reinserção, nos termos da Lei Penitenciária. A liberdade condicional não é um regime prisional: é uma medida decidida pelo tribunal, que permite ao condenado cumprir em liberdade, sob condições, a parte final da pena.
 
 **IV. DIREITOS DOS RECLUSOS**
 
@@ -5276,10 +5268,9 @@ Requisitos:
 
 **IV. REGIME DISCIPLINAR**
 
-- Faltas leves: repreensão, privação de actividades
-- Faltas graves: isolamento (máx. 14 dias)
-- Faltas gravíssimas: isolamento prolongado (máx. 21 dias)
-- Garantia do contraditório e ampla defesa
+- As sanções disciplinares são as previstas na Lei Penitenciária e só podem ser aplicadas após audiência e defesa do recluso.
+- O isolamento disciplinar é uma medida excepcional e limitada no tempo.
+- As Regras de Nelson Mandela (ONU) proíbem o isolamento prolongado, isto é, por mais de 15 dias consecutivos, e o isolamento por tempo indeterminado.
 `.trim()
   },
   {
@@ -5289,7 +5280,7 @@ Requisitos:
     conteudo: `
 **Direitos Humanos no Sistema Penitenciário**
 
-**I. REGRAS MÍNIMAS DA ONU (REGRAS DE MANDEIA)**
+**I. REGRAS MÍNIMAS DA ONU (REGRAS DE NELSON MANDELA)**
 
 - Dignidade inerente a todos os reclusos
 - Proibição de tortura
@@ -5328,10 +5319,10 @@ export const minintSPEGaps: SubCareerKnowledgeGap[] = [
     drillQuestions: [
       {
         id: 'minint-spe-drill-01',
-        question: 'O número máximo de dias de isolamento por falta grave é:',
-        options: ['7 dias', '14 dias', '21 dias', '30 dias'],
+        question: 'Segundo as Regras de Nelson Mandela, considera-se isolamento prolongado (proibido) o que excede:',
+        options: ['7 dias consecutivos', '15 dias consecutivos', '30 dias consecutivos', '60 dias consecutivos'],
         correctIndex: 1,
-        explanation: 'O isolamento por falta grave não pode ultrapassar 14 dias consecutivos.',
+        explanation: 'As Regras de Nelson Mandela (regras 43 e 44) definem como prolongado o isolamento superior a 15 dias consecutivos e proíbem-no.',
       },
     ],
   },
@@ -5375,15 +5366,15 @@ const minintSPEQuizzes: SubCareerQuizQuestion[] = [
   },
   {
     id: 'minint-spe-q-02',
-    pergunta: 'O isolamento por falta grave no regime disciplinar prisional não pode ultrapassar:',
+    pergunta: 'Segundo as Regras de Nelson Mandela, o isolamento de um recluso é considerado prolongado, e por isso proibido, quando excede:',
     opcoes: [
-      { id: 'a', texto: '7 dias' },
-      { id: 'b', texto: '14 dias' },
-      { id: 'c', texto: '21 dias' },
-      { id: 'd', texto: '30 dias' },
+      { id: 'a', texto: '7 dias consecutivos' },
+      { id: 'b', texto: '15 dias consecutivos' },
+      { id: 'c', texto: '30 dias consecutivos' },
+      { id: 'd', texto: '60 dias consecutivos' },
     ],
     correta: 'b',
-    explicacao: 'O isolamento por falta grave não pode ultrapassar 14 dias consecutivos, garantindo o contraditório e a ampla defesa.',
+    explicacao: 'As Regras de Nelson Mandela (regras 43 e 44) definem como prolongado o isolamento superior a 15 dias consecutivos e proíbem-no, tal como o isolamento por tempo indeterminado.',
   },
   {
     id: 'minint-spe-q-03',
@@ -5399,27 +5390,27 @@ const minintSPEQuizzes: SubCareerQuizQuestion[] = [
   },
   {
     id: 'minint-spe-q-04',
-    pergunta: 'Qual dos seguintes regimes de execução da pena permite trabalho externo e liberdade condicional?',
+    pergunta: 'A liberdade condicional é:',
     opcoes: [
-      { id: 'a', texto: 'Regime fechado' },
-      { id: 'b', texto: 'Regime semi-aberto' },
-      { id: 'c', texto: 'Regime aberto' },
-      { id: 'd', texto: 'Regime de segurança' },
+      { id: 'a', texto: 'Um regime prisional decidido pelo director do estabelecimento' },
+      { id: 'b', texto: 'Uma licença de saída de fim-de-semana' },
+      { id: 'c', texto: 'Uma medida decidida pelo tribunal, que permite cumprir em liberdade, sob condições, a parte final da pena' },
+      { id: 'd', texto: 'Uma forma de amnistia' },
     ],
     correta: 'c',
-    explicacao: 'O regime aberto permite trabalho externo e liberdade condicional, sendo o menos restritivo.',
+    explicacao: 'A liberdade condicional não é um regime prisional nem uma amnistia. É decidida pelo tribunal e permite ao condenado cumprir a parte final da pena em liberdade, sujeito a condições.',
   },
   {
     id: 'minint-spe-q-05',
-    pergunta: 'O direito de voto do recluso durante o cumprimento da pena:',
+    pergunta: 'Durante o cumprimento da pena, o recluso:',
     opcoes: [
-      { id: 'a', texto: 'É totalmente suspenso' },
-      { id: 'b', texto: 'É mantido, salvo disposição em contrário na sentença' },
-      { id: 'c', texto: 'Só é permitido após libertação' },
-      { id: 'd', texto: 'Depende de autorização do director' },
+      { id: 'a', texto: 'Perde todos os direitos fundamentais' },
+      { id: 'b', texto: 'Mantém os direitos fundamentais, salvo as limitações inerentes à condenação e às exigências da execução da pena' },
+      { id: 'c', texto: 'Pode ser submetido a castigos corporais' },
+      { id: 'd', texto: 'Fica impedido de receber assistência médica' },
     ],
     correta: 'b',
-    explicacao: 'O recluso mantém os direitos não incompatíveis com a condenação, incluindo o direito de voto, salvo disposição expressa em contrário na sentença.',
+    explicacao: 'A Constituição e a Lei Penitenciária garantem ao recluso os direitos fundamentais compatíveis com a condenação. A tortura, os castigos corporais e os tratamentos degradantes são proibidos.',
   },
 ];
 

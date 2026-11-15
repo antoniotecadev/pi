@@ -1,18 +1,74 @@
 {
+  "id": "/",
   "name": "Preparação Inteligente — Concursos Públicos de Angola",
   "short_name": "Preparação AO",
-  "description": "Plataforma inteligente de preparação para concursos públicos em Angola. Estude MININT, MINSA, MED, AGT, INSS com resumos, exercícios e estatísticas.",
-  "start_url": "/",
+  "description": "Preparação para concursos públicos em Angola, com foco no concurso do MININT: matérias, simulados cronometrados e estudo offline.",
+  "start_url": "/student-hub?source=pwa",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0284c7",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#F8F9FC",
+  "theme_color": "#1B3A6B",
+  "lang": "pt-AO",
+  "dir": "ltr",
+  "categories": [
+    "education",
+    "productivity"
+  ],
   "icons": [
     {
-      "src": "/favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
+      "src": "/favicon/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
-  "categories": ["education", "productivity", "utilities"],
-  "lang": "pt-AO"
+  "shortcuts": [
+    {
+      "name": "Simulado MININT",
+      "url": "/simulado",
+      "icons": [
+        {
+          "src": "/favicon/android-chrome-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Painel de estudo",
+      "url": "/student-hub",
+      "icons": [
+        {
+          "src": "/favicon/android-chrome-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Leitor de matérias",
+      "url": "/smart-reader-interface",
+      "icons": [
+        {
+          "src": "/favicon/android-chrome-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
 }

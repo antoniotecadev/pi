@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { writeStudyTrack } from '@/lib/study-track';
 import { useQuery } from '@tanstack/react-query';
 import { loadQuizHistory } from '@/lib/quiz-history';
 import {
@@ -37,6 +38,8 @@ export interface RoadmapMaterial {
   xp: number;
   status: 'pendente' | 'em_progresso' | 'concluido';
   capituloRef?: string;
+  /** Número do capítulo no Leitor Inteligente (abre directamente nesse capítulo). */
+  capitulo?: number;
   linkAction?: string;
 }
 
@@ -62,12 +65,12 @@ export interface ContestRoadmapData {
   materiais: RoadmapMaterial[];
 }
 
-function calculateDaysUntil(dateStr: string): number {
-  const today = new Date();
-  const target = new Date(dateStr);
-  const diff = target.getTime() - today.getTime();
-  return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
-}
+
+/**
+ * Roteiros publicados. Os restantes concursos ainda não têm conteúdo revisto
+ * e ficam escondidos até lá (os dados mantêm-se abaixo para revisão futura).
+ */
+export const PUBLISHED_ROADMAPS = ['minint'];
 
 export const contestRoadmaps: ContestRoadmapData[] = [
   {
@@ -80,118 +83,155 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     borderColor: '#FECACA',
     textColor: '#7F1D1D',
     icon: 'ShieldCheck',
-    dataExame: '13 de Setembro de 2026',
-    diasRestantes: calculateDaysUntil('2026-09-13'),
-    horasTotaisRecomendadas: 50,
-    descricaoRoadmap: 'Roteiro oficial guiado para Carreiras de Segurança Nacional (PNA, SIC, SME, SPCB).',
+    dataExame: '',
+    diasRestantes: 0,
+    horasTotaisRecomendadas: 37,
+    descricaoRoadmap: 'Roteiro guiado pelas 5 matérias obrigatórias do concurso do MININT, seguidas dos capítulos complementares, da tua área e de simulados com tempo por pergunta.',
     fases: [
-      { numero: 1, titulo: 'Fase 1: Legislação do Estado & Direitos Humanos', descricao: 'Bases constitucionais, princípios da administração pública e direitos fundamentais.' },
-      { numero: 2, titulo: 'Fase 2: Legislação Específica da Segurança', descricao: 'Lei Orgânica da PNA/SIC, estatutos disciplinares e regulamentos das Forças de Segurança.' },
-      { numero: 3, titulo: 'Fase 3: Raciocínio Lógico & Cultura Geral', descricao: 'Lógica dedutiva, história de Angola e actualidades geopolíticas e sociais.' },
-      { numero: 4, titulo: 'Fase 4: Simulados Intensivos & Casos Práticos', descricao: 'Resolução de provas anteriores do MININT e simulados com tempo cronometrado.' }
+      { numero: 1, titulo: 'Fase 1: Fundamentos do Estado', descricao: 'História de Angola, organização política do Estado e patriotismo: a base de todas as provas.' },
+      { numero: 2, titulo: 'Fase 2: Administração Pública e MININT', descricao: 'Princípios e regras da Administração Pública e a organização do Ministério do Interior.' },
+      { numero: 3, titulo: 'Fase 3: Complementares e a tua área', descricao: 'Actuação policial, disciplina, probidade e as matérias específicas da carreira escolhida.' },
+      { numero: 4, titulo: 'Fase 4: Simulados', descricao: 'Simulados cronometrados até atingires a meta de preparação recomendada.' },
     ],
     materiais: [
       {
         id: 'minint-01',
         fase: 1,
-        faseNome: 'Fase 1: Legislação do Estado',
-        titulo: 'Constituição da República de Angola (CRA) — Título III & IV',
-        descricao: 'Direitos, deveres e garantias fundamentais e organização do Poder Executivo.',
-        tipo: 'legisla',
+        faseNome: 'Fase 1: Fundamentos do Estado',
+        titulo: 'Noções sobre História de Angola',
+        descricao: 'Reinos pré-coloniais, período colonial, luta de libertação, independência (11.11.1975), acordos de paz e Angola contemporânea.',
+        tipo: 'resumo',
         duracaoHoras: 4,
         importancia: 'Essencial',
-        xp: 200,
-        status: 'concluido',
-        capituloRef: 'cap-02'
+        xp: 150,
+        status: 'pendente',
+        capituloRef: 'minint-historia',
+        capitulo: 1
       },
       {
         id: 'minint-02',
         fase: 1,
-        faseNome: 'Fase 1: Legislação do Estado',
-        titulo: 'Lei da Probidade Pública (Lei n.º 3/10)',
-        descricao: 'Deveres de imparcialidade, integridade e regime de incompatibilidades do agente público.',
-        tipo: 'legisla',
-        duracaoHoras: 3,
-        importancia: 'Essencial',
-        xp: 150,
-        status: 'concluido',
-        capituloRef: 'cap-04'
-      },
-      {
-        id: 'minint-03',
-        fase: 2,
-        faseNome: 'Fase 2: Legislação Específica',
-        titulo: 'Lei Orgânica da Polícia Nacional de Angola (PNA)',
-        descricao: 'Estrutura de comando, órgãos de apoio, atribuições e uso da força pública.',
+        faseNome: 'Fase 1: Fundamentos do Estado',
+        titulo: 'Organização Política e Administrativa da República de Angola',
+        descricao: 'Constituição de 2010 (revista em 2021), órgãos de soberania, Presidente da República, Assembleia Nacional, Tribunais, Administração Local e autarquias.',
         tipo: 'legisla',
         duracaoHoras: 5,
         importancia: 'Essencial',
-        xp: 250,
-        status: 'em_progresso',
-        capituloRef: 'cap-02'
+        xp: 180,
+        status: 'pendente',
+        capituloRef: 'minint-org-politica',
+        capitulo: 2
+      },
+      {
+        id: 'minint-03',
+        fase: 1,
+        faseNome: 'Fase 1: Fundamentos do Estado',
+        titulo: 'Questões sobre Patriotismo',
+        descricao: 'Símbolos nacionais (Bandeira, Insígnia e Hino), feriados e datas de celebração, cidadania, soberania e valores cívicos.',
+        tipo: 'resumo',
+        duracaoHoras: 3,
+        importancia: 'Essencial',
+        xp: 120,
+        status: 'pendente',
+        capituloRef: 'minint-patriotismo',
+        capitulo: 5
       },
       {
         id: 'minint-04',
         fase: 2,
-        faseNome: 'Fase 2: Legislação Específica',
-        titulo: 'Regulamento Disciplinar da PNA / Forças de Segurança',
-        descricao: 'Devida vênia, infrações disciplinares, escala de sanções e processos de inquérito.',
-        tipo: 'resumo',
-        duracaoHoras: 4,
+        faseNome: 'Fase 2: Administração Pública e MININT',
+        titulo: 'Noções Gerais de Administração Pública',
+        descricao: 'Princípios constitucionais, Código do Procedimento Administrativo (Lei n.º 31/22), acto administrativo, garantias, deveres e direitos dos funcionários, ética.',
+        tipo: 'legisla',
+        duracaoHoras: 5,
         importancia: 'Essencial',
-        xp: 200,
-        status: 'em_progresso',
-        capituloRef: 'cap-05'
+        xp: 180,
+        status: 'pendente',
+        capituloRef: 'minint-adm-publica',
+        capitulo: 3
       },
       {
         id: 'minint-05',
-        fase: 3,
-        faseNome: 'Fase 3: Raciocínio Lógico & Cultura',
-        titulo: 'Lógica Dedutiva e Raciocínio Quantitativo',
-        descricao: 'Tabelas verdade, silogismos, sequências e interpretação de dados estruturados.',
-        tipo: 'exercicio',
-        duracaoHoras: 6,
-        importancia: 'Importante',
+        fase: 2,
+        faseNome: 'Fase 2: Administração Pública e MININT',
+        titulo: 'Organização e Funcionamento do MININT',
+        descricao: 'Estatuto Orgânico (DP n.º 32/18), serviços executivos directos (PNA, SIC, SME, SP, SPCB), postos da PN e hierarquia.',
+        tipo: 'legisla',
+        duracaoHoras: 5,
+        importancia: 'Essencial',
         xp: 180,
-        status: 'pendente'
+        status: 'pendente',
+        capituloRef: 'minint-organizacao',
+        capitulo: 4
       },
       {
         id: 'minint-06',
         fase: 3,
-        faseNome: 'Fase 3: Raciocínio Lógico & Cultura',
-        titulo: 'Cultura Geral e Geografia Humana de Angola',
-        descricao: 'Divisão político-administrativa de Angola, marcos históricos e dados socioeconómicos.',
+        faseNome: 'Fase 3: Complementares e a tua área',
+        titulo: 'Polícia Nacional: Actuação Policial e Direitos Humanos',
+        descricao: 'Princípios de actuação, uso da força, padrões da ONU e direitos da pessoa detida.',
         tipo: 'resumo',
-        duracaoHoras: 3,
+        duracaoHoras: 2,
+        importancia: 'Importante',
+        xp: 90,
+        status: 'pendente',
+        capituloRef: 'minint-cap-02',
+        capitulo: 6
+      },
+      {
+        id: 'minint-07',
+        fase: 3,
+        faseNome: 'Fase 3: Complementares e a tua área',
+        titulo: 'Disciplina nas Forças e Serviços de Segurança',
+        descricao: 'Infracção disciplinar, audiência e defesa, proporcionalidade e graduação das sanções.',
+        tipo: 'resumo',
+        duracaoHoras: 2,
+        importancia: 'Importante',
+        xp: 80,
+        status: 'pendente',
+        capituloRef: 'minint-cap-03',
+        capitulo: 7
+      },
+      {
+        id: 'minint-08',
+        fase: 3,
+        faseNome: 'Fase 3: Complementares e a tua área',
+        titulo: 'Lei da Probidade Pública (Lei n.º 3/10)',
+        descricao: 'Deveres e proibições dos agentes públicos, declaração de bens e responsabilidades.',
+        tipo: 'legisla',
+        duracaoHoras: 2,
+        importancia: 'Importante',
+        xp: 80,
+        status: 'pendente',
+        capituloRef: 'minint-cap-04',
+        capitulo: 8
+      },
+      {
+        id: 'minint-09',
+        fase: 3,
+        faseNome: 'Fase 3: Complementares e a tua área',
+        titulo: 'Matérias específicas da tua área (PNA, SIC, SME, SPCB ou SP)',
+        descricao: 'Capítulos da carreira escolhida no início. Para mudar de área, usa o selector de concurso.',
+        tipo: 'resumo',
+        duracaoHoras: 6,
         importancia: 'Complementar',
         xp: 120,
         status: 'pendente'
       },
       {
-        id: 'minint-07',
+        id: 'minint-10',
         fase: 4,
-        faseNome: 'Fase 4: Simulados Intensivos',
-        titulo: 'Simulado Geral MININT #1 — Prova Tipo A',
-        descricao: '50 questões com cronómetro de 90 minutos para aferição de preparação real.',
-        tipo: 'simulado',
-        duracaoHoras: 2,
-        importancia: 'Essencial',
-        xp: 300,
-        status: 'pendente'
-      },
-      {
-        id: 'minint-08',
-        fase: 4,
-        faseNome: 'Fase 4: Simulados Intensivos',
-        titulo: 'Simulado Geral MININT #2 — Questões Comentadas',
-        descricao: 'Análise detalhada de erros comuns em exames anteriores de carreiras de segurança.',
+        faseNome: 'Fase 4: Simulados',
+        titulo: 'Simulado MININT com tempo por pergunta',
+        descricao: 'Exame nas 5 matérias obrigatórias: avanço automático, sem voltar atrás e relatório por matéria. Repete até atingir a meta de 75%.',
         tipo: 'simulado',
         duracaoHoras: 3,
-        importancia: 'Importante',
-        xp: 250,
-        status: 'pendente'
+        importancia: 'Essencial',
+        xp: 200,
+        status: 'pendente',
+        capituloRef: 'simulado-oficial'
       }
-    ]
+    ],
   },
   {
     id: 'minsa',
@@ -203,8 +243,8 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     borderColor: '#BBF7D0',
     textColor: '#14532D',
     icon: 'HeartPulse',
-    dataExame: '28 de Outubro de 2026',
-    diasRestantes: calculateDaysUntil('2026-10-28'),
+    dataExame: '',
+    diasRestantes: 0,
     horasTotaisRecomendadas: 45,
     descricaoRoadmap: 'Roteiro de estudo para Profissionais de Saúde (Médicos, Enfermeiros e Técnicos Diagnósticos).',
     fases: [
@@ -286,8 +326,8 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     borderColor: '#BFDBFE',
     textColor: '#1E3A8A',
     icon: 'BookOpen',
-    dataExame: '10 de Novembro de 2026',
-    diasRestantes: calculateDaysUntil('2026-11-10'),
+    dataExame: '',
+    diasRestantes: 0,
     horasTotaisRecomendadas: 40,
     descricaoRoadmap: 'Trilha de preparação pedagógica e de conteúdos programáticos para Docentes.',
     fases: [
@@ -357,8 +397,8 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     borderColor: '#FDE68A',
     textColor: '#78350F',
     icon: 'Briefcase',
-    dataExame: '20 de Outubro de 2026',
-    diasRestantes: calculateDaysUntil('2026-10-20'),
+    dataExame: '',
+    diasRestantes: 0,
     horasTotaisRecomendadas: 60,
     descricaoRoadmap: 'Roteiro especializado para Inspectores, Auditores e Técnicos Tributários.',
     fases: [
@@ -428,8 +468,8 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     borderColor: '#DDD6FE',
     textColor: '#4C1D95',
     icon: 'Landmark',
-    dataExame: '05 de Dezembro de 2026',
-    diasRestantes: calculateDaysUntil('2026-12-05'),
+    dataExame: '',
+    diasRestantes: 0,
     horasTotaisRecomendadas: 35,
     descricaoRoadmap: 'Roteiro de estudo para Técnicos e Inspectores de Segurança Social.',
     fases: [
@@ -499,8 +539,8 @@ export const contestRoadmaps: ContestRoadmapData[] = [
     borderColor: '#A5F3FC',
     textColor: '#164E63',
     icon: 'Coins',
-    dataExame: '18 de Novembro de 2026',
-    diasRestantes: calculateDaysUntil('2026-11-18'),
+    dataExame: '',
+    diasRestantes: 0,
     horasTotaisRecomendadas: 55,
     descricaoRoadmap: 'Roteiro técnico para Economistas, Juristas e Analistas do BNA.',
     fases: [
@@ -707,6 +747,29 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
     }
   };
 
+  const visibleRoadmaps = contestRoadmaps.filter((c) => PUBLISHED_ROADMAPS.includes(c.id));
+
+  // Concurso sem roteiro publicado: em vez de mostrar conteúdo não revisto.
+  if (!PUBLISHED_ROADMAPS.includes(selectedContestId)) {
+    const sigla = contestRoadmaps.find((c) => c.id === selectedContestId)?.sigla ?? selectedContestId.toUpperCase();
+    return (
+      <div id="study-roadmap-container" className="bg-card border border-border rounded-[8px] p-6 sm:p-8 text-center space-y-3">
+        <Compass size={28} className="mx-auto text-muted-foreground" />
+        <h3 className="font-800 text-foreground text-lg">Roteiro do {sigla} em preparação</h3>
+        <p className="text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
+          Ainda estamos a rever as matérias deste concurso. Entretanto, podes estudar pelos capítulos disponíveis no Leitor Inteligente.
+        </p>
+        <button
+          type="button"
+          onClick={() => router.push('/smart-reader-interface')}
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-700 text-primary-foreground"
+        >
+          <BookOpen size={15} /> Abrir o Leitor
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div id="study-roadmap-container" className="bg-card border border-border rounded-[8px] p-5 sm:p-6 space-y-6">
       {/* Header Section */}
@@ -730,9 +793,10 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
           </div>
         </div>
 
-        {/* Contest Switcher Pills */}
+        {/* Contest Switcher Pills (só com mais de um roteiro publicado) */}
+        {visibleRoadmaps.length > 1 && (
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full no-scrollbar">
-          {contestRoadmaps.map((c) => {
+          {visibleRoadmaps.map((c) => {
             const isSelected = c.id === selectedContestId;
             return (
               <button
@@ -748,6 +812,7 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
             );
           })}
         </div>
+        )}
       </div>
 
       {/* Selected Contest Banner & Roadmap Hero */}
@@ -774,7 +839,10 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
             <div className="flex items-center gap-4 pt-1 flex-wrap text-xs font-600 text-muted-foreground">
               <div className="flex items-center gap-1.5">
                 <Clock size={13} />
-                <span>{currentContest.diasRestantes} dias até o exame ({currentContest.dataExame})</span>
+                <span>
+                  {/* Datas reais vêm do painel (configuradas quando o concurso é anunciado). */}
+                  {currentContest.diasRestantes > 0 ? `${currentContest.diasRestantes} dias até o exame (${currentContest.dataExame})` : 'Data do exame ainda não anunciada'}
+                </span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Target size={13} />
@@ -1068,7 +1136,10 @@ export default function StudyRoadmap({ activeContestId = 'minint', onContestSele
                             onSimuladoSelect();
                             return;
                           }
-                          router.push('/smart-reader-interface');
+                          // Capítulos numerados são matérias do concurso; os restantes
+                          // (ex: "matérias da tua área") abrem o percurso da área.
+                          writeStudyTrack(selectedContestId, material.capitulo ? 'core' : 'area');
+                          router.push(material.capitulo ? `/smart-reader-interface?capitulo=${material.capitulo}` : '/smart-reader-interface?capitulo=1');
                         }}
                         className="flex items-center gap-1 bg-primary text-primary-foreground hover:opacity-90 text-xs font-700 px-3 py-1.5 rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer"
                         title={material.tipo === 'simulado' ? 'Iniciar sessão de exame' : 'Acessar material no Leitor Inteligente'}

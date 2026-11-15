@@ -1,0 +1,6 @@
+{
+  // O projeto usa Prisma 4.16 (o `url` tem de ficar no schema.prisma).
+  // Fixa a extensão do Prisma no servidor de linguagem do Prisma 6 para não
+  // aplicar as regras do Prisma 7 (que movem o `url` para prisma.config.ts).
+  "prisma.pinToPrisma6": true
+}

@@ -12,7 +12,8 @@ const nextConfig: NextConfig = {
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
       "font-src 'self' data: https:",
-      "connect-src 'self' https://generativelanguage.googleapis.com https://api.africastalking.com https://images.unsplash.com",
+      // O browser só fala com a própria aplicação (o Gemini é chamado no servidor).
+      "connect-src 'self'",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -33,6 +34,15 @@ const nextConfig: NextConfig = {
       {
         source: '/api/:path*',
         headers: [{ key: 'Cache-Control', value: 'no-store' }],
+      },
+      {
+        // O Service Worker nunca deve ficar em cache HTTP: cada deploy tem de
+        // chegar aos aparelhos na visita seguinte.
+        source: '/sw.js',
+        headers: [
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+        ],
       },
     ];
   },

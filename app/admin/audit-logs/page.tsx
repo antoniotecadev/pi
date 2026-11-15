@@ -16,8 +16,10 @@ type AuditLogEntry = {
 const ACTION_LABELS: Record<string, { label: string; cls: string }> = {
   grant_premium: { label: "Premium concedido", cls: "text-emerald-700 bg-emerald-500/10" },
   revoke_premium: { label: "Premium revogado", cls: "text-red-700 bg-red-500/10" },
+  reset_pin: { label: "PIN reposto", cls: "text-sky-700 bg-sky-500/10" },
+  revoke_offline_device: { label: "Aparelho offline revogado", cls: "text-amber-700 bg-amber-500/10" },
+  admin_login_failed: { label: "Login admin falhado", cls: "text-red-700 bg-red-500/10" },
   view_users: { label: "Consultou utilizadores", cls: "text-blue-700 bg-blue-500/10" },
-  generate_code: { label: "Gerou código", cls: "text-amber-700 bg-amber-500/10" },
 };
 
 function actionMeta(action: string) {

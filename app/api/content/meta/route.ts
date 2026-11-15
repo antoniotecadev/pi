@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
 import { getContestChapterContent, getContestMaterialData, getContestSubCareerChapters } from '@/data/contest-materials'
-import { getSubCareersForContest } from '@/data/contest-meta'
+import { getSubCareersForContest, PUBLISHED_CONTEST_IDS } from '@/data/contest-meta'
 import type { SubCareerChapterMeta } from '@/lib/content-types'
+import { FREE_PREVIEW_CHAPTERS } from '@/lib/content-preview'
 
-const VALID_CONTEST_IDS = ['minint', 'med', 'minsa', 'agt', 'inss', 'bna', 'tribunal', 'inefop']
+// Só concursos publicados (conteúdo revisto).
+const VALID_CONTEST_IDS = PUBLISHED_CONTEST_IDS
 
 function isCleanId(value: string): boolean {
   return /^[a-z0-9-]{1,32}$/.test(value)
@@ -32,7 +34,16 @@ export async function GET(req: Request) {
 
     // Inclui títulos de capítulos que existem no conteúdo mas ainda não foram
     // adicionados à lista principal do concurso (ex: capítulos extra).
-    const chapters = [...data.chapters]
+    // Só enviamos a estrutura dos capítulos; o progresso é sempre do próprio
+    // utilizador (guardado localmente), nunca valores de demonstração.
+    const chapters = data.chapters.map(({ id, numero, titulo }, index) => ({
+      id,
+      numero,
+      titulo,
+      concluido: false,
+      atual: index === 0,
+      progresso: index === 0 ? 0 : undefined,
+    }))
     const knownNumbers = new Set(chapters.map((c) => c.numero))
     const extraTitles: SubCareerChapterMeta[] = []
     for (let numero = 1; numero <= 60; numero += 1) {
@@ -49,6 +60,8 @@ export async function GET(req: Request) {
       chapters,
       extraTitles,
       subCareers,
+      // Capítulos que o plano gratuito pode abrir (pré-visualização).
+      freePreview: FREE_PREVIEW_CHAPTERS[contestId] ?? [1],
     })
   } catch (err) {
     console.error('[GET /api/content/meta]', err)

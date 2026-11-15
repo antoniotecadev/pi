@@ -1,3 +1,20 @@
+/**
+ * Concursos publicados (conteúdo revisto). Os restantes ficam escondidos em
+ * toda a plataforma e as APIs recusam-nos. Para publicar outro concurso,
+ * basta acrescentá-lo aqui depois de rever o conteúdo.
+ */
+export const PUBLISHED_CONTEST_IDS = ['minint'];
+export const DEFAULT_CONTEST_ID = 'minint';
+
+export function isPublishedContest(contestId: string | null | undefined): contestId is string {
+  return Boolean(contestId) && PUBLISHED_CONTEST_IDS.includes(contestId as string);
+}
+
+/** Concurso válido para usar: o pedido, se publicado; senão o padrão. */
+export function normalizeContestId(contestId: string | null | undefined): string {
+  return isPublishedContest(contestId) ? contestId : DEFAULT_CONTEST_ID;
+}
+
 export const CONTEST_SUB_CAREER_MAP: Record<string, string[]> = {
   'minsa': ['minsa-medico', 'minsa-enfermeiro', 'minsa-farmaceutico', 'minsa-laboratorista', 'minsa-administrativo'],
   'med': ['med-primario', 'med-secundario', 'med-matematica', 'med-portugues', 'med-historia', 'med-geografia', 'med-fisica-quimica'],

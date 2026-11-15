@@ -8,7 +8,8 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/api/'],
+        // Áreas privadas: API, painel de administração e páginas pessoais.
+        disallow: ['/api/', '/admin', '/admin-login', '/quiz-history', '/favoritos'],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

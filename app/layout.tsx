@@ -16,6 +16,11 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#1B3A6B' },
+    { media: '(prefers-color-scheme: dark)', color: '#0A0F1E' },
+  ],
 };
 
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://preparacaointeligente.vercel.app';
@@ -27,7 +32,7 @@ export const metadata: Metadata = {
     template: '%s | Preparação Inteligente',
   },
   description:
-    'A plataforma nº 1 em Angola para preparação em concursos públicos. Estude com simulados interativos, leitor inteligente de legislação, análise de lacunas e resumos para o MININT, MINSA, MED, AGT e INSS.',
+    'Preparação para o concurso público do MININT em Angola: as 5 matérias obrigatórias, perguntas comentadas com fonte legal, simulados com tempo por pergunta e estudo offline.',
   keywords: [
     'Concursos Públicos Angola',
     'Exames de Admissão Angola',
@@ -51,12 +56,23 @@ export const metadata: Metadata = {
     canonical: '/',
   },
   icons: {
-    icon: [{ url: '/favicon.ico', type: 'image/x-icon' }],
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+    ],
+    apple: [{ url: '/favicon/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
+  appleWebApp: {
+    capable: true,
+    title: 'Preparação AO',
+    statusBarStyle: 'default',
+  },
+  formatDetection: { telephone: false },
   openGraph: {
     title: 'Preparação Inteligente — Concursos Públicos em Angola',
     description:
-      'Estude para o MININT, MINSA, MED, AGT e INSS com leitor inteligente de legislação, simulados práticos e análise contínua do teu rendimento.',
+      'Prepara-te para o concurso do MININT: matérias obrigatórias, perguntas comentadas, simulados com tempo por pergunta e diagnóstico gratuito.',
     url: baseUrl,
     siteName: 'Preparação Inteligente',
     locale: 'pt_AO',
@@ -66,7 +82,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Preparação Inteligente — Concursos Públicos em Angola',
     description:
-      'Plataforma oficial de preparação para concursos públicos angolanos com simulados e materiais otimizados por inteligência artificial.',
+      'Preparação para concursos públicos angolanos com simulados, leitor de legislação e estudo offline.',
   },
   robots: {
     index: true,
@@ -86,23 +102,17 @@ const jsonLdSchema = {
   '@type': 'EducationalApplication',
   name: 'Preparação Inteligente',
   description:
-    'Plataforma inteligente de preparação para exames e concursos públicos em Angola (MININT, MINSA, MED, AGT, INSS).',
+    'Preparação para o concurso público do MININT em Angola: matérias obrigatórias, perguntas comentadas e simulados com tempo por pergunta.',
   applicationCategory: 'EducationalApplication',
   operatingSystem: 'All',
-  offers: {
-    '@type': 'Offer',
-    price: '0',
-    priceCurrency: 'AOA',
-  },
+  offers: [
+    { '@type': 'Offer', name: 'Gratuito', price: '0', priceCurrency: 'AOA' },
+    { '@type': 'Offer', name: 'Premium (ciclo do concurso)', price: '1000', priceCurrency: 'AOA' },
+  ],
   provider: {
     '@type': 'Organization',
     name: 'Preparação Inteligente Angola',
     url: baseUrl,
-  },
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.9',
-    reviewCount: '1280',
   },
 };
 
@@ -112,7 +122,6 @@ export default function RootLayout({
   return (
     <html lang="pt" className={plusJakartaSans.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        <link rel="manifest" href="/manifest.json" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdSchema) }}

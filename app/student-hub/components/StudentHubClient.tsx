@@ -1,11 +1,15 @@
 'use client';
 
+import { localDayKey, streakFromDayKeys } from '@/lib/local-date';
+import { readActiveContest } from '@/lib/active-contest';
 import React, { useState, useEffect, useMemo } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { jsPDF } from 'jspdf';
 import { getSubCareerKeyForArea } from '@/data/contest-meta';
+import { readStudyTrack, writeStudyTrack, type StudyTrack } from '@/lib/study-track';
 import { fetchContestMeta } from '@/lib/content-client';
 import type { ContestMeta } from '@/lib/content-client';
 import type { SubjectProgressData, WeeklyTrendData, QuizScore, ChapterProgress, ActiveContestInfo } from '@/lib/content-types';
@@ -53,7 +57,8 @@ import {
   Filter,
   Menu,
   Map as MapIcon,
-  LogOut
+  LogOut,
+  Timer
 } from 'lucide-react';
 import {
   BarChart,
@@ -108,25 +113,8 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload, label, s
 };
 
 function calculateQuizStreak(entries: { dataISO: string }[]): number {
-  const days = Array.from(new Set(entries.map(entry => entry.dataISO.slice(0, 10)))).sort().reverse();
-  if (days.length === 0) return 0;
-
-  const today = new Date();
-  const latest = new Date(`${days[0]}T00:00:00.000Z`);
-  const todayUTC = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
-  if (Math.floor((todayUTC - latest.getTime()) / 86400000) > 1) return 0;
-
-  let streak = 1;
-  let previous = new Date(`${days[0]}T00:00:00.000Z`);
-  for (let index = 1; index < days.length; index += 1) {
-    const current = new Date(`${days[index]}T00:00:00.000Z`);
-    const expected = new Date(previous);
-    expected.setUTCDate(expected.getUTCDate() - 1);
-    if (current.toISOString().slice(0, 10) !== expected.toISOString().slice(0, 10)) break;
-    streak += 1;
-    previous = current;
-  }
-  return streak;
+  // Dias na hora local do candidato (um quiz às 00:30 conta para esse dia).
+  return streakFromDayKeys(entries.map((entry) => localDayKey(entry.dataISO)), localDayKey(new Date()));
 }
 
 interface StudyGoal {
@@ -153,6 +141,14 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
   const [selectedContestId, setSelectedContestId] = useState<string>('minint');
   const [selectedAreaId, setSelectedAreaId] = useState<string | null>(null);
   const [subCareerKey, setSubCareerKey] = useState<string | null>(null);
+  // Percurso: matérias do concurso ('core') ou capítulos da área ('area').
+  const [studyTrack, setStudyTrack] = useState<StudyTrack>('core');
+  const activeSubKey = studyTrack === 'area' ? subCareerKey : null;
+
+  // Cada concurso tem o seu percurso guardado (MININT começa pelas matérias).
+  useEffect(() => {
+    setStudyTrack(readStudyTrack(selectedContestId));
+  }, [selectedContestId]);
   const [user, setUser] = useState<{ username?: string | null; phone?: string; name?: string | null } | null>(initialUser);
 
   // Navigation Tabs State
@@ -246,11 +242,11 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       }
 
       try {
-        const userApiKey = typeof window !== 'undefined' ? localStorage.getItem('preparacao_gemini_api_key') : null;
+        // A chave da IA é sempre a do servidor; não se envia nenhuma chave do aparelho.
         const response = await fetch('/api/study-tip', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ apiKey: userApiKey, contestId: selectedContestId }),
+          body: JSON.stringify({ contestId: selectedContestId }),
         });
         if (!response.ok) {
           return readCache() ?? getStudyTipFallback();
@@ -280,10 +276,9 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
         setActiveTab(aba as TabType);
       }
 
-      const savedContest = localStorage.getItem('preparacao_active_contest');
-      if (savedContest && ['minint', 'med', 'minsa', 'agt', 'inss', 'bna', 'tribunal', 'inefop'].includes(savedContest)) {
-        setSelectedContestId(savedContest);
-      }
+      // Só concursos publicados; um concurso escondido passa para o MININT.
+      const savedContest = readActiveContest();
+      setSelectedContestId(savedContest);
 
       const savedArea = localStorage.getItem('preparacao_active_area');
       if (savedArea) {
@@ -292,6 +287,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
 
       const savedSubCareer = localStorage.getItem('preparacao_active_sub_career') || getSubCareerKeyForArea(savedContest ?? 'minint', savedArea);
       setSubCareerKey(savedSubCareer || null);
+      setStudyTrack(readStudyTrack(savedContest ?? 'minint'));
 
       const savedUser = localStorage.getItem('preparacao_user');
       if (savedUser) {
@@ -319,6 +315,12 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
     return () => { cancelled = true; };
   }, [selectedContestId]);
 
+  // Capítulos abertos no plano gratuito (definido pelo servidor em /api/content/meta).
+  const freeChapterNumbers = useMemo(
+    () => (activeSubKey ? [1] : contestMeta?.freePreview ?? [1]),
+    [contestMeta, activeSubKey],
+  );
+
   const contestData = useMemo(() => ({
     chapters: contestMeta?.chapters ?? [],
     activeContest: contestMeta?.activeContest ?? {
@@ -339,8 +341,8 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
 
   // Chapters específicos da sub-carreira (área escolhida no onboarding)
   const subCareerChapters = useMemo(() => {
-    if (!subCareerKey) return [] as ChapterProgress[];
-    const chapters = contestMeta?.subCareers.find((s) => s.key === subCareerKey)?.chapters ?? [];
+    if (!activeSubKey) return [] as ChapterProgress[];
+    const chapters = contestMeta?.subCareers.find((s) => s.key === activeSubKey)?.chapters ?? [];
     return chapters.map((ch, index) => ({
       id: ch.id,
       numero: ch.numero,
@@ -349,14 +351,14 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       atual: index === 0,
       progresso: index === 0 ? 0 : undefined,
     }));
-  }, [contestMeta, subCareerKey]);
+  }, [contestMeta, activeSubKey]);
 
   const baseChapters = subCareerChapters.length > 0 ? subCareerChapters : contestData.chapters;
 
   // Key do progresso no localStorage: inclui a sub-carreira para que cada
   // área tenha o seu próprio progresso.
-  const chaptersStorageKey = subCareerKey
-    ? `preparacao_chapters_${selectedContestId}_${subCareerKey}`
+  const chaptersStorageKey = activeSubKey
+    ? `preparacao_chapters_${selectedContestId}_${activeSubKey}`
     : `preparacao_chapters_${selectedContestId}`;
   // Override active contest color to a neutral blue accent site-wide
   const activeConcurso = { ...contestData.activeContest, color: '#274473' };
@@ -478,21 +480,19 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
         return;
       }
 
-      const initialChapters = initialIsPremium
-        ? baseChapters
-        : baseChapters.map((chapter, index) => ({
-          ...chapter,
-          concluido: false,
-          atual: index === 0,
-          progresso: index === 0 ? 0 : undefined,
-        }));
+      const initialChapters = baseChapters.map((chapter, index) => ({
+        ...chapter,
+        concluido: false,
+        atual: index === 0,
+        progresso: index === 0 ? 0 : undefined,
+      }));
       setChapters(initialChapters);
 
       // Persist the initial record so progress made directly in the reader
       // can always update the same chapter list.
       localStorage.setItem(chaptersStorageKey, JSON.stringify(initialChapters));
     }
-  }, [selectedContestId, contestData, initialIsPremium, baseChapters, chaptersStorageKey, subCareerKey]);
+  }, [selectedContestId, contestData, initialIsPremium, baseChapters, chaptersStorageKey, activeSubKey]);
 
   // Study Goals State
   const [goals, setGoals] = useState<StudyGoal[]>(() => {
@@ -674,7 +674,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
 
   // Handle Chapter Access Click (Free vs Premium Check)
   const handleChapterClick = (chapterNum: number) => {
-    if (!isPremium && chapterNum > 1) {
+    if (!isPremium && !freeChapterNumbers.includes(chapterNum)) {
       setPremiumModalReason(`O Cap. ${chapterNum} requer uma subscrição Premium ativa.`);
       setShowPremiumUpgradeModal(true);
       return;
@@ -727,10 +727,24 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
     setGoals(prev => prev.filter(g => g.id !== id));
   };
 
-  const getGoalProgress = (type: 'chapters' | 'hours' | 'xp') => {
-    if (type === 'chapters') return realWeeklyProgress.chapters;
-    if (type === 'hours') return Number(realWeeklyProgress.hours.toFixed(1));
-    if (type === 'xp') return realWeeklyProgress.xp;
+  // Metas diárias contam só a actividade de hoje (hora local); semanais, a da semana.
+  const realDailyProgress = useMemo(() => {
+    const todayKey = localDayKey(new Date());
+    const entries = (quizHistoryQuery.data ?? []).filter(
+      (entry) => entry.contestId === selectedContestId && localDayKey(entry.dataISO) === todayKey,
+    );
+    return {
+      chapters: new Set(entries.map((entry) => entry.chapterId)).size,
+      hours: entries.reduce((sum, entry) => sum + entry.duracaoSeg, 0) / 3600,
+      xp: entries.reduce((sum, entry) => sum + entry.pct * 2, 0),
+    };
+  }, [quizHistoryQuery.data, selectedContestId]);
+
+  const getGoalProgress = (type: 'chapters' | 'hours' | 'xp', period: string = 'weekly') => {
+    const progress = period === 'daily' ? realDailyProgress : realWeeklyProgress;
+    if (type === 'chapters') return progress.chapters;
+    if (type === 'hours') return Number(progress.hours.toFixed(1));
+    if (type === 'xp') return progress.xp;
     return 0;
   };
 
@@ -782,14 +796,14 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
-      doc.text('Relatório Oficial de Progresso e Desempenho', 15, 20);
+      doc.text('Relatório de Progresso e Desempenho', 15, 20);
       doc.text(`Concurso: ${activeConcurso.sigla} — ${areaName}`, 15, 25);
 
       const todayStr = new Date().toLocaleDateString('pt-AO');
       doc.setFontSize(8);
       doc.text(`Data: ${todayStr}`, pageWidth - 15, 14, { align: 'right' });
 
-      let y = 48;
+      const y = 48;
       doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(12);
@@ -799,7 +813,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
       doc.setFontSize(10);
       doc.setFont('helvetica', 'normal');
-      doc.text(`Candidato: Estudante Oficial`, 15, y + 10);
+      doc.text(`Candidato: ${user?.name || user?.username || 'Candidato'}`, 15, y + 10);
       doc.text(`Capítulos Concluídos: ${completedCount} de ${totalCount}`, 15, y + 16);
       doc.text(`Progresso Geral: ${overallProgress}%`, 15, y + 22);
       doc.text(`Horas de Estudo Registradas: ${loggedHours.toFixed(1)}h`, 15, y + 28);
@@ -835,7 +849,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       if (chapterFilter === 'all') return matchesSearch;
       if (chapterFilter === 'completed') return matchesSearch && c.concluido;
       if (chapterFilter === 'in-progress') return matchesSearch && !c.concluido && (c.progresso ?? 0) > 0;
-      if (chapterFilter === 'locked') return matchesSearch && !isPremium && c.numero > 1;
+      if (chapterFilter === 'locked') return matchesSearch && !isPremium && !freeChapterNumbers.includes(c.numero);
       return matchesSearch;
     });
   }, [chapters, chapterSearch, chapterFilter, isPremium]);
@@ -865,6 +879,23 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
   const renderOverview = () => (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="lg:col-span-2 space-y-6">
+        {selectedContestId === 'minint' && (
+          <Link
+            href="/simulado"
+            className="flex items-center gap-4 rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:p-5 transition-colors hover:bg-primary/10"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+              <Timer size={22} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm sm:text-base font-extrabold text-foreground">Simulado MININT com tempo por pergunta</span>
+              <span className="block text-xs text-muted-foreground mt-0.5">
+                {isPremium ? 'Modo exame ou treino livre, nas 5 matérias do concurso.' : 'Faz o diagnóstico grátis de 10 perguntas e descobre onde estás mais fraco.'}
+              </span>
+            </span>
+            <ChevronRight size={18} className="shrink-0 text-primary" />
+          </Link>
+        )}
         {/* Active Concurso Premium Card */}
         <div
           className="relative p-6 overflow-hidden border transition-all duration-300"
@@ -888,16 +919,20 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
 
             <div className="text-right hidden sm:block">
               <span className="text-xs text-muted-foreground font-semibold">Exame Previsto</span>
-              <p className="text-sm font-bold text-foreground">
-                {activeConcurso.dataExame}
-              </p>
-              <span
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold mt-1"
-                style={{ backgroundColor: activeConcurso.color + '20', color: activeConcurso.color }}
-              >
-                <Clock size={11} />
-                {activeConcurso.diasRestantes} dias restantes
-              </span>
+              {activeConcurso.diasRestantes > 0 && activeConcurso.dataExame ? (
+                <>
+                  <p className="text-sm font-bold text-foreground">{activeConcurso.dataExame}</p>
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold mt-1"
+                    style={{ backgroundColor: activeConcurso.color + '20', color: activeConcurso.color }}
+                  >
+                    <Clock size={11} />
+                    {activeConcurso.diasRestantes} dias restantes
+                  </span>
+                </>
+              ) : (
+                <p className="text-sm font-bold text-foreground">Ainda não anunciado</p>
+              )}
             </div>
           </div>
 
@@ -983,13 +1018,10 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
               </div>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-foreground text-sm">Dica de Estudo IA</h3>
-                  <span className="bg-primary/10 text-primary text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                    Gemini
-                  </span>
+                  <h3 className="font-bold text-foreground text-sm">Dica de Estudo</h3>
                 </div>
                 {loadingTip ? (
-                  <p className="text-xs text-muted-foreground animate-pulse">A gerar dica com base no edital do {activeConcurso.sigla}...</p>
+                  <p className="text-xs text-muted-foreground animate-pulse">A carregar a dica de estudo...</p>
                 ) : (
                   <p className="text-xs text-foreground/90 font-medium leading-relaxed">
                     {studyTip}
@@ -1045,8 +1077,8 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
               <Gamepad2 size={18} />
             </div>
             <div>
-              <p className="text-2xl font-extrabold text-foreground mt-2">{gameStats.played}</p>
-              <p className="text-xs text-muted-foreground font-medium">Partidas de Jogos</p>
+              <p className="text-2xl font-extrabold text-foreground mt-2">{(quizHistoryQuery.data ?? []).filter((entry) => entry.contestId === selectedContestId).length}</p>
+              <p className="text-xs text-muted-foreground font-medium">Quizzes realizados</p>
             </div>
           </div>
         </div>
@@ -1123,6 +1155,28 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
 
   const renderChapters = () => (
     <div className="space-y-6">
+      {subCareerKey && (
+        <div role="tablist" aria-label="Percurso de estudo" className="grid grid-cols-2 gap-1 p-1 bg-muted/60 rounded-xl">
+          {([
+            { value: 'core' as const, label: `Matérias do ${activeConcurso.sigla}` },
+            { value: 'area' as const, label: `A minha área: ${areaName.replace(/\s*\(.*\)$/, '')}` },
+          ]).map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="tab"
+              aria-selected={studyTrack === option.value}
+              onClick={() => {
+                setStudyTrack(option.value);
+                writeStudyTrack(selectedContestId, option.value);
+              }}
+              className={`min-h-11 rounded-lg px-2 text-xs sm:text-sm font-bold truncate ${studyTrack === option.value ? 'bg-card shadow-sm text-foreground' : 'text-muted-foreground'}`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
       {/* Search and Filters Bar */}
       <div className="bg-card border border-border rounded-[8px] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="relative flex-1">
@@ -1176,12 +1230,12 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       <div className="bg-card border border-border rounded-[8px] overflow-hidden">
         <div className="px-6 py-4 border-b border-border bg-muted/10 flex items-center justify-between">
           <div>
-            <h3 className="font-extrabold text-foreground text-sm uppercase">Capítulos do Edital ({activeConcurso.sigla})</h3>
+            <h3 className="font-extrabold text-foreground text-sm uppercase">Capítulos ({activeConcurso.sigla})</h3>
             <p className="text-[11px] text-muted-foreground">Mostrando {filteredChapters.length} de {chapters.length} capítulos</p>
           </div>
           {!isPremium && (
             <span className="text-[10px] font-bold text-muted-600 dark:text-muted-400 bg-muted-500/10 px-2.5 py-1 rounded-lg border border-muted-500/20">
-              Capítulos 2+ requerem Premium
+              {freeChapterNumbers.length > 1 ? `Grátis: início dos capítulos ${freeChapterNumbers[0]} a ${freeChapterNumbers[freeChapterNumbers.length - 1]}. Completos no Premium` : 'Capítulos 2+ requerem Premium'}
             </span>
           )}
         </div>
@@ -1197,7 +1251,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
         ) : (
           <div className="divide-y divide-border">
             {filteredChapters.map((chapter) => {
-              const isLocked = !isPremium && chapter.numero > 1;
+              const isLocked = !isPremium && !freeChapterNumbers.includes(chapter.numero);
               return (
                 <div
                   key={chapter.id}
@@ -1284,7 +1338,11 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       <StudyRoadmap
         activeContestId={selectedContestId}
         onContestSelect={setSelectedContestId}
-        onSimuladoSelect={() => setExamLaunchToken((token) => token + 1)}
+        onSimuladoSelect={() => {
+          // O MININT usa o motor de exame com tempo por pergunta.
+          if (selectedContestId === 'minint') router.push('/simulado');
+          else setExamLaunchToken((token) => token + 1);
+        }}
       />
     </div>
   );
@@ -1348,7 +1406,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
 
       {/* Main Knowledge Gap Analyzer */}
       <div className="bg-card border border-border rounded-[8px] p-6">
-        <KnowledgeGapAnalyzer activeContestId={selectedContestId} subCareerKey={subCareerKey ?? undefined} />
+        <KnowledgeGapAnalyzer activeContestId={selectedContestId} subCareerKey={activeSubKey ?? undefined} />
       </div>
     </div>
   );
@@ -1382,7 +1440,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
 
           <div className="space-y-4.5">
             {goals.map((goal) => {
-              const current = getGoalProgress(goal.type);
+              const current = getGoalProgress(goal.type, goal.period);
               const pct = Math.min(100, Math.round((current / goal.target) * 100));
               return (
                 <div key={goal.id} className="space-y-1.5 p-3 rounded-xl bg-muted/30 border border-border/60">
@@ -1702,7 +1760,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       <AnimatePresence>
         {showPremiumUpgradeModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="bg-card border border-border rounded-[8px] p-6 sm:p-8 max-w-md w-full shadow-2xl relative text-center">
+            <div className="bg-card border border-border rounded-[8px] p-6 sm:p-8 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-2xl relative text-center">
               <button
                 onClick={() => setShowPremiumUpgradeModal(false)}
                 className="absolute top-4 right-4 text-muted-foreground hover:text-foreground p-1 rounded-full cursor-pointer"
@@ -1751,7 +1809,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       <AnimatePresence>
         {showLogSessionModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="bg-card border border-border rounded-[8px] p-6 max-w-sm w-full shadow-2xl relative">
+            <div className="bg-card border border-border rounded-[8px] p-6 max-w-sm w-full max-h-[90dvh] overflow-y-auto shadow-2xl relative">
               <button
                 onClick={() => setShowLogSessionModal(false)}
                 className="absolute top-4 right-4 text-muted-foreground hover:text-foreground p-1 rounded-full cursor-pointer"
@@ -1838,7 +1896,7 @@ export default function StudentHubClient({ initialIsPremium = false, initialUser
       <AnimatePresence>
         {showAddGoalModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="bg-card border border-border rounded-[8px] p-6 max-w-sm w-full shadow-2xl relative">
+            <div className="bg-card border border-border rounded-[8px] p-6 max-w-sm w-full max-h-[90dvh] overflow-y-auto shadow-2xl relative">
               <button
                 onClick={() => setShowAddGoalModal(false)}
                 className="absolute top-4 right-4 text-muted-foreground hover:text-foreground p-1 rounded-full cursor-pointer"

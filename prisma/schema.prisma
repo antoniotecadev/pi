@@ -3,8 +3,11 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  // Neon: ligação com pooling (-pooler) para a aplicação…
+  url       = env("DATABASE_URL")
+  // …e ligação directa (sem -pooler) para as migrações.
+  directUrl = env("DIRECT_URL")
 }
 
 model User {
@@ -23,10 +26,14 @@ model User {
   role              Role          @default(USER)
   consentAcceptedAt DateTime?
   consentVersion    String?
-  audits            AuditLog[]
+  pinHash           String?
+  pinFailedAttempts Int           @default(0)
+  pinLockedUntil    DateTime?
+  audits           AuditLog[]
   sessions          Session[]
   quizResults       QuizResult[]
-  premiumCodes      PremiumCode[]
+  offlineDevices    OfflineDevice[]
+  payments          Payment[]
 }
 
 model Session {
@@ -60,20 +67,56 @@ model QuizResult {
   @@index([userId, createdAt])
 }
 
-model PremiumCode {
-  id           String    @id @default(cuid())
-  code         String    @unique
-  phone        String
-  reference    String
-  createdAt    DateTime  @default(now())
-  expiresAt    DateTime
-  usedAt       DateTime?
-  usedByDevice String?
-  userId       String?
-  user         User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+/// Aparelho autorizado a guardar pacotes de estudo offline cifrados.
+/// keyHash = SHA-256 da chave pública ECDH (não exportável) do aparelho.
+model OfflineDevice {
+  id        String    @id @default(cuid())
+  userId    String
+  keyHash   String    @unique
+  label     String?
+  createdAt DateTime  @default(now())
+  lastSeen  DateTime  @default(now())
+  revokedAt DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([phone])
-  @@index([usedAt])
+  @@index([userId])
+}
+
+/// Registo agregado de simulados (diagnóstico gratuito e Premium), usado
+/// apenas para estatísticas reais de prova social. Sem respostas guardadas.
+model ExamAttempt {
+  id         String   @id
+  userId     String?
+  contestId  String
+  diagnostic Boolean
+  premium    Boolean
+  total      Int
+  pct        Int
+  porMateria Json
+  createdAt  DateTime @default(now())
+
+  @@index([contestId, createdAt])
+}
+
+/// Registo financeiro de cada activação Premium (pagamento ou oferta).
+/// Guarda cópia do utilizador/telefone para o histórico sobreviver à conta.
+model Payment {
+  id               String      @id @default(cuid())
+  userId           String?
+  usernameSnapshot String
+  phoneSnapshot    String
+  kind             PaymentKind
+  method           String
+  amountKz         Int
+  reference        String?
+  notes            String?
+  adminId          String?
+  createdAt        DateTime    @default(now())
+  refundedAt       DateTime?
+  user             User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([userId])
 }
 
 model AuditLog {
@@ -97,6 +140,11 @@ enum UserStatus {
 enum AccountType {
   PREMIUM
   FREE
+}
+
+enum PaymentKind {
+  PAID
+  COMPLIMENTARY
 }
 
 enum Role {

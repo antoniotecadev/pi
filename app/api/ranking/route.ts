@@ -1,4 +1,8 @@
 import { NextResponse } from 'next/server'
+import { angolaDayKey, streakFromDayKeys } from '@/lib/local-date'
+
+/** Mínimo de quizzes para entrar no ranking (evita que um único 100% fique em 1.º). */
+const MIN_RESULTS_TO_RANK = 3
 import prisma from '@/lib/prisma'
 import { getActiveSessionUser } from '@/lib/session'
 import { createHash } from 'node:crypto'
@@ -13,36 +17,9 @@ type RankingEntry = {
   avatarSeed: string
 }
 
-function formatDay(date: Date) {
-  return date.toISOString().slice(0, 10)
-}
-
 function calculateStreak(createdAtValues: Date[]) {
-  const uniqueDays = Array.from(new Set(createdAtValues.map(formatDay))).sort().reverse()
-  if (uniqueDays.length === 0) return 0
-
-  const today = new Date()
-  const latest = new Date(`${uniqueDays[0]}T00:00:00.000Z`)
-  const todayUTC = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
-  if (Math.floor((todayUTC - latest.getTime()) / 86400000) > 1) return 0
-
-  let streak = 1
-  let previous = new Date(`${uniqueDays[0]}T00:00:00.000Z`)
-
-  for (let index = 1; index < uniqueDays.length; index += 1) {
-    const current = new Date(`${uniqueDays[index]}T00:00:00.000Z`)
-    const expected = new Date(previous)
-    expected.setUTCDate(expected.getUTCDate() - 1)
-
-    if (current.toISOString().slice(0, 10) !== expected.toISOString().slice(0, 10)) {
-      break
-    }
-
-    streak += 1
-    previous = current
-  }
-
-  return streak
+  // Dias na hora de Angola (UTC+1), não em UTC.
+  return streakFromDayKeys(createdAtValues.map((d) => angolaDayKey(d)), angolaDayKey(new Date()))
 }
 
 function getAvatarSeed(name: string, fallbackIndex: number) {
@@ -70,14 +47,11 @@ export async function GET() {
         userId: true,
         pct: true,
         createdAt: true,
-        user: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
       },
-      where: { user: { isPremium: true } },
+      // Ranking anónimo: nunca se lê o nome nem o telefone dos candidatos.
+      // Últimos 90 dias, com limite de leitura.
+      where: { user: { isPremium: true }, createdAt: { gte: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000) } },
+      take: 5000,
     })
 
     const grouped = new Map<string, { userId: string; name: string; results: number[]; createdAt: Date[] }>()
@@ -90,7 +64,7 @@ export async function GET() {
       const key = result.userId
       const current = grouped.get(key) || {
         userId: result.userId,
-        name: result.user?.name?.trim() || '-----',
+        name: `Candidato #${publicRankingId(result.userId).slice(0, 4).toUpperCase()}`,
         results: [],
         createdAt: [],
       }
@@ -101,6 +75,7 @@ export async function GET() {
     }
 
     const ranking: RankingEntry[] = Array.from(grouped.values())
+      .filter((entry) => entry.results.length >= MIN_RESULTS_TO_RANK)
       .map((entry, index) => {
         const quizAverage = Math.round(entry.results.reduce((sum, value) => sum + value, 0) / entry.results.length)
         const streak = calculateStreak(entry.createdAt)
@@ -109,7 +84,7 @@ export async function GET() {
         return {
           id: publicRankingId(entry.userId),
           name: entry.name || '-----',
-          location: '-----',
+          location: '',
           quizAverage,
           streak,
           xp,

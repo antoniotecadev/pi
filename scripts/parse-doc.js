@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const input = path.resolve(__dirname, '..', 'doc.md');
+const input = path.resolve(__dirname, 'fontes', 'doc.md');
 const output = path.resolve(__dirname, '..', 'data', 'doc-questions.json');
 
 const raw = fs.readFileSync(input, 'utf8');

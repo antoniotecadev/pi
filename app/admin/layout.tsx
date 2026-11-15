@@ -1,14 +1,16 @@
 import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, LayoutDashboard, ScrollText, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, LayoutDashboard, ScrollText, ShieldCheck, Users, Wallet } from "lucide-react";
+import AdminMobileNav, { AdminSectionTitle } from "./AdminMobileNav";
 import AppLogo from "@/components/ui/AppLogo";
 import ThemeToggle from "@/components/ThemeToggle";
 import { getAdminSessionUser } from "@/lib/session";
 
 const navItems = [
   { href: "/admin", label: "Visão Geral", icon: <LayoutDashboard size={18} /> },
-  { href: "/admin/users", label: "Usuários", icon: <Users size={18} /> },
+  { href: "/admin/users", label: "Utilizadores", icon: <Users size={18} /> },
+  { href: "/admin/payments", label: "Pagamentos", icon: <Wallet size={18} /> },
   { href: "/admin/audit-logs", label: "Auditoria", icon: <ScrollText size={18} /> },
 ];
 
@@ -66,7 +68,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <div className="flex items-center gap-3">
               <div>
                 <span className="text-[11px] font-semibold text-primary uppercase tracking-wide">Admin</span>
-                <span className="block text-sm font-bold">Visão Geral</span>
+                <span className="block text-sm font-bold"><AdminSectionTitle /></span>
               </div>
             </div>
 
@@ -74,8 +76,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </div>
         </header>
 
-        <main className="flex-1 w-full mx-auto px-4 sm:px-6 py-4">{children}</main>
+        <main className="flex-1 w-full mx-auto px-4 sm:px-6 py-4 pb-24 lg:pb-4">{children}</main>
       </div>
+      <AdminMobileNav />
     </div>
   );
 }

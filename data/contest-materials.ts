@@ -8,6 +8,7 @@ import {
   getSubCareersByMinistry,
 } from './sub-career-content';
 import { getSubCareersForContest } from './contest-meta';
+import { minintChapterContents, minintChapterList, minintQuizQuestions } from './minint-core';
 import type {
   SubjectProgressData,
   ReaderChapterContent,
@@ -38,20 +39,26 @@ function diasAteData(dataStr: string): number {
   return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
 }
 
+/**
+ * Data oficial do concurso, configurada quando for anunciada (ex:
+ * MININT_EXAM_DATE=2027-03-20). Sem data configurada (ou já passada) não se
+ * mostra contagem decrescente: nunca usar datas inventadas como urgência.
+ */
+function examDateFromEnv(envName: string): { dataExame: string; diasRestantes: number } {
+  const raw = process.env[envName];
+  if (!raw || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return { dataExame: '', diasRestantes: 0 };
+  const dias = diasAteData(raw);
+  if (dias <= 0) return { dataExame: '', diasRestantes: 0 };
+  const label = new Date(`${raw}T12:00:00Z`).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
+  return { dataExame: label, diasRestantes: dias };
+}
+
 // ──────────────────────────────────────────────────────────────
 // 3. DADOS REAIS: MININT (Ministério do Interior)
 // ──────────────────────────────────────────────────────────────
 
-const minintChapters: ChapterProgress[] = [
-  { id: 'minint-cap-01', numero: 1, titulo: 'Constituição da República — Título III (Direitos e Garantias)', concluido: true, confidence: 'Alto' },
-  { id: 'minint-cap-02', numero: 2, titulo: 'Lei Orgânica da Polícia Nacional (PNA)', concluido: true, confidence: 'Alto' },
-  { id: 'minint-cap-03', numero: 3, titulo: 'Regulamento Disciplinar das Forças de Segurança', concluido: true, confidence: 'Médio' },
-  { id: 'minint-cap-04', numero: 4, titulo: 'Lei da Probidade Pública (Lei n.º 3/10)', concluido: false, atual: true, progresso: 42, confidence: 'Baixo' },
-  { id: 'minint-cap-05', numero: 5, titulo: 'Código Penal — Crimes contra a Administração Pública', concluido: false, confidence: 'Baixo' },
-  { id: 'minint-cap-06', numero: 6, titulo: 'Lei de Migração e Estrangeiros (SME)', concluido: false },
-  { id: 'minint-cap-07', numero: 7, titulo: 'Protecção Civil e Bombeiros (SPCB)', concluido: false },
-  { id: 'minint-cap-08', numero: 8, titulo: 'Raciocínio Lógico e Cultura Geral', concluido: false },
-];
+// Capítulos do MININT: 5 matérias obrigatórias + complementares (data/minint-core).
+const minintChapters: ChapterProgress[] = minintChapterList;
 
 const minintSubjectProgress: SubjectProgressData[] = [
   { materia: 'Direito Constitucional', concluido: 92, notaMedia: 85, cor: '#1B3A6B' },
@@ -93,12 +100,12 @@ export const minintKnowledgeGaps: KnowledgeGap[] = [
   {
     id: 'minint-gap-01',
     subject: 'Direito Constitucional',
-    topicName: 'Direitos e Garantias Fundamentais (Título III da CRA)',
+    topicName: 'Direitos e Garantias Fundamentais (Título II da CRA)',
     accuracy: 38,
     totalQuestions: 26,
     correctAnswers: 10,
-    errorReason: 'Confusão entre direitos de 1ª, 2ª e 3ª geração e os remédios constitucionais correspondentes (Habeas Corpus vs Habeas Data vs Mandado de Segurança).',
-    recommendedAction: 'Revisar a tabela comparativa de remédios constitucionais (Art. 57 a Art. 62 da CRA) e praticar 20 questões de identificação dos direitos de cada geração.',
+    errorReason: 'Confusão entre as garantias constitucionais (habeas corpus, habeas data, acção popular) e figuras de direito estrangeiro que não existem na CRA.',
+    recommendedAction: 'Rever as garantias dos arts. 68.º (habeas corpus), 69.º (habeas data), 73.º (petição) e 74.º (acção popular) da CRA e praticar 20 questões.',
     riskLevel: 'critical',
     trend: 'declining',
     lastTested: 'Há 2 dias',
@@ -109,12 +116,12 @@ export const minintKnowledgeGaps: KnowledgeGap[] = [
         question: 'Qual dos seguintes remédios constitucionais é utilizado para garantir o direito de acesso a informações pessoais constantes de registos públicos?',
         options: [
           'Habeas Corpus',
-          'Mandado de Segurança',
+          'Acção popular',
           'Habeas Data',
-          'Mandado de Injunção'
+          'Direito de petição'
         ],
         correctIndex: 2,
-        explanation: 'O Habeas Data (Art. 61 da CRA) garante o direito de acesso a informações pessoais constantes de registos ou bancos de dados públicos.'
+        explanation: 'O Habeas Data (Art. 69.º da CRA) garante o acesso aos dados pessoais constantes de ficheiros ou registos e a sua rectificação ou actualização.'
       },
       {
         id: 'minint-drill-02',
@@ -126,7 +133,7 @@ export const minintKnowledgeGaps: KnowledgeGap[] = [
           'Direito à autodeterminação dos povos'
         ],
         correctIndex: 1,
-        explanation: 'Os direitos de 2ª geração são os direitos sociais, económicos e culturais, como educação, saúde e trabalho (Art. 21 e seguintes da CRA).'
+        explanation: 'Os direitos de 2ª geração são os direitos sociais, económicos e culturais, como o trabalho (Art. 76.º), a saúde (Art. 77.º) e o ensino (Art. 79.º da CRA).'
       }
     ]
   },
@@ -161,12 +168,12 @@ export const minintKnowledgeGaps: KnowledgeGap[] = [
   {
     id: 'minint-gap-03',
     subject: 'Direito Disciplinar',
-    topicName: 'Regime Disciplinar e Prazos Prescricionais',
+    topicName: 'Princípios do Procedimento Disciplinar',
     accuracy: 65,
     totalQuestions: 24,
     correctAnswers: 16,
-    errorReason: 'Confusão nos prazos prescricionais de faltas leves (1 ano), graves (3 anos) e gravíssimas (5 anos).',
-    recommendedAction: 'Criar mapa mental com prazos e gradiente de sanções disciplinares.',
+    errorReason: 'Confusão entre os princípios do procedimento disciplinar (audiência e defesa, presunção de inocência, proporcionalidade) e as circunstâncias agravantes e atenuantes.',
+    recommendedAction: 'Rever o regulamento disciplinar do órgão a que se candidata e criar um mapa mental dos princípios e da graduação das sanções.',
     riskLevel: 'warning',
     trend: 'stable',
     lastTested: 'Há 3 dias',
@@ -380,14 +387,13 @@ function buildMinintData(): ContestMaterialData {
       id: 'minint',
       sigla: 'MININT',
       nome: 'Ministério do Interior',
-      area: 'Polícia Nacional de Angola (PNA)',
+      area: 'Tronco comum',
       color: '#B91C1C',
       bgLight: '#FEF2F2',
       borderColor: '#FECACA',
       textColor: '#7F1D1D',
       icon: 'ShieldCheck',
-      dataExame: '15 de Setembro de 2026',
-      diasRestantes: diasAteData('2026-09-15'),
+      ...examDateFromEnv('MININT_EXAM_DATE'),
     },
     chapters: minintChapters,
     subjectProgress: minintSubjectProgress,
@@ -456,8 +462,7 @@ function buildMedData(): ContestMaterialData {
       borderColor: '#BFDBFE',
       textColor: '#1E3A8A',
       icon: 'BookOpen',
-      dataExame: '10 de Novembro de 2026',
-      diasRestantes: diasAteData('2026-11-10'),
+      ...examDateFromEnv('MED_EXAM_DATE'),
     },
     chapters: medChapters,
     subjectProgress: medSubjectProgress,
@@ -526,8 +531,7 @@ function buildMinsaData(): ContestMaterialData {
       borderColor: '#BBF7D0',
       textColor: '#14532D',
       icon: 'HeartPulse',
-      dataExame: '28 de Outubro de 2026',
-      diasRestantes: diasAteData('2026-10-28'),
+      ...examDateFromEnv('MINSA_EXAM_DATE'),
     },
     chapters: minsaChapters,
     subjectProgress: minsaSubjectProgress,
@@ -603,181 +607,7 @@ function buildFallbackData(concursoId: string): ContestMaterialData {
 // ──────────────────────────────────────────────────────────────
 
 // ── MININT ──
-const minintChapterContents: ReaderChapterContent[] = [
-  {
-    id: 'minint-cap-01', numero: 1,
-    titulo: 'Constituição da República — Título III (Direitos e Garantias)',
-    duracao: '20 min',
-    conteudo: `
-A Constituição da República de Angola (CRA), no seu Título III, consagra os direitos e deveres fundamentais dos cidadãos angolanos.
-
-**I. PRINCÍPIOS FUNDAMENTAIS DOS DIREITOS**
-
-A República de Angola é um Estado Democrático de Direito que tem como fundamentos a dignidade da pessoa humana, a soberania popular e o pluralismo de expressão política. Os direitos fundamentais são diretamente aplicáveis e vinculam todas as entidades públicas e privadas.
-
-**1. Direitos de 1.ª Geração (Direitos Civis e Políticos)**
-- Direito à vida e à integridade física (Art. 30.º)
-- Direito à liberdade e segurança (Art. 34.º)
-- Liberdade de expressão e informação (Art. 40.º)
-- Liberdade de reunião e manifestação (Art. 47.º)
-- Direito de sufrágio e participação política (Art. 52.º)
-
-**2. Direitos de 2.ª Geração (Direitos Sociais, Económicos e Culturais)**
-- Direito à educação, cultura e desporto (Art. 77.º-81.º)
-- Direito à saúde e protecção social (Art. 77.º)
-- Direito ao trabalho e à segurança no trabalho (Art. 76.º)
-- Direito à habitação condigna (Art. 85.º)
-
-**3. Direitos de 3.ª Geração (Direitos de Solidariedade)**
-- Direito ao meio ambiente equilibrado (Art. 39.º)
-- Direito ao desenvolvimento (Art. 90.º)
-- Direito à paz e à segurança internacional
-
-**II. GARANTIAS DOS DIREITOS FUNDAMENTAIS**
-
-Os direitos fundamentais são protegidos através de remédios constitucionais:
-
-**Habeas Corpus (Art. 57.º):** Protege a liberdade de locomoção contra prisão ou detenção ilegal. Pode ser impetrado por qualquer cidadão em favor de outrem.
-
-**Habeas Data (Art. 61.º):** Garante o acesso a informações pessoais constantes de registos públicos e a rectificação de dados incorrectos.
-
-**Mandado de Segurança (Art. 62.º):** Protege direito líquido e certo violado por acto ilegal de autoridade pública.
-
-**Mandado de Injunção (Art. 63.º):** Utilizado quando a falta de norma regulamentadora inviabiliza o exercício de direitos constitucionais.
-
-**III. DEVERES FUNDAMENTAIS**
-
-Os cidadãos estão obrigados a:
-- Respeitar a Constituição e as leis
-- Contribuir para o bem-estar social e a solidariedade
-- Pagar impostos
-- Defender a pátria e prestar serviço militar
-- Preservar o meio ambiente
-`.trim()
-  },
-  {
-    id: 'minint-cap-02', numero: 2,
-    titulo: 'Lei Orgânica da Polícia Nacional (PNA)',
-    duracao: '18 min',
-    conteudo: `
-A Lei Orgânica da Polícia Nacional de Angola define a estrutura, organização e funcionamento da instituição policial.
-
-**I. MISSÃO E ATRIBUIÇÕES DA PNA**
-
-A Polícia Nacional é uma instituição do Estado, uniformizada e armada, com natureza permanente, organizada com base na hierarquia e disciplina, subordinada ao Ministério do Interior.
-
-**Missão:** Garantir a segurança interna, a ordem pública e a tranquilidade dos cidadãos, no respeito pela lei.
-
-**Atribuições principais:**
-- Assegurar o cumprimento das leis e regulamentos
-- Prevenir e investigar a criminalidade
-- Proteger pessoas e bens
-- Controlar fronteiras e migração
-- Garantir a segurança rodoviária
-
-**II. ESTRUTURA ORGÂNICA**
-
-**Órgão Superior de Direcção:** Comando-Geral da PNA, com jurisdição sobre todo o território nacional.
-
-**Órgãos Centrais:**
-- Direcção Nacional de Investigação Criminal
-- Direcção Nacional de Ordem Pública
-- Direcção Nacional de Trânsito e Segurança Rodoviária
-- Direcção Nacional de Recursos Humanos
-
-**Órgãos Provinciais:** Comandos Provinciais em cada uma das 18 províncias, subordinados ao Comando-Geral.
-
-**III. PRINCÍPIOS DA ACTIVIDADE POLICIAL**
-
-- Legalidade: actuação com base na lei
-- Proporcionalidade: meios adequados ao fim
-- Imparcialidade: tratamento igualitário
-- Transparência: prestação de contas
-- Respeito pelos direitos humanos
-
-**IV. REGIME DISCIPLINAR**
-
-Os membros da PNA estão sujeitos a um regime disciplinar próprio que prevê sanções que variam desde a simples repreensão até à expulsão, conforme a gravidade da infracção.
-`.trim()
-  },
-  {
-    id: 'minint-cap-03', numero: 3,
-    titulo: 'Regulamento Disciplinar das Forças de Segurança',
-    duracao: '15 min',
-    conteudo: `
-O Regulamento Disciplinar das Forças de Segurança estabelece o quadro de infracções, sanções e procedimentos aplicáveis aos membros das forças de segurança angolanas.
-
-**I. ÂMBITO DE APLICAÇÃO**
-
-Aplica-se a todos os membros das forças de segurança, incluindo a Polícia Nacional, o Serviço de Investigação Criminal, o Serviço de Migração e Estrangeiros e o Serviço de Protecção Civil e Bombeiros.
-
-**II. CLASSIFICAÇÃO DAS INFRAÇÕES DISCIPLINARES**
-
-**Faltas Leves:** Pequenas irregularidades no cumprimento dos deveres profissionais. Prescrevem em 1 ano.
-
-**Faltas Graves:** Actos de indisciplina que perturbam o funcionamento normal dos serviços. Prescrevem em 3 anos.
-
-**Faltas Gravíssimas:** Actos de extrema gravidade que atentam contra a honra, a dignidade e o prestígio da instituição. Prescrevem em 5 anos.
-
-**III. SANÇÕES DISCIPLINARES**
-
-- Repreensão (falta leve)
-- Multa (falta grave)
-- Suspensão (falta grave/gravíssima)
-- Expulsão (falta gravíssima)
-
-**IV. PROCEDIMENTO DISCIPLINAR**
-
-O procedimento disciplinar deve respeitar os princípios do contraditório e da ampla defesa, garantindo ao arguido o direito de ser ouvido e de apresentar defesa.
-`.trim()
-  },
-  {
-    id: 'minint-cap-04', numero: 4,
-    titulo: 'Lei da Probidade Pública (Lei n.º 3/10)',
-    duracao: '22 min',
-    conteudo: `
-A Lei da Probidade Pública (Lei n.º 3/10, de 29 de Março) estabelece o regime jurídico dos deveres de probidade, ética e conduta dos titulares de cargos públicos.
-
-**I. PRINCÍPIOS DA PROBIDADE PÚBLICA**
-
-- Legalidade
-- Impessoalidade
-- Moralidade
-- Publicidade
-- Eficiência
-- Transparência
-
-**II. DEVERES DOS TITULARES DE CARGOS PÚBLICOS**
-
-**Dever de Lealdade:** Os titulares devem agir com lealdade para com o Estado e as instituições.
-
-**Dever de Sigilo:** Sigilo profissional sobre informações confidenciais obtidas no exercício das funções.
-
-**Dever de Imparcialidade:** Actuar com isenção e neutralidade, sem favorecimentos.
-
-**Dever de Transparência:** Prestar contas da sua gestão e disponibilizar informação pública.
-
-**III. INCOMPATIBILIDADES E IMPEDIMENTOS**
-
-Os titulares de cargos públicos não podem exercer simultaneamente:
-- Funções em empresas privadas com fins lucrativos
-- Actividades profissionais que conflituem com o interesse público
-- Participar em decisões onde tenham interesse directo ou indirecto
-
-**IV. DECLARAÇÃO DE BENS, RENDIMENTOS E PATRIMÓNIO**
-
-Os titulares de cargos públicos são obrigados a entregar anualmente a declaração de bens, rendimentos e património.
-
-**V. REGIME SANCIONATÓRIO**
-
-As infracções à Lei da Probidade Pública podem dar lugar a:
-- Advertência
-- Multa
-- Perda do mandato ou cargo
-- Inelegibilidade
-`.trim()
-  },
-];
+// Conteúdos MININT: ver data/minint-core (importado no topo do ficheiro).
 
 // ── MED ──
 const medChapterContents: ReaderChapterContent[] = [
@@ -1072,133 +902,7 @@ Tratamento simultâneo de TB/HIV, malária/HIV — interacções medicamentosas 
 // ──────────────────────────────────────────────────────────────
 
 // ── MININT Quiz Questions ──
-const minintQuizQuestions: Record<string, QuizQuestion[]> = {
-  'minint-cap-01': [
-    {
-      id: 'minint-q-ch1-01',
-      pergunta: 'Qual direito fundamental é protegido pelo Habeas Corpus (Art. 57.º da CRA)?',
-      opcoes: [
-        { id: 'a', texto: 'Acesso a informações pessoais' },
-        { id: 'b', texto: 'Liberdade de locomoção' },
-        { id: 'c', texto: 'Direito ao meio ambiente' },
-        { id: 'd', texto: 'Liberdade de expressão' },
-      ],
-      correta: 'b',
-      explicacao: 'O Habeas Corpus protege a liberdade de locomoção contra prisão ou detenção ilegal, conforme previsto no Art. 57.º da CRA.',
-      trecho: 'Habeas Corpus (Art. 57.º): Protege a liberdade de locomoção contra prisão ou detenção ilegal.',
-    },
-    {
-      id: 'minint-q-ch1-02',
-      pergunta: 'Os direitos de 2.ª geração (direitos sociais, económicos e culturais) incluem:',
-      opcoes: [
-        { id: 'a', texto: 'Direito à vida e à liberdade' },
-        { id: 'b', texto: 'Direito à educação, saúde e trabalho' },
-        { id: 'c', texto: 'Direito ao meio ambiente equilibrado' },
-        { id: 'd', texto: 'Direito de sufrágio e participação política' },
-      ],
-      correta: 'b',
-      explicacao: 'Os direitos de 2.ª geração são os direitos sociais, económicos e culturais, como educação, saúde e trabalho.',
-      trecho: 'Direitos de 2.ª Geração: Direito à educação, cultura e desporto; Direito à saúde e protecção social; Direito ao trabalho.',
-    },
-    {
-      id: 'minint-q-ch1-03',
-      pergunta: 'Qual remédio constitucional é utilizado quando a falta de norma regulamentadora inviabiliza o exercício de direitos fundamentais?',
-      opcoes: [
-        { id: 'a', texto: 'Habeas Corpus' },
-        { id: 'b', texto: 'Mandado de Segurança' },
-        { id: 'c', texto: 'Habeas Data' },
-        { id: 'd', texto: 'Mandado de Injunção' },
-      ],
-      correta: 'd',
-      explicacao: 'O Mandado de Injunção (Art. 63.º) é utilizado quando a falta de norma regulamentadora inviabiliza o exercício de direitos constitucionais.',
-      trecho: 'Mandado de Injunção (Art. 63.º): Utilizado quando a falta de norma regulamentadora inviabiliza o exercício de direitos constitucionais.',
-    },
-    {
-      id: 'minint-q-ch1-04',
-      pergunta: 'De acordo com a CRA, os direitos fundamentais são aplicáveis a:',
-      opcoes: [
-        { id: 'a', texto: 'Apenas aos cidadãos angolanos' },
-        { id: 'b', texto: 'Todas as entidades públicas e privadas, directamente' },
-        { id: 'c', texto: 'Somente mediante regulamentação legal' },
-        { id: 'd', texto: 'Apenas às entidades públicas' },
-      ],
-      correta: 'b',
-      explicacao: 'Os direitos fundamentais são directamente aplicáveis e vinculam todas as entidades públicas e privadas.',
-      trecho: 'Os direitos fundamentais são directamente aplicáveis e vinculam todas as entidades públicas e privadas.',
-    },
-  ],
-  'minint-cap-02': [
-    {
-      id: 'minint-q-ch2-01',
-      pergunta: 'A Polícia Nacional de Angola está subordinada a qual ministério?',
-      opcoes: [
-        { id: 'a', texto: 'Ministério da Defesa Nacional' },
-        { id: 'b', texto: 'Ministério do Interior' },
-        { id: 'c', texto: 'Ministério da Justiça' },
-        { id: 'd', texto: 'Ministério da Administração do Território' },
-      ],
-      correta: 'b',
-      explicacao: 'A Polícia Nacional está subordinada ao Ministério do Interior, conforme a sua Lei Orgânica.',
-      trecho: 'A Polícia Nacional é subordinada ao Ministério do Interior.',
-    },
-    {
-      id: 'minint-q-ch2-02',
-      pergunta: 'Qual é o órgão superior de direção da Polícia Nacional de Angola?',
-      opcoes: [
-        { id: 'a', texto: 'O Ministério do Interior' },
-        { id: 'b', texto: 'O Comando-Geral da PNA' },
-        { id: 'c', texto: 'A Direção Nacional de Investigação Criminal' },
-        { id: 'd', texto: 'A Assembleia Nacional' },
-      ],
-      correta: 'b',
-      explicacao: 'O Comando-Geral da PNA é o órgão superior de direção com jurisdição sobre todo o território nacional.',
-      trecho: 'Órgão Superior de Direcção: Comando-Geral da PNA, com jurisdição sobre todo o território nacional.',
-    },
-  ],
-  'minint-cap-03': [
-    {
-      id: 'minint-q-ch3-01',
-      pergunta: 'As faltas graves no Regulamento Disciplinar das Forças de Segurança prescrevem em:',
-      opcoes: [
-        { id: 'a', texto: '6 meses' },
-        { id: 'b', texto: '1 ano' },
-        { id: 'c', texto: '3 anos' },
-        { id: 'd', texto: '5 anos' },
-      ],
-      correta: 'c',
-      explicacao: 'As faltas graves prescrevem em 3 anos, enquanto as leves prescrevem em 1 ano e as gravíssimas em 5 anos.',
-      trecho: 'Faltas Graves: Prescrevem em 3 anos.',
-    },
-  ],
-  'minint-cap-04': [
-    {
-      id: 'minint-q-ch4-01',
-      pergunta: 'A Lei da Probidade Pública (Lei n.º 3/10) aplica-se a:',
-      opcoes: [
-        { id: 'a', texto: 'Apenas aos membros do governo' },
-        { id: 'b', texto: 'Todos os titulares de cargos públicos' },
-        { id: 'c', texto: 'Apenas aos funcionários públicos' },
-        { id: 'd', texto: 'Apenas aos magistrados' },
-      ],
-      correta: 'b',
-      explicacao: 'A Lei n.º 3/10 estabelece o regime de probidade para todos os titulares de cargos públicos.',
-      trecho: 'A Lei da Probidade Pública estabelece o regime jurídico dos deveres de probidade dos titulares de cargos públicos.',
-    },
-    {
-      id: 'minint-q-ch4-02',
-      pergunta: 'Qual das seguintes NÃO é uma sanção prevista na Lei da Probidade Pública?',
-      opcoes: [
-        { id: 'a', texto: 'Advertência' },
-        { id: 'b', texto: 'Multa' },
-        { id: 'c', texto: 'Pena de prisão' },
-        { id: 'd', texto: 'Perda do mandato ou cargo' },
-      ],
-      correta: 'c',
-      explicacao: 'A Lei da Probidade Pública prevê sanções administrativas como advertência, multa e perda do mandato, não incluindo pena de prisão.',
-      trecho: 'Regime Sancionatório: Advertência, Multa, Perda do mandato ou cargo, Inelegibilidade.',
-    },
-  ],
-};
+// Quizzes MININT: ver data/minint-core (importado no topo do ficheiro).
 
 // ── MED Quiz Questions ──
 const medQuizQuestions: Record<string, QuizQuestion[]> = {

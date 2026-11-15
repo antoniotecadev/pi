@@ -41,7 +41,6 @@ export default function Leaderboard({
   userStreak,
   userQuizAverage,
   userXp,
-  userEmail = 'antoniojosebuaioteca@gmail.com',
   userName,
   userLocation,
   showCurrentUser = true,
@@ -96,7 +95,7 @@ export default function Leaderboard({
         const mapped = items.map((item, index) => ({
           id: item.id,
           name: item.name?.trim() || '-----',
-          location: item.location?.trim() || '-----',
+          location: item.location?.trim() || '',
           quizAverage: Number(item.quizAverage) || 0,
           streak: Number(item.streak) || 0,
           xp: Number(item.xp) || 0,
@@ -119,21 +118,10 @@ export default function Leaderboard({
     return () => controller.abort();
   }, []);
 
-  // Anonymize the active user's email or use the profile name if it exists.
-  const userNickname = useMemo(() => {
-    if (userName?.trim()) {
-      return userName.trim();
-    }
+  // O próprio candidato aparece como "Você"; os restantes são anónimos.
+  const userNickname = useMemo(() => (userName?.trim() ? `${userName.trim()} (Você)` : 'Você'), [userName]);
 
-    const parts = userEmail.split('@');
-    const username = parts[0];
-    if (username.length > 8) {
-      return `${username.substring(0, 8)}... (Você)`;
-    }
-    return `${username} (Você)`;
-  }, [userEmail, userName]);
-
-  const userLocationLabel = userLocation?.trim() || '-----';
+  const userLocationLabel = userLocation?.trim() || '';
 
   // Combine and sort dynamically
   const rankedList = useMemo(() => {
@@ -300,7 +288,7 @@ export default function Leaderboard({
                   >
                     {competitor.isCurrentUser ? 'Você' : competitor.name.split('_')[0]}
                   </p>
-                  <p className="text-[9px] text-muted-foreground font-600">{competitor.location}</p>
+                  {competitor.location && <p className="text-[9px] text-muted-foreground font-600">{competitor.location}</p>}
 
                   {/* Metric value display */}
                   <span className="inline-flex items-center gap-0.5 mt-1 px-1.5 py-0.5 rounded-full bg-muted text-[10px] font-800 text-foreground">
@@ -340,7 +328,7 @@ export default function Leaderboard({
             <div className="col-span-3 rounded-xl border border-dashed border-border p-8 text-center">
               <Trophy size={24} className="mx-auto mb-2 text-muted-foreground" />
               <p className="text-sm font-bold text-foreground">Ranking ainda sem resultados</p>
-              <p className="mt-1 text-xs text-muted-foreground">Responda a um quiz para entrar no pódio.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Entram no ranking os candidatos Premium com pelo menos 3 quizzes nos últimos 90 dias.</p>
             </div>
           )}
         </div>

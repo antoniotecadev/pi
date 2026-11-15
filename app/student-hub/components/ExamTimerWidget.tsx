@@ -79,7 +79,19 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
     return () => window.clearInterval(interval);
   }, [isOwner, finishPsychTest, s.psychFinished, s.psychTimeLeft, s.showPsychTest]);
 
+  // No MININT, o teste da trilha usa o motor de exame novo (5 matérias
+  // obrigatórias, perguntas comentadas, tempo por pergunta) em /simulado.
+  // A prova psicotécnica do MININT já foi realizada: no MININT só existe o
+  // simulado das matérias (sem separador "Psicotécnico").
+  const usesMinintSimulator = activeContestId === 'minint';
+  const isTrailTest = usesMinintSimulator || s.testType === 'trilha';
+
   const startPsychTest = async () => {
+    if (usesMinintSimulator) {
+      examTimerStore.set({ isOpen: false });
+      router.push('/simulado');
+      return;
+    }
     const snapshot = examTimerStore.getSnapshot();
     examTimerStore.set({
       psychLoading: true,
@@ -356,7 +368,7 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
 
       {/* Floating / Sticky Bar when Timer is Running and Minimized */}
       {s.isRunning && s.isMinimizedBar && (
-        <div className="fixed bottom-4 right-4 z-40 bg-card/95 backdrop-blur-md border border-border shadow-2xl rounded-[8px] p-3 flex items-center gap-3 animate-slide-up">
+        <div className="fixed bottom-float right-4 z-40 bg-card/95 backdrop-blur-md border border-border shadow-2xl rounded-[8px] p-3 flex items-center gap-3 animate-slide-up">
           <div className="flex items-center gap-2">
             <Timer size={16} className={`text-primary ${isUrgent ? 'text-red-500 animate-pulse' : ''}`} />
             <span className={`font-mono font-900 text-sm ${isUrgent ? 'text-red-500' : 'text-foreground'}`}>
@@ -386,7 +398,18 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
 
       {/* Main Timer Dropdown / Panel */}
       {s.isOpen && (
-        <div className="absolute right-0 top-12 z-40 w-80 sm:w-96 bg-card border border-border rounded-3xl shadow-2xl p-5 space-y-5 animate-scale-up">
+        <div
+          aria-hidden
+          className="fixed inset-0 z-40 bg-black/40 sm:hidden"
+          onClick={() => examTimerStore.set({ isOpen: false })}
+        />
+      )}
+      {s.isOpen && (
+        <div
+          role="dialog"
+          aria-label="Simulador de Tempo de Exame"
+          className="fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl pb-safe sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-12 sm:w-96 sm:max-h-[calc(100dvh-6rem)] sm:rounded-3xl sm:pb-5 bg-card border border-border shadow-2xl p-5 space-y-5 animate-scale-up"
+        >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-border/60 pb-3">
             <div className="flex items-center gap-2">
@@ -452,7 +475,8 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
               </div>
             </div>
 
-            {/* Test Type Tabs */}
+            {/* Test Type Tabs (não aplicável ao MININT) */}
+            {!usesMinintSimulator && (
             <div className="flex rounded-xl bg-muted/60 p-1 text-[11px]">
               <button
                 type="button"
@@ -477,19 +501,24 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
                 Baseado na Trilha
               </button>
             </div>
+            )}
 
             {/* Dynamic Description and Param Info */}
             <div className="space-y-2 pt-1">
               <p className="text-[11px] text-muted-foreground leading-normal">
-                {s.testType === 'psicotecnico'
+                {!isTrailTest
                   ? 'Perguntas de lógica, matemática e raciocínio para avaliar a tua atenção e rapidez de raciocínio.'
-                  : `Simulado completo baseado nos conteúdos da trilha do concurso do ${activeContestId.toUpperCase()}.`}
+                  : usesMinintSimulator
+                    ? 'Abre o Simulado MININT: perguntas das 5 matérias obrigatórias, comentadas, com tempo por pergunta e relatório por matéria.'
+                    : `Simulado completo baseado nos conteúdos da trilha do concurso do ${activeContestId.toUpperCase()}.`}
               </p>
               
-              <div className="flex items-center gap-2 text-[10px] text-primary/80 font-700 bg-primary/10 border border-primary/20 rounded-lg px-2.5 py-1.5">
-                <Clock size={12} />
-                <span>Configurado: {s.durationMinutes} min ({s.targetQuestions} questões)</span>
-              </div>
+              {!usesMinintSimulator && (
+                <div className="flex items-center gap-2 text-[10px] text-primary/80 font-700 bg-primary/10 border border-primary/20 rounded-lg px-2.5 py-1.5">
+                  <Clock size={12} />
+                  <span>Configurado: {s.durationMinutes} min ({s.targetQuestions} questões)</span>
+                </div>
+              )}
             </div>
 
             <button
@@ -497,7 +526,9 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
               className="w-full flex items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-xs font-800 text-primary-foreground transition-opacity hover:opacity-90 cursor-pointer shadow-sm"
             >
               <Brain size={14} />
-              Começar {s.testType === 'psicotecnico' ? 'teste psicotécnico' : 'teste da trilha'}
+              {usesMinintSimulator
+                ? 'Abrir Simulado MININT'
+                : s.testType === 'psicotecnico' ? 'Começar teste psicotécnico' : 'Começar teste da trilha'}
             </button>
           </div>
 
@@ -510,7 +541,7 @@ export default function ExamTimerWidget({ className = '', onTimerComplete, autoS
                   { mins: 15, questions: 10, label: '15 min (10 Questões)' },
                   { mins: 30, questions: 20, label: '30 min (20 Questões)' },
                   { mins: 60, questions: 40, label: '60 min (40 Questões)' },
-                  { mins: 90, questions: 60, label: '90 min (Exame Oficial)' },
+                  { mins: 90, questions: 60, label: '90 min (60 questões)' },
                 ].map((p) => {
                   const locked = !isPremium && p.mins > 15;
                   return (

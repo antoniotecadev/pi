@@ -43,7 +43,10 @@ type OverviewData = {
   estimatedRevenue: number;
   revenue7d: number;
   revenue30d: number;
-  dailyRegistrations: { dia: string; registos: number; receita: number }[];
+  activations7d: number;
+  activations30d: number;
+  conversionPct: number;
+  dailyRegistrations: { dia: string; registos: number; activacoes: number; receita: number }[];
 };
 
 const fmtKz = (n: number) => `${new Intl.NumberFormat("pt-AO").format(n)} Kz`;
@@ -177,7 +180,7 @@ export default function AdminDashboard() {
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight">Visão Geral</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Panorama da plataforma: usuários, crescimento e receita estimada ({fmtKz(data.revenuePerPremiumUser)} por usuário premium).
+            Panorama da plataforma: utilizadores, crescimento e receita (soma dos pagamentos registados, sem ofertas nem reembolsos).
           </p>
         </div>
         <button
@@ -207,9 +210,9 @@ export default function AdminDashboard() {
         />
         <StatCard
           icon={<Wallet size={20} />}
-          label="Receita estimada"
+          label="Receita recebida"
           value={fmtKz(data.estimatedRevenue)}
-          sub={`${fmtNum(data.premiumUsers)} usuários premium · ${fmtKz(data.revenue7d)} em 7 dias · ${fmtKz(data.revenue30d)} em 30 dias`}
+          sub={`${fmtNum(data.premiumUsers)} contas Premium (${data.conversionPct}% das contas) · ${fmtNum(data.activations7d)} pagamentos / ${fmtKz(data.revenue7d)} em 7 dias · ${fmtNum(data.activations30d)} / ${fmtKz(data.revenue30d)} em 30 dias`}
           accent="#F59E0B"
         />
         <StatCard
@@ -255,9 +258,9 @@ export default function AdminDashboard() {
         <div className="bg-card border border-border rounded-[8px] p-5 space-y-5">
           <div>
             <h3 className="font-extrabold text-foreground text-sm uppercase flex items-center gap-1.5">
-              <Sparkles size={16} className="text-primary" /> Receita diária estimada
+              <Sparkles size={16} className="text-primary" /> Receita diária
             </h3>
-            <p className="text-[11px] text-muted-foreground">{fmtKz(data.revenuePerPremiumUser)} × novos registos por dia</p>
+            <p className="text-[11px] text-muted-foreground">Pagamentos registados por dia (sem ofertas nem reembolsos)</p>
           </div>
           <div className="h-40 w-full">
             <ResponsiveContainer width="100%" height="100%">

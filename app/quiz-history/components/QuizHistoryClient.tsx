@@ -1,5 +1,6 @@
 'use client';
 
+import { reviewHrefFor } from '@/lib/minint-chapters';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -91,14 +92,14 @@ export default function QuizHistoryClient() {
     [results],
   );
   const disciplinas = useMemo(
-    () => ['Todas', ...Array.from(new Set(results.map((r) => r.chapterId)))],
+    () => ['Todas', ...Array.from(new Set(results.map((r) => r.chapterTitle)))],
     [results],
   );
 
   const filtered = useMemo(() => {
     return results.filter((r) => {
       const matchConcurso = filterConcurso === 'Todos' || r.contestSigla === filterConcurso;
-      const matchDisciplina = filterDisciplina === 'Todas' || r.chapterId === filterDisciplina;
+      const matchDisciplina = filterDisciplina === 'Todas' || r.chapterTitle === filterDisciplina;
       const matchStatus =
         filterStatus === 'todos' ||
         (filterStatus === 'aprovado' && r.passed) ||
@@ -499,7 +500,7 @@ export default function QuizHistoryClient() {
 
                       <div className="px-5 py-3 border-t border-border bg-muted/20 flex items-center justify-between">
                         <button
-                          onClick={() => router.push('/smart-reader-interface')}
+                          onClick={() => router.push(reviewHrefFor(result.chapterId))}
                           className="flex items-center gap-1.5 text-xs font-600 text-primary hover:opacity-80 transition-opacity"
                         >
                           <BookOpen size={13} />
@@ -508,7 +509,7 @@ export default function QuizHistoryClient() {
                         <div className="flex items-center gap-3">
                           {!result.passed && (
                             <button
-                              onClick={() => router.push('/smart-reader-interface')}
+                              onClick={() => router.push(reviewHrefFor(result.chapterId))}
                               className="flex items-center gap-1.5 text-xs font-700 text-white bg-primary px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
                             >
                               <RotateCcw size={12} />

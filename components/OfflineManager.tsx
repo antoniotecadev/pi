@@ -1,335 +1,324 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import {
-  Wifi,
-  WifiOff,
-  HardDrive,
-  DownloadCloud,
-  CheckCircle2,
-  X,
-  BookOpen,
-  HelpCircle,
-  Database,
-  Sparkles,
-  ShieldCheck
-} from 'lucide-react';
+import { readActiveContest } from '@/lib/active-contest';
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { CheckCircle2, DownloadCloud, HardDrive, Loader2, Lock, RefreshCw, ShieldCheck, Trash2, Wifi, WifiOff, X } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  downloadPack,
+  listPacks,
+  revalidateOffline,
+  wipeOfflineData,
+  type PackSummary,
+} from '@/lib/offline/pack-client';
 
-export interface CachedItem {
-  id: string;
-  title: string;
-  type: 'leitura' | 'questoes' | 'simulado';
-  subject: string;
-  savedAt: string;
-  sizeKb: number;
-}
-
-const DEFAULT_CACHED_MATERIALS: CachedItem[] = [
-  {
-    id: 'mat-1',
-    title: 'Estatuto dos Funcionários Públicos de Angola (Lei nº 26/22)',
-    type: 'leitura',
-    subject: 'Legislação Geral',
-    savedAt: '22 Jul 2026',
-    sizeKb: 1420
-  },
-  {
-    id: 'mat-2',
-    title: 'Regulamento Disciplinar do MININT & Polícia Nacional',
-    type: 'leitura',
-    subject: 'MININT',
-    savedAt: '21 Jul 2026',
-    sizeKb: 980
-  },
-  {
-    id: 'mat-3',
-    title: 'Banco de 150 Questões Resolvidas: Direito Constitucional & Administrativo',
-    type: 'questoes',
-    subject: 'Direito',
-    savedAt: '20 Jul 2026',
-    sizeKb: 2150
-  },
-  {
-    id: 'mat-4',
-    title: 'Simulado Preparatório Geral AGT & Finanças Públicas 2026',
-    type: 'simulado',
-    subject: 'AGT',
-    savedAt: '19 Jul 2026',
-    sizeKb: 1840
-  }
+// Páginas da aplicação guardadas para abrir sem internet.
+const APP_SHELL_URLS = [
+  '/',
+  '/entrar',
+  '/student-hub',
+  '/simulado',
+  '/smart-reader-interface',
+  '/quiz-history',
+  '/favoritos',
+  '/premium-access-payment-screen',
+  '/onboarding-contest-selection-screen',
 ];
 
+const CONTEST_LABEL: Record<string, string> = { minint: 'MININT', med: 'MED', minsa: 'MINSA' };
+
+function readCachedUser(): { isPremium?: boolean } | null {
+  try {
+    return JSON.parse(localStorage.getItem('preparacao_user') || 'null');
+  } catch {
+    return null;
+  }
+}
+
+function activeContest() {
+  try {
+    const value = readActiveContest();
+    return CONTEST_LABEL[value] ? value : 'minint';
+  } catch {
+    return 'minint';
+  }
+}
+
+const formatDate = (ms: number) => new Date(ms).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' });
+const formatSize = (bytes: number) => (bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+
+/** Guarda as páginas da aplicação (e os seus ficheiros) através do Service Worker. */
+function precacheAppShell(): Promise<{ status: string; count?: number }> {
+  return new Promise((resolve) => {
+    const controller = navigator.serviceWorker?.controller;
+    if (!controller) return resolve({ status: 'no-sw' });
+    const channel = new MessageChannel();
+    const timeout = window.setTimeout(() => resolve({ status: 'timeout' }), 60000);
+    channel.port1.onmessage = (event) => {
+      window.clearTimeout(timeout);
+      resolve(event.data || { status: 'error' });
+    };
+    controller.postMessage({ type: 'PRE_CACHE_MATERIAL', urls: APP_SHELL_URLS }, [channel.port2]);
+  });
+}
+
 export default function OfflineManager() {
-  const [isOnline, setIsOnline] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      return navigator.onLine;
-    }
-    return true;
-  });
-  const [showDrawer, setShowDrawer] = useState<boolean>(false);
-  const [isCaching, setIsCaching] = useState<boolean>(false);
+  const pathname = usePathname();
+  // No simulado o botão flutuante distrai e pode tapar as opções de resposta.
+  const hideFloatingButton = pathname?.startsWith('/simulado') ?? false;
+  const [isOnline, setIsOnline] = useState(true);
+  const [showDrawer, setShowDrawer] = useState(false);
+  const [busy, setBusy] = useState<null | 'download' | 'pages' | 'remove'>(null);
+  const [packs, setPacks] = useState<PackSummary[]>([]);
+  const [isPremium, setIsPremium] = useState(false);
+  const [contestId, setContestId] = useState('minint');
+  const [usedBytes, setUsedBytes] = useState<number | null>(null);
+  const [replacePrompt, setReplacePrompt] = useState<{ devices: { label: string | null; lastSeen: string }[]; message: string } | null>(null);
 
-  const [cachedItems, setCachedItems] = useState<CachedItem[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('preparacao_offline_cached_items');
-      if (saved) {
-        try {
-          return JSON.parse(saved);
-        } catch (e) {
-          console.error(e);
-        }
-      }
-    }
-    return DEFAULT_CACHED_MATERIALS;
-  });
+  const refreshPacks = useCallback(async () => setPacks(await listPacks()), []);
 
-  // Track online/offline status and register Service Worker
+  // Estado de ligação, Service Worker e revalidação da licença offline.
   useEffect(() => {
+    setIsOnline(navigator.onLine);
+
+    const revalidate = async () => {
+      const result = await revalidateOffline();
+      if (result === 'revoked') {
+        toast.warning('Acesso offline removido', { description: 'A licença deste aparelho já não está activa. Os pacotes foram apagados.' });
+      }
+      await refreshPacks();
+    };
+
     const handleOnline = () => {
       setIsOnline(true);
-      toast.success('Conexão à Internet Restabelecida', {
-        description: 'Os dados mais recentes foram sincronizados com o servidor.'
-      });
+      void revalidate();
     };
-
     const handleOffline = () => {
       setIsOnline(false);
-      toast.warning('Modo Offline Ativado', {
-        description: 'Pode continuar a estudar os seus materiais e questões guardados localmente!'
-      });
+      toast.warning('Estás sem internet', { description: 'Podes continuar a estudar com o que guardaste no aparelho.' });
     };
-
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
-    // Register Service Worker
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker
-        .register('/sw.js', { updateViaCache: 'none' })
-        .then(async (reg) => {
-          await reg.update();
-          console.log('[SW] Service Worker registrado com sucesso:', reg.scope);
-        })
-        .catch((err) => {
-          console.error('[SW] Erro ao registrar Service Worker:', err);
-        });
+      navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch((err) => console.error('[SW]', err));
     }
+    if (navigator.onLine) void revalidate();
+    else void refreshPacks();
 
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, []);
+  }, [refreshPacks]);
 
-  // Sync to localStorage
+  // Ao abrir o painel: plano (só para a interface — o servidor decide) e espaço usado.
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('preparacao_offline_cached_items', JSON.stringify(cachedItems));
+    if (!showDrawer) return;
+    setIsPremium(Boolean(readCachedUser()?.isPremium));
+    setContestId(activeContest());
+    void refreshPacks();
+    navigator.storage?.estimate?.().then((estimate) => setUsedBytes(estimate.usage ?? null)).catch(() => {});
+  }, [showDrawer, refreshPacks]);
+
+  const currentPack = packs.find((p) => p.contestId === contestId) ?? null;
+  const expired = currentPack ? Date.now() > currentPack.expiresAt : false;
+
+  async function handleDownload(replaceOldest = false) {
+    if (!navigator.onLine) {
+      toast.error('Precisas de internet para descarregar o pacote.');
+      return;
     }
-  }, [cachedItems]);
-
-  // Handle pre-caching all key routes & study materials
-  const handleDownloadAllForOffline = () => {
-    setIsCaching(true);
-
-    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.controller.postMessage({
-        type: 'PRE_CACHE_MATERIAL',
-        urls: [
-          '/',
-          '/entrar',
-          '/student-hub',
-          '/smart-reader-interface',
-          '/quiz-history',
-          '/premium-access-payment-screen',
-          '/onboarding-contest-selection-screen',
-          '/settings'
-        ]
+    setBusy('download');
+    setReplacePrompt(null);
+    const result = await downloadPack(contestId, { replaceOldest });
+    if (result.status === 'ok') {
+      await precacheAppShell();
+      await refreshPacks();
+      toast.success(`Pacote ${CONTEST_LABEL[contestId]} guardado`, {
+        description: 'Matérias, quizzes e simulados disponíveis sem internet neste aparelho.',
       });
+    } else if (result.status === 'needs-replace') {
+      setReplacePrompt({ devices: result.devices, message: result.message });
+    } else if (result.status === 'premium-required') {
+      setIsPremium(false);
+      toast.error(result.message);
+    } else {
+      toast.error(result.message);
     }
+    setBusy(null);
+  }
 
-    setTimeout(() => {
-      setIsCaching(false);
+  async function handlePages() {
+    setBusy('pages');
+    const result = await precacheAppShell();
+    setBusy(null);
+    if (result.status === 'success' || result.status === 'partial') {
+      toast.success('Páginas guardadas', { description: `${result.count ?? 0} páginas já abrem sem internet.` });
+    } else if (result.status === 'no-sw') {
+      toast.error('Modo offline ainda não está pronto', { description: 'Recarrega a página uma vez com internet e tenta novamente.' });
+    } else {
+      toast.error('Não foi possível guardar as páginas.');
+    }
+  }
 
-      const newItem: CachedItem = {
-        id: `mat-${Date.now()}`,
-        title: 'Nova Coletânea de Questões & Leitura do MINSA / MED',
-        type: 'questoes',
-        subject: 'Saúde & Educação',
-        savedAt: new Date().toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }),
-        sizeKb: 1650
-      };
-
-      setCachedItems((prev) => [newItem, ...prev]);
-
-      toast.success('Conteúdos Guardados no Dispositivo!', {
-        description: 'Todos os materiais de leitura e banco de questões já estão prontos para uso sem internet.'
-      });
-    }, 1200);
-  };
-
-  const totalSizeMb = (cachedItems.reduce((acc, item) => acc + item.sizeKb, 0) / 1024).toFixed(1);
+  async function handleRemove() {
+    if (!window.confirm('Apagar os conteúdos offline deste aparelho?')) return;
+    setBusy('remove');
+    await wipeOfflineData({ revokeOnServer: navigator.onLine });
+    await refreshPacks();
+    setBusy(null);
+    toast.success('Conteúdos offline apagados deste aparelho.');
+  }
 
   return (
     <>
-      {/* Offline Alert Bar (Sticky when offline) */}
       {!isOnline && (
-        <div id="offline-mode-indicator" className="bg-amber-600 text-white px-4 py-2 text-xs font-700 flex items-center justify-between shadow-md z-50 sticky top-0 animate-fade-in">
-          <div className="flex items-center gap-2">
-            <WifiOff size={15} className="animate-pulse" />
-            <span>
-              <strong>Modo Desconectado:</strong> Você está offline. Exibindo materiais e simulados armazenados no dispositivo.
-            </span>
-          </div>
-
-          <button
-            onClick={() => setShowDrawer(true)}
-            className="bg-white/20 hover:bg-white/30 text-white px-2.5 py-1 rounded-[8px] text-[11px] font-800 transition-colors cursor-pointer flex items-center gap-1"
-          >
-            <HardDrive size={12} />
-            <span>Ver Guarda Local ({cachedItems.length})</span>
+        <div id="offline-mode-indicator" className="sticky top-0 z-50 bg-amber-600 text-white px-4 py-2 text-xs font-bold flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2">
+            <WifiOff size={14} /> Sem internet — a usar o que está guardado no aparelho.
+          </span>
+          <button type="button" onClick={() => setShowDrawer(true)} className="shrink-0 rounded-md bg-white/20 px-2.5 py-1 text-[11px]">
+            Ver
           </button>
         </div>
       )}
 
-      {/* Floating Offline Control Widget (Bottom Left) */}
-      <div className="fixed bottom-6 left-6 z-40 flex items-center gap-2">
-        <button
-          id="offline-storage-floating-btn"
-          onClick={() => setShowDrawer(true)}
-          className={`px-3 py-2 rounded-full text-xs font-800 shadow-xl border flex items-center gap-2 cursor-pointer transition-all hover:scale-105 active:scale-95 ${
-            isOnline
-              ? 'bg-card border-border text-foreground hover:bg-muted'
-              : 'bg-amber-600 text-white border-amber-500'
-          }`}
-          title="Gestor de Conteúdos Offline (Service Worker)"
-        >
-          {isOnline ? (
-            <Wifi size={14} className="text-green-500" />
-          ) : (
-            <WifiOff size={14} className="text-white animate-bounce" />
-          )}
+      {!hideFloatingButton && (
+      <button
+        id="offline-storage-floating-btn"
+        type="button"
+        onClick={() => setShowDrawer(true)}
+        className={`fixed bottom-float left-4 md:left-6 z-40 min-h-10 px-3 rounded-full text-xs font-bold shadow-xl border flex items-center gap-2 transition-colors ${
+          isOnline ? 'bg-card border-border text-foreground' : 'bg-amber-600 text-white border-amber-500'
+        }`}
+        aria-label="Estudo offline"
+      >
+        {isOnline ? <Wifi size={14} className="text-green-600" /> : <WifiOff size={14} />}
+        <span className="hidden sm:inline">{isOnline ? 'Estudo offline' : 'Modo offline'}</span>
+        {packs.length > 0 && <CheckCircle2 size={14} className={isOnline ? 'text-primary' : 'text-white'} />}
+      </button>
+      )}
 
-          <span className="hidden sm:inline">
-            {isOnline ? 'Offline Pronto' : 'Modo Offline'}
-          </span>
-
-          <span className="bg-primary/10 text-primary dark:bg-primary/20 text-[10px] px-1.5 py-0.5 rounded-full font-mono">
-            {cachedItems.length}
-          </span>
-        </button>
-      </div>
-
-      {/* Drawer / Modal for Offline Storage Inspector */}
       {showDrawer && (
-        <div className="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-card border border-border rounded-[8px] p-6 sm:p-7 w-full max-w-lg shadow-2xl space-y-5 relative animate-scale-up max-h-[90vh] overflow-y-auto">
-            {/* Header */}
-            <div className="flex items-start justify-between gap-4 pb-4 border-b border-border">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-[8px] bg-primary/15 text-primary flex items-center justify-center text-xl font-800">
-                  <HardDrive size={20} />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-800 text-foreground text-base sm:text-lg">Gestor de Leitura & Questões Offline</h3>
-                    <span className={`text-[10px] font-800 px-2 py-0.2 rounded-[8px] border ${
-                      isOnline ? 'bg-green-500/15 text-green-600 border-green-500/30' : 'bg-amber-500/15 text-amber-600 border-amber-500/30'
-                    }`}>
-                      {isOnline ? 'Online Active' : 'Offline Mode'}
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Service Worker ativo. Todos os materiais listados abaixo funcionam sem sinal de internet.
-                  </p>
-                </div>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center" onClick={() => setShowDrawer(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="offline-title"
+            className="w-full sm:max-w-lg bg-card border border-border rounded-t-2xl sm:rounded-2xl p-5 pb-safe max-h-[90dvh] overflow-y-auto space-y-4"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="offline-title" className="text-base font-extrabold flex items-center gap-2">
+                  <HardDrive size={18} className="text-primary" /> Estudo offline
+                </h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {isOnline ? 'Ligado à internet.' : 'Sem internet.'}
+                  {usedBytes !== null && ` Espaço usado neste aparelho: ${formatSize(usedBytes)}.`}
+                </p>
               </div>
-
-              <button
-                onClick={() => setShowDrawer(false)}
-                className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
-              >
+              <button type="button" onClick={() => setShowDrawer(false)} className="p-2 -mr-2 -mt-1 rounded-full text-muted-foreground hover:text-foreground" aria-label="Fechar">
                 <X size={18} />
               </button>
             </div>
 
-            {/* Storage Metric Bar */}
-            <div className="bg-muted/40 border border-border rounded-[8px] p-4 flex items-center justify-between gap-4">
-              <div className="space-y-1">
-                <span className="text-[11px] font-800 text-muted-foreground uppercase tracking-wider">Espaço em Cache Local</span>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-900 text-foreground">{totalSizeMb} MB</span>
-                  <span className="text-xs text-muted-foreground font-600">({cachedItems.length} itens guardados)</span>
+            {/* Pacote de estudo (Premium) */}
+            <section className="rounded-xl border border-border p-4">
+              <p className="text-sm font-extrabold">Pacote de estudo {CONTEST_LABEL[contestId]}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Matérias, quizzes e simulados com correcção, sem gastar dados móveis.</p>
+
+              {currentPack ? (
+                <div className="mt-3 rounded-lg bg-muted/50 p-3 text-xs space-y-1">
+                  <p className="flex items-center gap-1.5 font-bold text-foreground">
+                    {expired ? <Lock size={13} className="text-amber-600" /> : <ShieldCheck size={13} className="text-green-600" />}
+                    {expired ? 'Licença offline expirada — liga-te à internet para renovar.' : 'Guardado e protegido neste aparelho'}
+                  </p>
+                  <p className="text-muted-foreground">Descarregado a {formatDate(currentPack.issuedAt)} · {formatSize(currentPack.sizeBytes)}</p>
+                  <p className="text-muted-foreground">Válido offline até {formatDate(currentPack.expiresAt)} (renova-se sozinho quando tens internet)</p>
                 </div>
-              </div>
+              ) : !isPremium ? (
+                <Link
+                  href="/premium-access-payment-screen"
+                  onClick={() => setShowDrawer(false)}
+                  className="mt-3 flex items-center gap-3 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3 text-sm"
+                >
+                  <Lock size={16} className="shrink-0 text-primary" />
+                  <span>
+                    <strong className="block">Exclusivo do plano Premium</strong>
+                    <span className="text-xs text-muted-foreground">Estuda em qualquer lado, mesmo sem saldo de dados.</span>
+                  </span>
+                </Link>
+              ) : null}
 
-              <button
-                onClick={handleDownloadAllForOffline}
-                disabled={isCaching}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-800 px-4 py-2.5 rounded-[8px] transition-all cursor-pointer flex items-center gap-2 shadow-xs active:scale-95 disabled:opacity-50"
-              >
-                <DownloadCloud size={15} className={isCaching ? 'animate-bounce' : ''} />
-                <span>{isCaching ? 'A Descarregar...' : 'Guardar Novo Pacote'}</span>
-              </button>
-            </div>
-
-            {/* Cached Items List */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between text-xs font-700 text-muted-foreground">
-                <span>Materiais Disponíveis Sem Internet</span>
-                <span className="text-[11px] text-green-600 dark:text-green-400 font-800 flex items-center gap-1">
-                  <ShieldCheck size={12} /> Service Worker Operacional
-                </span>
-              </div>
-
-              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                {cachedItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-3 bg-muted/20 border border-border rounded-[8px] flex items-center justify-between gap-3 hover:border-primary/30 transition-colors"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-[8px] bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                        {item.type === 'leitura' ? (
-                          <BookOpen size={16} />
-                        ) : item.type === 'questoes' ? (
-                          <HelpCircle size={16} />
-                        ) : (
-                          <Database size={16} />
-                        )}
-                      </div>
-
-                      <div className="min-w-0">
-                        <h4 className="text-xs font-800 text-foreground truncate">{item.title}</h4>
-                        <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-500 mt-0.5">
-                          <span className="bg-muted px-1.5 py-0.2 rounded font-700">{item.subject}</span>
-                          <span>•</span>
-                          <span>Guardado a {item.savedAt}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="text-right shrink-0 space-y-0.5">
-                      <span className="text-[11px] font-700 text-foreground block">
-                        {(item.sizeKb / 1024).toFixed(2)} MB
-                      </span>
-                      <span className="text-[10px] text-green-600 dark:text-green-400 font-800 flex items-center gap-0.5 justify-end">
-                        <CheckCircle2 size={10} /> Pronto
-                      </span>
-                    </div>
+              {replacePrompt && (
+                <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs space-y-2">
+                  <p className="font-bold">{replacePrompt.message}</p>
+                  <ul className="text-muted-foreground">
+                    {replacePrompt.devices.map((d, i) => (
+                      <li key={i}>• {d.label || 'Aparelho'} — último acesso {formatDate(Date.parse(d.lastSeen))}</li>
+                    ))}
+                  </ul>
+                  <p>Ao continuar, o aparelho usado há mais tempo perde o acesso offline.</p>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => handleDownload(true)} className="min-h-10 px-3 rounded-lg bg-primary text-primary-foreground font-bold">
+                      Substituir e descarregar
+                    </button>
+                    <button type="button" onClick={() => setReplacePrompt(null)} className="min-h-10 px-3 rounded-lg border border-border font-bold">
+                      Cancelar
+                    </button>
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
+              )}
 
-            {/* Footer note */}
-            <div className="bg-primary/5 border border-primary/20 rounded-[8px] p-3 text-xs text-muted-foreground flex items-center gap-2">
-              <Sparkles size={16} className="text-primary shrink-0" />
-              <span>
-                As tuas leituras no <strong>Smart Reader</strong> e pontuações do <strong>Histórico de Exercícios</strong> são guardadas automaticamente no navegador.
-              </span>
-            </div>
+              {(isPremium || currentPack) && !replacePrompt && (
+                <div className="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDownload()}
+                    disabled={busy !== null || !isOnline}
+                    className="flex-1 min-h-11 rounded-lg bg-primary text-primary-foreground text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {busy === 'download' ? <Loader2 size={15} className="animate-spin" /> : currentPack ? <RefreshCw size={15} /> : <DownloadCloud size={15} />}
+                    {busy === 'download' ? 'A descarregar…' : currentPack ? 'Actualizar pacote' : 'Descarregar pacote'}
+                  </button>
+                  {currentPack && (
+                    <button
+                      type="button"
+                      onClick={handleRemove}
+                      disabled={busy !== null}
+                      className="min-h-11 px-3 rounded-lg border border-border text-muted-foreground disabled:opacity-50"
+                      aria-label="Apagar conteúdos offline"
+                    >
+                      {busy === 'remove' ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+                    </button>
+                  )}
+                </div>
+              )}
+            </section>
+
+            {/* Páginas da aplicação (todos os utilizadores) */}
+            <section className="rounded-xl border border-border p-4">
+              <p className="text-sm font-extrabold">Páginas da aplicação</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Para a app abrir sem internet. Ocupa cerca de 1–3 MB.</p>
+              <button
+                type="button"
+                onClick={handlePages}
+                disabled={busy !== null || !isOnline}
+                className="mt-3 w-full min-h-11 rounded-lg border border-border text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                {busy === 'pages' ? <Loader2 size={15} className="animate-spin" /> : <DownloadCloud size={15} />}
+                {busy === 'pages' ? 'A guardar…' : 'Guardar páginas'}
+              </button>
+            </section>
+
+            <p className="text-[11px] text-muted-foreground leading-relaxed flex gap-2">
+              <ShieldCheck size={14} className="shrink-0 text-primary" />
+              O conteúdo Premium fica cifrado e ligado a este aparelho e à tua conta. Não pode ser copiado para outro telemóvel e é apagado ao terminar sessão. Máximo de 2 aparelhos por conta.
+            </p>
           </div>
         </div>
       )}

@@ -1,5 +1,6 @@
 'use client';
 
+import { readActiveContest } from '@/lib/active-contest';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Headphones,
@@ -20,18 +21,25 @@ import {
   Crown
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { deleteOfflineValue, readOfflineValue, writeOfflineValue } from '@/lib/offline-store';
+import { deleteOfflineValue } from '@/lib/offline-store';
+import { fetchChapterContent, fetchContestMeta } from '@/lib/content-client';
 
-const AUDIO_LIBRARY_CACHE_KEY = 'preparacao_audio_library_v1';
-const OFFLINE_AUDIO_IDS_KEY = 'preparacao_offline_audios';
+// Chaves antigas (catálogo fictício guardado sem cifra) — apagadas ao abrir.
+const LEGACY_LIBRARY_KEY = 'preparacao_audio_library_v1';
+const LEGACY_OFFLINE_IDS_KEY = 'preparacao_offline_audios';
+const LEGACY_TRACK_IDS = ['audio-01', 'audio-02', 'audio-03', 'audio-04', 'audio-05'];
 
-const audioTrackCacheKey = (trackId: string) => `preparacao_audio_track_${trackId}`;
+/** Velocidade média de leitura em voz alta (palavras por minuto). */
+const WORDS_PER_MINUTE = 150;
+
+export type AudioCategory = 'Matéria obrigatória' | 'Complementar';
 
 export interface AudioTrack {
   id: string;
+  numero: number;
   titulo: string;
-  categoria: 'Legislação' | 'Dicas de Exame' | 'Constituição' | 'Português' | 'Ética';
-  duracao: string; // e.g. "04:15"
+  categoria: AudioCategory;
+  duracao: string;
   duracaoSegundos: number;
   concursoRelacionado: string;
   narrador: string;
@@ -40,108 +48,59 @@ export interface AudioTrack {
   destaques: string[];
   destaqueExame: boolean;
   tamanhoOfflineMB: string;
+  /** Plano gratuito: só a pré-visualização da matéria. */
+  preview: boolean;
+  /** Sem acesso no plano actual (capítulo exclusivo Premium). */
+  bloqueado: boolean;
 }
 
-export const initialAudioLibrary: AudioTrack[] = [
-  {
-    id: 'audio-01',
-    titulo: 'Estatuto Geral dos Funcionários Públicos (Lei 26/22) — Resumo Essencial',
-    categoria: 'Legislação',
-    duracao: '05:30',
-    duracaoSegundos: 330,
-    concursoRelacionado: 'Geral (MININT, AGT, MINSA, MED)',
-    narrador: 'Dr. Manuel Agostinho (Especialista em Direito Administrativo)',
-    resumoCurto: 'Análise sintética dos deveres de lealdade, pontualidade, sigilo e o regime de progressão na carreira do Estado.',
-    transcricaoCompleta: `Bem-vindo ao resumo em áudio do Estatuto Geral dos Funcionários e Agentes do Estado (Lei nº 26/22).
-Nesta síntese, abordaremos os 3 pilares fundamentais cobrados nos exames de admissão em Angola:
+const fmtDuration = (seconds: number) =>
+  `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
-1. Dever de Lealdade e Constituição: O funcionário deve agir com inteira fidelidade aos princípios constitucionais e ao interesse público.
-2. Direitos Remuneratórios: A retribuição mensal é garantida e impenhorável salvo exceções legais de prestação de alimentos.
-3. Incompatibilidades e Regime Disciplinar: É proibido o exercício simultâneo de outros cargos públicos remunerados, salvo docência ou investigação científica.
+/** Converte o texto da matéria (markdown simples) em texto para leitura em voz alta. */
+function toSpeechText(markdown: string) {
+  return markdown
+    .split('\n')
+    .map((line) => line.replace(/\*\*/g, '').replace(/^\s*-\s+/, '• ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
 
-Dica chave de exame: As sanções disciplinares graves prescrevem em 1 ano, enquanto as leves prescrevem em 60 dias.`,
-    destaques: ['Dever de Lealdade', 'Prazos de Prescrição Disciplinar', 'Incompatibilidades da Função'],
-    destaqueExame: true,
-    tamanhoOfflineMB: '4.2 MB'
-  },
-  {
-    id: 'audio-02',
-    titulo: 'Princípios Fundamentais da Constituição de Angola (CPA)',
-    categoria: 'Constituição',
-    duracao: '04:45',
-    duracaoSegundos: 285,
-    concursoRelacionado: 'MININT, AGT, PNA, Poder Judicial',
-    narrador: 'Prof.ª Isabel de Oliveira',
-    resumoCurto: 'Revisão dos artigos 1º ao 15º da Constituição: Estado de Direito, Soberania Popular e Separação de Poderes.',
-    transcricaoCompleta: `A Constituição da República de Angola estabelece a estrutura basilar do Estado soberano.
-Pontos mais perguntados nas provas da Função Pública:
-
-• Artigo 1º (República de Angola): Angola é uma República soberana, baseada na dignidade da pessoa humana e na vontade do povo.
-• Artigo 2º (Estado Democrático de Direito): Princípio da legalidade, separação e interdependência dos órgãos de soberania (Presidente, Assembleia Nacional e Tribunais).
-• Artigo 3º (Soberania): Reside no povo, que a exerce através do sufrágio universal, livre, igual, direto e periódico.`,
-    destaques: ['Separação de Poderes', 'Soberania Popular', 'Direitos Fundamentais'],
-    destaqueExame: true,
-    tamanhoOfflineMB: '3.8 MB'
-  },
-  {
-    id: 'audio-03',
-    titulo: 'Técnicas Infalíveis de Gestão de Tempo no Dia da Prova',
-    categoria: 'Dicas de Exame',
-    duracao: '03:50',
-    duracaoSegundos: 230,
-    concursoRelacionado: 'Todos os Concursos Públicos',
-    narrador: 'Coach de Exames António Teca',
-    resumoCurto: 'Estratégias para gerir os 90 minutos de exame, eliminar alternativas e controlar o nervosismo inicial.',
-    transcricaoCompleta: `Estratégia prática para garantir a sua vaga no concurso público:
-
-1. Regra das 3 Passagens:
-- Passagem 1: Responda imediatamente apenas às questões fáceis e diretas (30 segundos por questão).
-- Passagem 2: Resolva as questões que exigem cálculo ou interpretação de texto moderada.
-- Passagem 3: Dedique os últimos 15 minutos às questões mais difíceis ou de eliminação.
-
-2. Cuidado com as palavras armadilha: Atente para termos como "NUNCA", "EXCLUSIVAMENTE", "EXCEPTO" e "SEMPRE" nas opções de escolha múltipla.`,
-    destaques: ['Regra das 3 Passagens', 'Identificação de Pegadinhas', 'Gestão do Cartão de Respostas'],
-    destaqueExame: false,
-    tamanhoOfflineMB: '2.9 MB'
-  },
-  {
-    id: 'audio-04',
-    titulo: 'Língua Portuguesa: Concordância Verbal e Regência Frequente',
-    categoria: 'Português',
-    duracao: '06:10',
-    duracaoSegundos: 370,
-    concursoRelacionado: 'Geral (MININT, MED, MINSA, AGT)',
-    narrador: 'Prof. Mateus Bernardo (Linguística)',
-    resumoCurto: 'Erros clássicos de português em exames: uso do verbo haver, concordância gramatical e regência de verbos administrativos.',
-    transcricaoCompleta: `Revisão relâmpago de Língua Portuguesa para os testes do Estado:
-
-• Verbo 'Haver' no sentido de existir: É impessoal e fica SEMPRE no singular! Exemplo correto: "Havia muitos candidatos no centro de exame", e nunca "Haviam".
-• Verbo 'Fazer' indicando tempo decorrido: Fica no singular! Exemplo correto: "Faz três meses que saiu o edital".
-• Crase: Nunca use crase antes de verbos ou palavras masculinas. Exemplo: "A partir de" não tem crase!`,
-    destaques: ['Verbo Haver no Singular', 'Regras de Crase', 'Concordância Nominal e Verbal'],
-    destaqueExame: true,
-    tamanhoOfflineMB: '5.1 MB'
-  },
-  {
-    id: 'audio-05',
-    titulo: 'Código de Conduta & Deontologia na Administração Pública',
-    categoria: 'Ética',
-    duracao: '04:20',
-    duracaoSegundos: 260,
-    concursoRelacionado: 'MININT, AGT, INSS, Poder Local',
-    narrador: 'Dra. Filomena Camuenho',
-    resumoCurto: 'Princípios da probidade pública, combate ao suborno, nepotismo e cortesia no atendimento ao cidadão.',
-    transcricaoCompleta: `A ética do agente público angolano baseia-se na transparência e no respeito aos direitos dos utentes.
-
-Princípios chave:
-1. Probidade Administrativa: Zelo pelo património do Estado e recusa absoluta de qualquer compensação indevida ou suborno.
-2. Imparcialidade: Atendimento equitativo a todos os cidadãos sem privilégios por parentesco ou amizade.
-3. Urbanidade e Cortesia: Tratamento digno e lesto aos utentes dos serviços públicos.`,
-    destaques: ['Probidade Pública', 'Combate ao Nepotismo', 'Atendimento ao Cidadão'],
-    destaqueExame: false,
-    tamanhoOfflineMB: '3.4 MB'
-  }
-];
+/** Faixa de áudio a partir de um capítulo real (o texto vem do servidor). */
+function buildTrack(
+  chapter: { id: string; numero: number; titulo: string; conteudo?: string; preview?: unknown },
+  sigla: string,
+  coreCount: number,
+): AudioTrack {
+  const text = chapter.conteudo ? toSpeechText(chapter.conteudo) : '';
+  const words = text ? text.split(/\s+/).length : 0;
+  const seconds = Math.max(30, Math.round((words / WORDS_PER_MINUTE) * 60));
+  const paragraphs = (chapter.conteudo ?? '').split('\n\n');
+  const headings = paragraphs
+    .map((p) => p.trim())
+    .filter((p) => p.startsWith('**') && p.endsWith('**') && !p.slice(2, -2).includes('**'))
+    .map((p) => p.replace(/\*\*/g, ''));
+  const firstParagraph = paragraphs.find((p) => p.trim() && !p.trim().startsWith('**'))?.trim() ?? '';
+  const isCore = chapter.numero <= coreCount;
+  return {
+    id: chapter.id,
+    numero: chapter.numero,
+    titulo: chapter.titulo,
+    categoria: isCore ? 'Matéria obrigatória' : 'Complementar',
+    duracao: text ? `~${fmtDuration(seconds)}` : '—',
+    duracaoSegundos: text ? seconds : 0,
+    concursoRelacionado: sigla,
+    narrador: 'Leitura automática (voz do dispositivo)',
+    resumoCurto: firstParagraph.length > 180 ? `${firstParagraph.slice(0, 177)}…` : firstParagraph,
+    transcricaoCompleta: text,
+    destaques: headings.slice(0, 3),
+    destaqueExame: isCore,
+    tamanhoOfflineMB: text ? `${Math.max(1, Math.round(text.length / 1024))} KB de texto` : '',
+    preview: Boolean(chapter.preview),
+    bloqueado: !text,
+  };
+}
 
 interface AudioLibraryProps {
   isPremium?: boolean;
@@ -150,9 +109,9 @@ interface AudioLibraryProps {
 export default function AudioLibrary({ isPremium = false }: AudioLibraryProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [audioLibrary, setAudioLibrary] = useState<AudioTrack[]>(initialAudioLibrary);
-  const [audioLibraryHydrated, setAudioLibraryHydrated] = useState(false);
-  const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(initialAudioLibrary[0] ?? null);
+  const [audioLibrary, setAudioLibrary] = useState<AudioTrack[]>([]);
+  const [libraryLoading, setLibraryLoading] = useState(true);
+  const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
   const [offlineTrackIds, setOfflineTrackIds] = useState<string[]>([]);
@@ -177,50 +136,47 @@ export default function AudioLibrary({ isPremium = false }: AudioLibraryProps) {
   const speechChunksRef = useRef<string[]>([]);
   const isSpeakingRef = useRef<boolean>(false);
 
-  // O catálogo atual é sempre sincronizado com o IndexedDB. Assim, uma
-  // atualização dinâmica continua disponível quando o estudante fica offline.
+  // Faixas geradas a partir das matérias reais do concurso activo. O servidor
+  // aplica as regras do plano (Free: pré-visualização; Premium: completo) e,
+  // sem internet, o conteúdo vem do pacote offline cifrado.
   useEffect(() => {
     let cancelled = false;
 
-    const hydrateAudioLibrary = async () => {
-      const cachedLibrary = await readOfflineValue<AudioTrack[]>(AUDIO_LIBRARY_CACHE_KEY);
+    // Limpeza do catálogo antigo, que estava guardado sem cifra.
+    void deleteOfflineValue(LEGACY_LIBRARY_KEY);
+    void deleteOfflineValue(LEGACY_OFFLINE_IDS_KEY);
+    LEGACY_TRACK_IDS.forEach((id) => void deleteOfflineValue(`preparacao_audio_track_${id}`));
+    try {
+      localStorage.removeItem(LEGACY_OFFLINE_IDS_KEY);
+    } catch {
+      // ignorar
+    }
 
-      if (!cancelled && Array.isArray(cachedLibrary) && cachedLibrary.length > 0) {
-        setAudioLibrary(cachedLibrary);
-        setCurrentTrack(cachedLibrary[0] ?? null);
-      } else {
-        await writeOfflineValue(AUDIO_LIBRARY_CACHE_KEY, initialAudioLibrary);
+    (async () => {
+      const contestId = readActiveContest();
+      const meta = await fetchContestMeta(contestId);
+      if (!meta) {
+        if (!cancelled) setLibraryLoading(false);
+        return;
       }
+      const coreCount = contestId === 'minint' ? 5 : meta.chapters.length;
+      const chapters = await Promise.all(
+        meta.chapters.map(async (chapter) => {
+          const content = await fetchChapterContent(contestId, chapter.numero);
+          return { ...chapter, conteudo: content?.conteudo, preview: content?.preview };
+        }),
+      );
+      if (cancelled) return;
+      const tracks = chapters.map((chapter) => buildTrack(chapter, meta.activeContest.sigla, coreCount));
+      setAudioLibrary(tracks);
+      setCurrentTrack(tracks.find((t) => !t.bloqueado) ?? tracks[0] ?? null);
+      setLibraryLoading(false);
+    })();
 
-      if (!cancelled) setAudioLibraryHydrated(true);
-
-      const cachedOfflineIds = await readOfflineValue<string[]>(OFFLINE_AUDIO_IDS_KEY);
-      if (!cancelled && Array.isArray(cachedOfflineIds)) {
-        setOfflineTrackIds(cachedOfflineIds);
-      } else if (typeof window !== 'undefined') {
-        try {
-          const legacyOfflineIds = JSON.parse(localStorage.getItem(OFFLINE_AUDIO_IDS_KEY) ?? 'null');
-          if (Array.isArray(legacyOfflineIds)) {
-            setOfflineTrackIds(legacyOfflineIds);
-            await writeOfflineValue(OFFLINE_AUDIO_IDS_KEY, legacyOfflineIds);
-          }
-        } catch {
-          // O cache antigo pode estar inválido; começamos com uma lista vazia.
-        }
-      }
-    };
-
-    void hydrateAudioLibrary();
     return () => {
       cancelled = true;
     };
   }, []);
-
-  useEffect(() => {
-    if (!audioLibraryHydrated || audioLibrary.length === 0) return;
-
-    void writeOfflineValue(AUDIO_LIBRARY_CACHE_KEY, audioLibrary);
-  }, [audioLibrary, audioLibraryHydrated]);
 
   // Initialize SpeechSynthesis on mount & warm voices
   useEffect(() => {
@@ -414,7 +370,7 @@ export default function AudioLibrary({ isPremium = false }: AudioLibraryProps) {
 
   // Simulate audio playback or use Web Speech Synthesis
   const togglePlayTrack = (track: AudioTrack) => {
-    if (!isPremium) {
+    if (track.bloqueado) {
       setShowPremiumModal(true);
       return;
     }
@@ -461,29 +417,17 @@ export default function AudioLibrary({ isPremium = false }: AudioLibraryProps) {
     }
   };
 
-  const toggleOfflineSave = (trackId: string, trackTitle: string) => {
-    let updated: string[];
-    if (offlineTrackIds.includes(trackId)) {
-      updated = offlineTrackIds.filter((id) => id !== trackId);
-      toast.info('Removido do Modo Offline', { description: trackTitle });
-    } else {
-      updated = [...offlineTrackIds, trackId];
-      toast.success('Guardado para Ouvir Offline!', {
-        description: `${trackTitle} está disponível sem ligação à internet.`
+  // O áudio é lido a partir do texto das matérias. Para ouvir sem internet,
+  // usa-se o pacote offline cifrado (Premium) — nada é guardado em claro.
+  const toggleOfflineSave = (_trackId: string, trackTitle: string) => {
+    if (isPremium) {
+      toast.info('Ouvir sem internet', {
+        description: `Descarrega o pacote em "Estudo offline" e "${trackTitle}" fica disponível sem ligação.`,
       });
-    }
-    setOfflineTrackIds(updated);
-    const track = audioLibrary.find((item) => item.id === trackId);
-    void writeOfflineValue(OFFLINE_AUDIO_IDS_KEY, updated);
-    if (track) {
-      if (updated.includes(trackId)) {
-        void writeOfflineValue(audioTrackCacheKey(trackId), track);
-      } else {
-        void deleteOfflineValue(audioTrackCacheKey(trackId));
-      }
-    }
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(OFFLINE_AUDIO_IDS_KEY, JSON.stringify(updated));
+    } else {
+      toast.info('Estudo offline é Premium', {
+        description: 'Com o Premium descarregas as matérias e ouves sem gastar dados.',
+      });
     }
   };
 
@@ -503,12 +447,16 @@ export default function AudioLibrary({ isPremium = false }: AudioLibraryProps) {
   };
 
   const handleDownloadScript = (track: AudioTrack) => {
+    if (!isPremium || track.bloqueado) {
+      setShowPremiumModal(true);
+      return;
+    }
     const content = `======================================================\n` +
       `PREPARAÇÃO INTELIGENTE ANGOLA — ÁUDIO RESUMO\n` +
       `======================================================\n` +
       `TÍTULO: ${track.titulo}\n` +
       `CATEGORIA: ${track.categoria} | CONCURSO: ${track.concursoRelacionado}\n` +
-      `NARRADOR: ${track.narrador}\n` +
+      `VOZ: ${track.narrador}\n` +
       `======================================================\n\n` +
       `RESUMO EXECUTIVO:\n${track.resumoCurto}\n\n` +
       `PONTOS CHAVE DE EXAME:\n` +
@@ -534,7 +482,7 @@ export default function AudioLibrary({ isPremium = false }: AudioLibraryProps) {
   };
 
   // Filtered tracks
-  const categories = ['Todos', 'Legislação', 'Constituição', 'Dicas de Exame', 'Português', 'Ética'];
+  const categories = ['Todos', 'Matéria obrigatória', 'Complementar'];
 
   const filteredTracks = audioLibrary.filter((t) => {
     const matchesCat = selectedCategory === 'Todos' || t.categoria === selectedCategory;
@@ -585,7 +533,7 @@ export default function AudioLibrary({ isPremium = false }: AudioLibraryProps) {
                   {currentTrack.titulo}
                 </h3>
                 <p className="text-xs text-muted-foreground font-500 mt-0.5">
-                  Narrado por: {currentTrack.narrador}
+                  Voz: {currentTrack.narrador}
                 </p>
               </div>
             </div>
@@ -747,11 +695,11 @@ export default function AudioLibrary({ isPremium = false }: AudioLibraryProps) {
             <div className="flex items-center gap-2">
               <Radio className="text-primary w-5 h-5 animate-pulse" />
               <h3 className="font-800 text-foreground text-lg sm:text-xl">
-                Biblioteca de Áudio & Resumos Offline
+                Biblioteca de Áudio
               </h3>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Ouça aulas curtas e leis explicadas enquanto viaja no candongueiro ou estuda sem internet.
+              Ouve as matérias do concurso, lidas em voz alta pelo teu telemóvel, enquanto viajas no candongueiro. Com o pacote offline (Premium), funciona sem internet.
             </p>
           </div>
 
@@ -792,6 +740,13 @@ export default function AudioLibrary({ isPremium = false }: AudioLibraryProps) {
           </div>
         </div>
 
+        {libraryLoading && (
+          <p className="py-8 text-center text-sm text-muted-foreground">A preparar os áudios das matérias…</p>
+        )}
+        {!libraryLoading && audioLibrary.length === 0 && (
+          <p className="py-8 text-center text-sm text-muted-foreground">Sem matérias disponíveis. Verifica a ligação à internet.</p>
+        )}
+
         {/* Audio Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredTracks.map((track) => {
@@ -811,6 +766,7 @@ export default function AudioLibrary({ isPremium = false }: AudioLibraryProps) {
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <span className="bg-primary/10 text-primary text-[10px] font-800 px-2 py-0.5 rounded-md uppercase tracking-wider">
                       {track.categoria}
+                      {track.bloqueado ? ' · Premium' : track.preview ? ' · Pré-visualização' : ''}
                     </span>
 
                     <div className="flex items-center gap-1.5">

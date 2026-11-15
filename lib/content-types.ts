@@ -11,7 +11,11 @@ export interface ReaderChapterContent {
   titulo: string;
   conteudo: string;
   duracao: string;
+  /** Presente quando o plano gratuito recebe só o início do capítulo. */
+  preview?: { lockedSections: string[]; totalSections: number };
 }
+
+export type QuestionDifficulty = 'facil' | 'media' | 'dificil';
 
 export interface QuizQuestion {
   id: string;
@@ -20,6 +24,12 @@ export interface QuizQuestion {
   correta: string;
   explicacao: string;
   trecho: string;
+  /** Fonte legal/histórica da resposta (ex: "CRA, art. 105.º"). */
+  referencia?: string;
+  /** Usada pelo motor de exame para o tempo por pergunta. */
+  dificuldade?: QuestionDifficulty;
+  /** Módulo/matéria de origem, para o relatório de desempenho por matéria. */
+  modulo?: string;
 }
 
 export interface WeeklyTrendData {

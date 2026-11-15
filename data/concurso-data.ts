@@ -32,8 +32,8 @@ export const concursos: Concurso[] = [
     borderColor: '#BBF7D0',
     textColor: '#14532D',
     icon: 'HeartPulse',
-    emDecorrer: true,
-    statusTexto: 'Em Decorrer (Processo Seletivo Aberto)',
+    emDecorrer: false,
+    statusTexto: 'Conteúdo em preparação na plataforma',
     areas: [
       { id: 'medico', nome: 'Médico Geral', nivel: 'Superior' },
       { id: 'enfermeiro', nome: 'Enfermeiro', nivel: 'Médio/Superior' },
@@ -53,8 +53,8 @@ export const concursos: Concurso[] = [
     textColor: '#1E3A8A',
     icon: 'BookOpen',
     destaque: true,
-    emDecorrer: true,
-    statusTexto: 'Em Decorrer (Fase de Admissão)',
+    emDecorrer: false,
+    statusTexto: 'Conteúdo em preparação na plataforma',
     areas: [
       { id: 'primario', nome: 'Ensino Primário (1ª a 6ª Classe)' },
       { id: 'sec-1', nome: 'Ensino Secundário I Ciclo (7ª a 9ª)' },
@@ -75,7 +75,7 @@ export const concursos: Concurso[] = [
     textColor: '#78350F',
     icon: 'Briefcase',
     emDecorrer: false,
-    statusTexto: 'Indisponível (Sem Edital Aberto)',
+    statusTexto: 'Conteúdo em preparação na plataforma',
     areas: [
       { id: 'inspector', nome: 'Inspector Tributário', nivel: 'Superior' },
       { id: 'auditor', nome: 'Auditor Fiscal', nivel: 'Superior' },
@@ -94,7 +94,7 @@ export const concursos: Concurso[] = [
     textColor: '#4C1D95',
     icon: 'Landmark',
     emDecorrer: false,
-    statusTexto: 'Indisponível (Aguardando Novo Edital)',
+    statusTexto: 'Conteúdo em preparação na plataforma',
     areas: [
       { id: 'tecnico-ss', nome: 'Técnico de Segurança Social', nivel: 'Superior' },
       { id: 'inspector-ss', nome: 'Inspector de Segurança Social', nivel: 'Superior' },
@@ -112,7 +112,7 @@ export const concursos: Concurso[] = [
     textColor: '#164E63',
     icon: 'Building2',
     emDecorrer: false,
-    statusTexto: 'Indisponível (Sem Edital Ativo)',
+    statusTexto: 'Conteúdo em preparação na plataforma',
     areas: [
       { id: 'economista', nome: 'Economista / Analista Financeiro', nivel: 'Superior' },
       { id: 'informatico', nome: 'Técnico de Informática', nivel: 'Superior' },
@@ -130,7 +130,7 @@ export const concursos: Concurso[] = [
     textColor: '#1B3A6B',
     icon: 'Scale',
     emDecorrer: false,
-    statusTexto: 'Indisponível (Sem Edital Ativo)',
+    statusTexto: 'Conteúdo em preparação na plataforma',
     areas: [
       { id: 'magistrado', nome: 'Magistrado Judicial', nivel: 'Superior' },
       { id: 'escrivao', nome: 'Escrivão de Direito', nivel: 'Médio/Superior' },
@@ -148,7 +148,7 @@ export const concursos: Concurso[] = [
     textColor: '#064E3B',
     icon: 'GraduationCap',
     emDecorrer: false,
-    statusTexto: 'Indisponível (Previsão 2026/2027)',
+    statusTexto: 'Conteúdo em preparação na plataforma',
     areas: [
       { id: 'formador', nome: 'Formador Profissional', nivel: 'Superior' },
       { id: 'orientador', nome: 'Orientador de Emprego', nivel: 'Superior' },

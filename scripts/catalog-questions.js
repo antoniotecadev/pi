@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const input = path.resolve(__dirname, '..', 'perguntas_limpo.md');
+const input = path.resolve(__dirname, 'fontes', 'perguntas_limpo.md');
 const output = path.resolve(__dirname, '..', 'data', 'cataloged-questions.json');
 
 const source = fs.readFileSync(input, 'utf8');

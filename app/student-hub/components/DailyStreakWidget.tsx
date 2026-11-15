@@ -1,5 +1,6 @@
 'use client';
 
+import { localDayKey } from '@/lib/local-date';
 import React, { useMemo, useState } from 'react';
 import type { QuizHistoryEntry } from '@/lib/quiz-history';
 import {
@@ -102,7 +103,7 @@ function generateLast7Days(history: QuizHistoryEntry[]): DayActivity[] {
     const isToday = i === 0;
 
     const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const dayEntries = history.filter(entry => entry.dataISO.slice(0, 10) === dateKey);
+    const dayEntries = history.filter(entry => localDayKey(entry.dataISO) === dateKey);
     days.push({
       dayName,
       dateStr,
@@ -118,7 +119,7 @@ function generateLast7Days(history: QuizHistoryEntry[]): DayActivity[] {
 export default function DailyStreakWidget({ history = [] }: { history?: QuizHistoryEntry[] }) {
   const [activeTab, setActiveTab] = useState<'streak' | 'badges'>('streak');
 
-  const activityDates = useMemo(() => Array.from(new Set(history.map(entry => entry.dataISO.slice(0, 10)))).sort(), [history]);
+  const activityDates = useMemo(() => Array.from(new Set(history.map(entry => localDayKey(entry.dataISO)))).sort(), [history]);
   const streakCount = useMemo(() => {
     if (activityDates.length === 0) return 0;
     let count = 1;
@@ -135,7 +136,7 @@ export default function DailyStreakWidget({ history = [] }: { history?: QuizHist
     return count;
   }, [activityDates]);
   const longestStreak = streakCount;
-  const todayCompleted = activityDates.includes(new Date().toISOString().slice(0, 10));
+  const todayCompleted = activityDates.includes(localDayKey(new Date()));
   const totalXp = history.reduce((sum, entry) => sum + entry.pct * 2, 0) + streakCount * 25;
   const weeklyActivity = useMemo(() => generateLast7Days(history), [history]);
   const badges = useMemo(() => DEFAULT_BADGES.map(badge => ({ ...badge, unlocked: streakCount >= badge.daysRequired })), [streakCount]);
@@ -237,7 +238,7 @@ export default function DailyStreakWidget({ history = [] }: { history?: QuizHist
                   <p className="text-xs sm:text-sm text-muted-foreground font-500">
                     {todayCompleted
                       ? 'Parabéns! O seu treino diário de hoje foi contabilizado com sucesso.'
-                      : 'Complete a leitura de 1 capítulo ou simulado hoje para não perder a sequência!'}
+                      : 'Faz pelo menos 1 quiz ou simulado hoje para não perder a sequência!'}
                   </p>
                 </div>
               </div>
@@ -246,7 +247,7 @@ export default function DailyStreakWidget({ history = [] }: { history?: QuizHist
               <div className="flex flex-col sm:flex-row md:flex-col items-stretch sm:items-center md:items-end justify-between gap-3 border-t md:border-t-0 border-orange-500/20 pt-4 md:pt-0">
                 <div className="flex items-center gap-4 text-xs font-600 text-muted-foreground">
                   <div className="flex items-center gap-1.5">
-                    <span>Recorde: <strong className="text-foreground font-800">{longestStreak} dias</strong></span>
+                    <span>Sequência actual: <strong className="text-foreground font-800">{longestStreak} dias</strong></span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span>Total XP: <strong className="text-foreground font-800">+{totalXp} XP</strong></span>

@@ -13,9 +13,19 @@ export interface ContestMeta {
   chapters: ChapterProgress[]
   extraTitles: SubCareerChapterMeta[]
   subCareers: SubCareerMeta[]
+  freePreview?: number[]
 }
 
 const metaCache = new Map<string, Promise<ContestMeta | null>>()
+
+// Fallback offline: quando não há rede, o conteúdo vem do pacote cifrado do
+// aparelho (só existe para contas Premium). Um 403 do servidor NÃO activa o
+// fallback: a decisão de acesso é sempre do servidor quando há ligação.
+async function offlineContent(contestId: string) {
+  if (typeof window === 'undefined') return null
+  const { getOfflineContent } = await import('@/lib/offline/pack-client')
+  return getOfflineContent(contestId)
+}
 
 export function fetchContestMeta(contestId: string): Promise<ContestMeta | null> {
   const cached = metaCache.get(contestId)
@@ -23,7 +33,13 @@ export function fetchContestMeta(contestId: string): Promise<ContestMeta | null>
 
   const promise = fetch(`/api/content/meta?contestId=${encodeURIComponent(contestId)}`)
     .then((res) => (res.ok ? res.json() : null))
-    .catch(() => null) as Promise<ContestMeta | null>
+    .catch(async () => {
+      // Sem rede: não guardar em cache o resultado offline, para que a
+      // próxima chamada volte a tentar o servidor.
+      metaCache.delete(contestId)
+      const pack = await offlineContent(contestId)
+      return (pack?.meta as ContestMeta | undefined) ?? null
+    }) as Promise<ContestMeta | null>
 
   metaCache.set(contestId, promise)
   return promise
@@ -42,7 +58,12 @@ export async function fetchChapterContent(
     const data = (await res.json()) as { content: ReaderChapterContent | null }
     return data.content
   } catch {
-    return null
+    const pack = await offlineContent(contestId)
+    if (!pack) return null
+    const list = subCareerKey
+      ? pack.subCareers.find((s) => s.key === subCareerKey)?.chapters ?? []
+      : pack.chapterContents
+    return (list.find((c) => c.numero === numero) as ReaderChapterContent | undefined) ?? null
   }
 }
 
@@ -59,6 +80,11 @@ export async function fetchQuizQuestions(
     const data = (await res.json()) as { questions: QuizQuestion[] }
     return data.questions
   } catch {
-    return []
+    const pack = await offlineContent(contestId)
+    if (!pack) return []
+    const list = subCareerKey
+      ? pack.subCareers.find((s) => s.key === subCareerKey)?.quizzes ?? []
+      : pack.quizzes[chapterId] ?? []
+    return list as QuizQuestion[]
   }
 }

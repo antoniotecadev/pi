@@ -76,8 +76,8 @@ export default function ReaderQuiz({ contestId = 'minint', chapterId = 'cap-01',
       setCurrentQ((prev) => prev + 1);
     } else {
       persistResult();
+      // Mostra o resultado; o candidato avança com "Próximo Capítulo".
       setFinished(true);
-      onComplete?.();
     }
   }
 

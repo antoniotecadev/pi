@@ -1,14 +1,16 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { concursos } from '@/data/concurso-data';
+import { PUBLISHED_CONTEST_IDS } from '@/data/contest-meta';
 import OnboardingClient from './components/OnboardingClient';
 
 export const metadata: Metadata = {
-  title: 'Escolha o seu Concurso Público — MININT, AGT, MINSA, MED, INSS',
+  title: 'Escolha o seu Concurso Público',
   description:
-    'Selecione a sua área de concurso público em Angola e receba um plano de estudos personalizado com resumos e simulados focados.',
+    'Escolhe o concurso e a área em que te vais candidatar. O concurso do MININT tem as 5 matérias obrigatórias, perguntas comentadas e simulados.',
 };
 
 export default function OnboardingContestSelectionPage() {
-  return <OnboardingClient listaConcursos={concursos} />;
+  // Só os concursos publicados (conteúdo revisto) aparecem para escolha.
+  return <OnboardingClient listaConcursos={concursos.filter((c) => PUBLISHED_CONTEST_IDS.includes(c.id))} />;
 }

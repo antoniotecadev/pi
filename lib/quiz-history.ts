@@ -102,16 +102,22 @@ async function writePendingCache(ids: string[]) {
   await writeOfflineValue(QUIZ_PENDING_DB_KEY, ids);
 }
 
-async function postToServer(entry: QuizHistoryEntry): Promise<boolean> {
+/**
+ * 'ok': guardado; 'drop': recusado de forma definitiva (ex: 403 no plano
+ * gratuito — o histórico no servidor é Premium), não vale a pena repetir;
+ * 'retry': falha de rede ou do servidor, tenta-se mais tarde.
+ */
+async function postToServer(entry: QuizHistoryEntry): Promise<'ok' | 'drop' | 'retry'> {
   try {
     const res = await fetch('/api/quizzes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(entry),
     });
-    return res.ok;
+    if (res.ok) return 'ok';
+    return res.status >= 400 && res.status < 500 && res.status !== 429 ? 'drop' : 'retry';
   } catch {
-    return false;
+    return 'retry';
   }
 }
 
@@ -127,8 +133,8 @@ export function saveQuizResult(entry: QuizHistoryEntry) {
     if (!pending.includes(entry.id)) pending.push(entry.id);
     writePending(pending);
     void writePendingCache(pending);
-    postToServer(entry).then((ok) => {
-      if (ok) {
+    postToServer(entry).then((outcome) => {
+      if (outcome !== 'retry') {
         const nextPending = readPending().filter((id) => id !== entry.id);
         writePending(nextPending);
         void writePendingCache(nextPending);
@@ -146,11 +152,9 @@ export async function syncPendingResults(): Promise<boolean> {
   for (const id of pending) {
     const entry = local.find((e) => e.id === id);
     if (!entry) continue;
-    if (await postToServer(entry)) {
-      anyOk = true;
-    } else {
-      failed.push(id);
-    }
+    const outcome = await postToServer(entry);
+    if (outcome === 'ok') anyOk = true;
+    else if (outcome === 'retry') failed.push(id);
   }
   writePending(failed);
   void writePendingCache(failed);

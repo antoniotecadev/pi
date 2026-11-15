@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
-import { CreditCard, Fingerprint, ShieldCheck, Smartphone } from 'lucide-react';
+import { CreditCard, Fingerprint, KeyRound, ShieldCheck, Smartphone } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 
 const USER_KEY = 'preparacao_user';
@@ -37,8 +37,22 @@ export default function EntryForm() {
   const router = useRouter();
   const [username, setUsername] = useState('');
   const [phone, setPhone] = useState('');
+  const [pin, setPin] = useState('');
+  const [pinConfirm, setPinConfirm] = useState('');
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  // Conta antiga sem PIN: o servidor pede para o criar no próximo login.
+  const [pinSetup, setPinSetup] = useState(false);
   const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const creatingPin = mode === 'register' || pinSetup;
+
+  function switchMode(next: 'login' | 'register') {
+    setMode(next);
+    setPinSetup(false);
+    setPin('');
+    setPinConfirm('');
+  }
 
   function persistUser(user: SessionUser) {
     if (typeof window === 'undefined') return;
@@ -87,7 +101,17 @@ export default function EntryForm() {
       return;
     }
 
-    if (!consent) {
+    if (!/^\d{4,6}$/.test(pin)) {
+      toast.error('O PIN deve ter entre 4 e 6 dígitos.');
+      return;
+    }
+
+    if (creatingPin && pin !== pinConfirm) {
+      toast.error('Os dois PINs não coincidem.');
+      return;
+    }
+
+    if (mode === 'register' && !consent) {
       toast.error('É necessário aceitares os Termos e a Política de Privacidade.');
       return;
     }
@@ -114,13 +138,28 @@ export default function EntryForm() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, phone, consent }),
+        body: JSON.stringify({ mode, username, phone, pin, consent, setupPin: pinSetup }),
       });
       const data = await res.json();
 
       if (!res.ok) {
+        if (data.needsPinSetup) {
+          setPinSetup(true);
+          setPinConfirm('');
+          toast.info('A tua conta ainda não tem PIN. Confirma o PIN para o criar.');
+          return;
+        }
+        if (data.needsRegister) {
+          switchMode('register');
+        } else if (data.needsLogin) {
+          switchMode('login');
+        }
         toast.error(data.error || 'Não foi possível entrar.');
         return;
+      }
+
+      if (data.pinCreated) {
+        toast.success('PIN criado. Usa-o sempre que entrares.');
       }
 
       if (data.user) {
@@ -152,9 +191,30 @@ export default function EntryForm() {
             <ThemeToggle className="flex" />
           </div>
 
-          <h1 className="text-xl font-extrabold text-foreground mb-1">Entrar na tua conta</h1>
+          <div role="tablist" className="grid grid-cols-2 gap-1 p-1 mb-5 bg-muted/60 rounded-[10px]">
+            {(['login', 'register'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={mode === value}
+                onClick={() => switchMode(value)}
+                className={`min-h-11 rounded-[8px] text-sm font-bold transition-colors ${mode === value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'}`}
+              >
+                {value === 'login' ? 'Entrar' : 'Criar conta'}
+              </button>
+            ))}
+          </div>
+
+          <h1 className="text-xl font-extrabold text-foreground mb-1">
+            {mode === 'register' ? 'Criar conta gratuita' : pinSetup ? 'Criar o teu PIN' : 'Entrar na tua conta'}
+          </h1>
           <p className="text-xs text-muted-foreground mb-6 leading-relaxed">
-            Usa o teu nome de utilizador e o número de telefone para entrar. A conta gratuita fica disponível imediatamente; o Premium é activado depois da confirmação do pagamento.
+            {mode === 'register'
+              ? 'Escolhe um nome de utilizador e um PIN de 4 a 6 dígitos. A conta gratuita fica disponível imediatamente.'
+              : pinSetup
+                ? 'Por segurança, todas as contas passam a ter PIN. Escolhe um PIN de 4 a 6 dígitos e confirma-o.'
+                : 'Usa o teu nome de utilizador, o telefone e o teu PIN.'}
           </p>
 
           <form onSubmit={handleLogin} className="space-y-4">
@@ -170,7 +230,7 @@ export default function EntryForm() {
                   placeholder="ex: estudante_2026"
                   autoCapitalize="none"
                   autoComplete="username"
-                  className="w-full pl-10 pr-3 py-3 bg-muted/40 border border-border rounded-[8px] text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                  className="w-full pl-10 pr-3 py-3 bg-muted/40 border border-border rounded-[8px] text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition-all"
                 />
               </div>
             </div>
@@ -186,11 +246,53 @@ export default function EntryForm() {
                   onChange={(e) => setPhone(e.target.value.replace(/[^\d+]/g, ''))}
                   placeholder="912345678"
                   inputMode="tel"
-                  className="w-full pl-10 pr-3 py-3 bg-muted/40 border border-border rounded-[8px] text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                  className="w-full pl-10 pr-3 py-3 bg-muted/40 border border-border rounded-[8px] text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition-all"
                 />
               </div>
             </div>
 
+            <div>
+              <label htmlFor="pin" className="block text-xs font-bold text-foreground mb-1.5">
+                PIN (4 a 6 dígitos)
+              </label>
+              <div className="relative">
+                <KeyRound size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  id="pin"
+                  type="password"
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="••••"
+                  inputMode="numeric"
+                  autoComplete={creatingPin ? 'new-password' : 'current-password'}
+                  className="w-full pl-10 pr-3 py-3 bg-muted/40 border border-border rounded-[8px] text-base tracking-[0.3em] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                />
+              </div>
+            </div>
+
+            {creatingPin && (
+              <div>
+                <label htmlFor="pin-confirm" className="block text-xs font-bold text-foreground mb-1.5">
+                  Confirmar PIN
+                </label>
+                <div className="relative">
+                  <KeyRound size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    id="pin-confirm"
+                    type="password"
+                    value={pinConfirm}
+                    onChange={(e) => setPinConfirm(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="••••"
+                    inputMode="numeric"
+                    autoComplete="new-password"
+                    className="w-full pl-10 pr-3 py-3 bg-muted/40 border border-border rounded-[8px] text-base tracking-[0.3em] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary transition-all"
+                  />
+                </div>
+                <p className="mt-1.5 text-[11px] text-muted-foreground">Evita PINs óbvios como 1234 ou 0000. Não partilhes o teu PIN.</p>
+              </div>
+            )}
+
+            {mode === 'register' && (
             <label className="flex items-start gap-2.5 cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -206,6 +308,7 @@ export default function EntryForm() {
                 incluindo o tratamento do meu número de telefone nos termos da Lei n.º 22/11 (Lei de Protecção de Dados Pessoais de Angola).
               </span>
             </label>
+            )}
 
             <button
               type="submit"
@@ -217,14 +320,15 @@ export default function EntryForm() {
               ) : (
                 <ShieldCheck size={15} />
               )}
-              <span>{loading ? 'A entrar...' : 'Entrar'}</span>
+              <span>{loading ? 'A processar...' : mode === 'register' ? 'Criar conta' : pinSetup ? 'Criar PIN e entrar' : 'Entrar'}</span>
             </button>
           </form>
 
-          <p className="text-[11px] text-muted-foreground mt-4 text-center leading-relaxed flex items-center justify-center gap-1">
-            <Fingerprint size={11} />
-            Pagamento fora da aplicação. O administrador confirma manualmente o acesso Premium.
-          </p>
+          {mode === 'login' && (
+            <p className="text-[11px] text-muted-foreground mt-4 text-center leading-relaxed">
+              Esqueceste o PIN? Contacta o suporte pelo WhatsApp para o repor.
+            </p>
+          )}
 
           <p className="text-[11px] text-muted-foreground mt-2 text-center leading-relaxed">
             Protecção de dados: o teu número de telefone é tratado nos termos da{' '}

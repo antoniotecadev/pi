@@ -24,12 +24,13 @@ import AppLogo from '@/components/ui/AppLogo';
 import ThemeToggle from '@/components/ThemeToggle';
 import ContestIcon from '@/components/ui/ContestIcon';
 import { logoutUser } from '@/lib/offline-store';
-import { getSubCareerKeyForArea } from '@/data/contest-meta';
+import { getSubCareerKeyForArea, PUBLISHED_CONTEST_IDS } from '@/data/contest-meta';
+import { readActiveContest } from '@/lib/active-contest';
 import { fetchContestMeta } from '@/lib/content-client';
 import type { ActiveContestInfo } from '@/lib/content-types';
-import { initialAudioLibrary } from '@/app/student-hub/components/AudioLibrary';
 
-const CONTEST_IDS = ['minint', 'med', 'minsa', 'agt', 'inss', 'bna', 'tribunal', 'inefop'];
+// Só concursos publicados.
+const CONTEST_IDS = PUBLISHED_CONTEST_IDS;
 
 const ACCENT_COLOR = '#274473';
 
@@ -104,11 +105,9 @@ export default function FavoritesClient() {
 
       setMounted(true);
 
-      const savedContest = localStorage.getItem('preparacao_active_contest');
-      if (savedContest && CONTEST_IDS.includes(savedContest)) {
-        setActiveContestId(savedContest);
-      }
-      const metaForActive = await fetchContestMeta(savedContest && CONTEST_IDS.includes(savedContest) ? savedContest : 'minint');
+      const savedContest = readActiveContest();
+      setActiveContestId(savedContest);
+      const metaForActive = await fetchContestMeta(savedContest);
       if (metaForActive) setActiveContestInfo(metaForActive.activeContest);
 
       const savedUser = localStorage.getItem('preparacao_user');
@@ -122,7 +121,7 @@ export default function FavoritesClient() {
 
       let activeSubCareer = localStorage.getItem('preparacao_active_sub_career') || undefined;
       if (!activeSubCareer) {
-        const activeContestId = localStorage.getItem('preparacao_active_contest') || 'minint';
+        const activeContestId = readActiveContest();
         const activeArea = localStorage.getItem('preparacao_active_area') || undefined;
         const derived = getSubCareerKeyForArea(activeContestId, activeArea);
         if (derived) activeSubCareer = derived;
@@ -167,16 +166,23 @@ export default function FavoritesClient() {
     }
     setChapterFavorites(chapters);
 
+    // Os áudios são as próprias matérias (id do capítulo).
     const audioIds = readBookmarkedAudioIds();
-    const audios: AudioFavorite[] = initialAudioLibrary
-      .filter((t) => audioIds.includes(t.id))
-      .map((t) => ({
-        id: t.id,
-        titulo: t.titulo,
-        categoria: t.categoria,
-        duracao: t.duracao,
-        concursoRelacionado: t.concursoRelacionado,
-      }));
+    const audios: AudioFavorite[] = [];
+    if (audioIds.length > 0) {
+      const audioContestId = readActiveContest();
+      const audioMeta = await fetchContestMeta(audioContestId);
+      for (const chapter of audioMeta?.chapters ?? []) {
+        if (!audioIds.includes(chapter.id)) continue;
+        audios.push({
+          id: chapter.id,
+          titulo: chapter.titulo,
+          categoria: audioContestId === 'minint' && chapter.numero <= 5 ? 'Matéria obrigatória' : 'Complementar',
+          duracao: `Capítulo ${chapter.numero}`,
+          concursoRelacionado: audioMeta?.activeContest.sigla ?? audioContestId.toUpperCase(),
+        });
+      }
+    }
     setAudioFavorites(audios);
     }, 0);
     return () => clearTimeout(timer);

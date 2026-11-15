@@ -65,6 +65,14 @@ export async function clearUserLocalData(): Promise<void> {
 }
 
 export async function logoutUser(): Promise<void> {
+  // Apagar pacotes offline e libertar o lugar do aparelho ANTES de terminar
+  // a sessão (o pedido de revogação precisa da sessão activa).
+  try {
+    const { wipeOfflineData } = await import('@/lib/offline/pack-client');
+    await wipeOfflineData({ revokeOnServer: true });
+  } catch {
+    // ignorar
+  }
   try {
     await fetch('/api/auth/logout', { method: 'POST' });
   } catch {

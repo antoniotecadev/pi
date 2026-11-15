@@ -5,7 +5,7 @@ import QuizHistoryClient from './components/QuizHistoryClient';
 export const metadata: Metadata = {
   title: 'Histórico de Exercícios — Análise de Questões e Simulados',
   description:
-    'Reveja todas as questões respondidas em simulados anteriores, analise os comentários detalhados dos professores e acompanhe a tua percentagem de acertos.',
+    'Revê as perguntas respondidas nos quizzes e simulados, com a explicação de cada resposta, e acompanha a tua percentagem de acertos.',
 };
 
 export default function QuizHistoryPage() {

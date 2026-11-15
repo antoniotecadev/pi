@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Search, Users, Loader2, RefreshCw, AlertCircle, ShieldCheck, ShieldOff } from "lucide-react";
+import { Search, Users, Loader2, RefreshCw, AlertCircle, ShieldCheck, ShieldOff, KeyRound, Smartphone } from "lucide-react";
+import DevicesDialog from "./DevicesDialog";
+import PremiumDialog from "./PremiumDialog";
 import { toast } from "sonner";
 
 type UserStatus = "active" | "inactive" | "banned" | "pending";
@@ -115,68 +117,36 @@ export default function AdminUsersPage() {
     return () => abortRef.current?.abort();
   }, [load]);
 
-  const togglePremium = async (u: User, makePremium: boolean) => {
+  const resetPin = async (u: User) => {
     setBusyId(u.id);
-
-    // Optimistic update, rolled back on failure.
-    const prev = users;
-    setUsers((list) =>
-      list.map((item) =>
-        item.id === u.id
-          ? {
-            ...item,
-            isPremium: makePremium,
-            premiumActivatedAt: makePremium ? new Date().toISOString() : undefined,
-          }
-          : item
-      )
-    );
-
     try {
-      const res = await fetch("/api/admin/toggle-premium", {
+      const res = await fetch("/api/admin/reset-pin", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: u.id,
-          makePremium,
-          reason: makePremium
-            ? "Concedido manualmente pelo administrador"
-            : "Revogado manualmente pelo administrador",
-        }),
+        body: JSON.stringify({ userId: u.id, reason: "Reposição pedida ao suporte" }),
       });
-
-      if (!res.ok) {
-        if (res.status === 401 || res.status === 403) {
-          throw new Error("Sessão de administrador inválida ou expirada.");
-        }
-        throw new Error("Não foi possível atualizar o status premium.");
-      }
-
-      toast.success(makePremium ? `Premium concedido a ${u.name}` : `Premium revogado de ${u.name}`);
-      // Reconcile with the server's version of the record.
-      load();
+      if (!res.ok) throw new Error("Não foi possível repor o PIN.");
+      toast.success(`PIN de ${u.name} reposto. O utilizador cria um novo no próximo login.`);
     } catch (err) {
-      setUsers(prev);
       toast.error((err as Error).message || "Falha de ligação ao servidor.");
     } finally {
       setBusyId(null);
     }
   };
 
-  const confirmToggle = (u: User) => {
-    const makePremium = !u.isPremium;
-    toast(makePremium ? `Conceder Premium a ${u.name}?` : `Revogar Premium de ${u.name}?`, {
-      description: makePremium
-        ? "O usuário passa a ter acesso a todos os conteúdos premium imediatamente."
-        : "O usuário perde o acesso aos conteúdos premium imediatamente.",
-      action: {
-        label: makePremium ? "Conceder" : "Revogar",
-        onClick: () => togglePremium(u, makePremium),
-      },
+  const [devicesFor, setDevicesFor] = useState<User | null>(null);
+
+  const confirmResetPin = (u: User) => {
+    toast(`Repor o PIN de ${u.name}?`, {
+      description: "Confirma primeiro a identidade (ex: pelo número de telefone no WhatsApp). As sessões abertas serão terminadas.",
+      action: { label: "Repor PIN", onClick: () => resetPin(u) },
       cancel: { label: "Cancelar", onClick: () => { } },
     });
   };
+
+  const [premiumFor, setPremiumFor] = useState<User | null>(null);
+
 
   const filtered = useMemo(() => {
     const s = debouncedQ.trim().toLowerCase();
@@ -314,7 +284,7 @@ export default function AdminUsersPage() {
                   <td className="p-3 text-sm font-semibold">{fmtNum(u.accesses)}</td>
                   <td className="p-3">
                     <button
-                      onClick={() => confirmToggle(u)}
+                      onClick={() => setPremiumFor(u)}
                       disabled={busyId === u.id}
                       className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-[8px] transition-colors disabled:opacity-50 ${u.isPremium
                           ? "border border-border text-muted-foreground hover:text-red-700 hover:border-red-300"
@@ -329,6 +299,21 @@ export default function AdminUsersPage() {
                         <ShieldCheck size={13} />
                       )}
                       {u.isPremium ? "Revogar" : "Conceder"}
+                    </button>
+                    <button
+                      onClick={() => confirmResetPin(u)}
+                      disabled={busyId === u.id}
+                      className="ml-2 inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-[8px] border border-border text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+                    >
+                      <KeyRound size={13} />
+                      Repor PIN
+                    </button>
+                    <button
+                      onClick={() => setDevicesFor(u)}
+                      className="ml-2 inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-[8px] border border-border text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      <Smartphone size={13} />
+                      Aparelhos
                     </button>
                   </td>
                 </tr>
@@ -359,6 +344,16 @@ export default function AdminUsersPage() {
           </button>
         </div>
       </div>
+      {premiumFor && (
+        <PremiumDialog
+          user={{ id: premiumFor.id, name: premiumFor.name || premiumFor.username, phone: premiumFor.phone, isPremium: premiumFor.isPremium }}
+          onClose={() => setPremiumFor(null)}
+          onDone={() => { setPremiumFor(null); load(); }}
+        />
+      )}
+      {devicesFor && (
+        <DevicesDialog user={{ id: devicesFor.id, name: devicesFor.name || devicesFor.username }} onClose={() => setDevicesFor(null)} />
+      )}
     </div>
   );
 }

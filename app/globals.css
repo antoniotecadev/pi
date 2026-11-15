@@ -130,6 +130,17 @@
 
   html {
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* iOS amplia a página ao focar campos com letra < 16px. */
+  @media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
 
   h1, h2, h3, h4, h5, h6, p {
@@ -295,5 +306,18 @@
     border: none !important;
     background: #ffffff !important;
     color: #0f172a !important;
+  }
+}
+
+/* Safe-area (iPhone com notch / barra de gestos) para barras fixas inferiores. */
+@utility pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Elementos flutuantes: em mobile ficam acima da barra de navegação inferior. */
+@utility bottom-float {
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+  @media (width >= 48rem) {
+    bottom: 1.5rem;
   }
 }

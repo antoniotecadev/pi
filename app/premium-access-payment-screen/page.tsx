@@ -1,23 +1,22 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import PremiumPaymentClient from './components/PremiumPaymentClient';
-import { getPremiumSessionUser, getSessionUser } from '@/lib/session';
+import { getActiveSessionUser } from '@/lib/session';
+import { EXAM_SUBJECTS } from '@/lib/exam/engine';
 
 export const metadata: Metadata = {
-  title: 'Acesso Premium VIP — Preparação Completa para Concursos',
+  title: 'Premium — Preparação completa para o concurso do MININT',
   description:
-    'Garanta acesso ilimitado aos cadernos de questões resolvidas, simulados sem restrições, leitor inteligente com áudio e mapas mentais exclusivos.',
+    'Matérias completas, perguntas comentadas, simulados com tempo por pergunta e estudo offline sem gastar dados móveis.',
 };
 
 export default async function PremiumAccessPaymentPage() {
-  const [sessionUser, premiumUser] = await Promise.all([
-    getSessionUser(),
-    getPremiumSessionUser(),
-  ]);
+  const user = await getActiveSessionUser();
   return (
     <PremiumPaymentClient
-      initialAuthenticated={Boolean(sessionUser)}
-      initialAlreadyPremium={Boolean(premiumUser)}
+      user={user ? { username: user.username, phone: user.phone } : null}
+      alreadyPremium={Boolean(user?.isPremium)}
+      totalQuestions={EXAM_SUBJECTS.reduce((sum, s) => sum + s.total, 0)}
     />
   );
 }

@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
+import { PUBLISHED_CONTEST_IDS } from '@/data/contest-meta'
 import { getContestQuizQuestions, getContestSubCareerQuizzes } from '@/data/contest-materials'
 import { getPremiumSessionUser } from '@/lib/session'
 
 const FREE_PREVIEW_COUNT = 2
-const VALID_CONTEST_IDS = ['minint', 'med', 'minsa']
+// Só concursos publicados (conteúdo revisto).
+const VALID_CONTEST_IDS = PUBLISHED_CONTEST_IDS
 
 function isCleanId(value: string): boolean {
   return /^[a-z0-9-]{1,64}$/.test(value)

@@ -2,6 +2,9 @@
 
 import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import { writeStudyTrack } from '@/lib/study-track';
+import { MININT_CHAPTERS } from '@/lib/minint-chapters';
 import type { KnowledgeGap as TopicGap } from '@/lib/content-types';
 import { loadQuizHistory } from '@/lib/quiz-history';
 import type { QuizHistoryEntry } from '@/lib/quiz-history';
@@ -29,7 +32,9 @@ interface KnowledgeGapAnalyzerProps {
   subCareerKey?: string;
 }
 
-function subjectForChapter(title: string): string {
+function subjectForChapter(title: string, chapterId?: string): string {
+  if (chapterId && MININT_CHAPTERS[chapterId]) return MININT_CHAPTERS[chapterId].materia;
+  if (chapterId === 'simulado-oficial') return 'Simulado (5 matérias)';
   const normalized = title.toLowerCase();
   if (normalized.includes('constituição') || normalized.includes('direitos')) return 'Direito Constitucional';
   if (normalized.includes('polícia') || normalized.includes('pna')) return 'Legislação Orgânica PNA';
@@ -65,7 +70,7 @@ function gapsFromHistory(history: QuizHistoryEntry[], contestId: string, subCare
     const riskLevel: TopicGap['riskLevel'] = accuracy < 50 ? 'critical' : accuracy < 70 ? 'warning' : 'mastered';
     return {
       id: `history-${contestId}-${chapterId}`,
-      subject: subjectForChapter(item.title),
+      subject: subjectForChapter(item.title, chapterId),
       topicName: item.title,
       accuracy,
       totalQuestions: item.total,
@@ -82,6 +87,24 @@ function gapsFromHistory(history: QuizHistoryEntry[], contestId: string, subCare
 }
 
 export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCareerKey }: KnowledgeGapAnalyzerProps) {
+  const router = useRouter();
+
+  // "Treinar lacuna": abre o capítulo certo no leitor (com o quiz no fim) ou
+  // o simulado. Não há perguntas de treino separadas por tópico.
+  const trainGap = (gap: TopicGap) => {
+    const chapterId = gap.id.replace(`history-${activeContestId}-`, '');
+    if (chapterId === 'simulado-oficial') {
+      router.push('/simulado');
+      return;
+    }
+    const minint = MININT_CHAPTERS[chapterId];
+    if (minint) {
+      writeStudyTrack(activeContestId, 'core');
+      router.push(`/smart-reader-interface?capitulo=${minint.numero}`);
+      return;
+    }
+    router.push('/smart-reader-interface');
+  };
   const quizHistoryQuery = useQuery({
     queryKey: ['quiz-history', activeContestId],
     queryFn: loadQuizHistory,
@@ -216,7 +239,7 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
               </span>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground font-500">
-              Escaneia continuamente o seu histórico de simulados e questões para mapear pontos cegos antes da prova.
+              Calculado a partir dos teus quizzes e simulados: mostra os capítulos onde estás a falhar mais.
             </p>
           </div>
         </div>
@@ -438,14 +461,12 @@ export default function KnowledgeGapAnalyzer({ activeContestId = 'minint', subCa
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        setActiveDrillGap(gap);
-                        setDrillAnswers({});
-                        setDrillSubmitted(false);
+                        trainGap(gap);
                       }}
                       className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-800 px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
                     >
                       <Target size={14} />
-                      <span>Treinar Lacuna</span>
+                      <span>Rever e treinar</span>
                     </button>
 
                     <button

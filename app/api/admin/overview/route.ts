@@ -11,6 +11,12 @@ type AdminOverviewUser = {
   isPremium: boolean
   accountType: string
   accesses: number
+  role: string
+  premiumActivatedAt: Date | null
+}
+
+function totalUsersNonAdmin(users: AdminOverviewUser[]) {
+  return users.filter((u) => u.role !== 'ADMIN').length
 }
 
 function daysAgo(n: number) {
@@ -36,13 +42,27 @@ export async function GET() {
         "status"::text AS "status",
         "isPremium",
         "accountType"::text AS "accountType",
-        "accesses"
+        "accesses",
+        "role"::text AS "role",
+        "premiumActivatedAt"
       FROM "User"
     `
 
     const totalUsers = users.length
     const activeUsers = users.filter((u) => u.status === 'ACTIVE').length
-    const premiumUsers = users.filter((u) => u.accountType === 'PREMIUM' || u.isPremium).length
+    // Receita real: soma dos pagamentos registados (tabela Payment), sem
+    // ofertas nem reembolsos. Contas Premium = Premium activas sem o admin.
+    const premiumUsers = users.filter((u) => u.isPremium && u.role !== 'ADMIN').length
+    const payments = await prisma.payment.findMany({
+      where: { kind: 'PAID', refundedAt: null },
+      select: { amountKz: true, createdAt: true },
+    })
+    const paidBetween = (from: Date, to?: Date) =>
+      payments.filter((p) => p.createdAt >= from && (!to || p.createdAt < to))
+    const sumKz = (list: { amountKz: number }[]) => list.reduce((sum, p) => sum + p.amountKz, 0)
+    const activations7d = paidBetween(daysAgo(7)).length
+    const activations30d = paidBetween(daysAgo(30)).length
+    const conversionPct = totalUsersNonAdmin(users) > 0 ? Math.round((premiumUsers / totalUsersNonAdmin(users)) * 1000) / 10 : 0
     const bannedUsers = users.filter((u) => u.status === 'BANNED').length
     const totalAccesses = users.reduce((sum, u) => sum + u.accesses, 0)
 
@@ -60,10 +80,12 @@ export async function GET() {
       const nextDay = new Date(day)
       nextDay.setDate(nextDay.getDate() + 1)
       const count = users.filter((u) => u.createdAt >= day && u.createdAt < nextDay).length
+      const dayPayments = paidBetween(day, nextDay)
       return {
         dia: day.toLocaleDateString('pt-AO', { day: '2-digit', month: '2-digit' }),
         registos: count,
-        receita: count * REVENUE_PER_PREMIUM_USER,
+        activacoes: dayPayments.length,
+        receita: sumKz(dayPayments),
       }
     })
 
@@ -79,9 +101,12 @@ export async function GET() {
       growthPct7d,
       growthPct30d,
       revenuePerPremiumUser: REVENUE_PER_PREMIUM_USER,
-      estimatedRevenue: premiumUsers * REVENUE_PER_PREMIUM_USER,
-      revenue7d: newUsers7d * REVENUE_PER_PREMIUM_USER,
-      revenue30d: newUsers30d * REVENUE_PER_PREMIUM_USER,
+      estimatedRevenue: sumKz(payments),
+      activations7d,
+      activations30d,
+      conversionPct,
+      revenue7d: sumKz(paidBetween(daysAgo(7))),
+      revenue30d: sumKz(paidBetween(daysAgo(30))),
       dailyRegistrations,
     })
   } catch (err) {

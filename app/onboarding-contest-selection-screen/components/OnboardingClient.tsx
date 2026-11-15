@@ -1,5 +1,6 @@
 'use client';
 
+import { openWhatsApp } from '@/lib/premium';
 import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -153,9 +154,11 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
     }, 1000);
   }
 
+  // A sugestão segue pelo WhatsApp do suporte (não há envio pela plataforma).
   function handleSendRequest(e: React.FormEvent) {
     e.preventDefault();
     if (!requestedConcursoName.trim()) return;
+    openWhatsApp(`*SUGESTÃO DE CONCURSO — Preparação Inteligente*\n\nGostaria de ver na plataforma: ${requestedConcursoName.trim()}`);
     setRequestSubmitted(true);
     setTimeout(() => {
       setShowRequestModal(false);
@@ -591,10 +594,10 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
                   </p>
                   <div className="divide-y divide-border rounded-[8px] border border-border">
                     {[
-                      'Primeiro capítulo do edital para começar sem pagar',
+                      'Início de cada matéria e diagnóstico gratuito de 10 perguntas',
                       'Mini-quiz relacionado com o capítulo estudado',
                       'Acompanhamento inicial do seu progresso',
-                      'Leitor inteligente para o conteúdo gratuito',
+                      'Leitor de matérias com leitura em voz alta',
                       'Pode desbloquear os restantes capítulos com Premium'
                     ].map((feature, i) => (
                       <div key={`feature-confirm-${i}`} className="flex items-start gap-2.5 p-3">
@@ -730,7 +733,7 @@ export default function OnboardingClient({ listaConcursos }: { listaConcursos: C
 
               {requestSubmitted ? (
                   <div className="p-4 rounded-[8px] bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-center font-bold text-sm inline-flex items-center gap-2 justify-center">
-                    <CheckCircle2 size={16} /> Solicitação enviada com sucesso! Nossa equipe analisará em breve.
+                    <CheckCircle2 size={16} /> Abrimos o WhatsApp com a tua sugestão: só tens de a enviar.
                   </div>
               ) : (
                 <form onSubmit={handleSendRequest} className="space-y-4">
