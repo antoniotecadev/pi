@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
-import { verifyAdminPassword } from '@/lib/admin-auth'
+import { findAdminAccount, verifyAdminPassword } from '@/lib/admin-auth'
 import {
   createSession,
-  isAdminLogin,
   normalizePhone,
   normalizeUsername,
   setSessionCookie,
@@ -86,7 +85,8 @@ export async function POST(req: Request) {
     if (!phoneRate.allowed) return tooMany('Muitas tentativas para este número. Tenta novamente mais tarde.', phoneRate.retryAfter)
 
     const consent = Boolean(body.consent)
-    const adminLogin = isAdminLogin(phone, username)
+    const adminAccount = findAdminAccount(phone, username)
+    const adminLogin = Boolean(adminAccount)
 
     // O admin autentica-se com a senha de administrador (scrypt); os restantes
     // utilizadores com PIN.
@@ -99,7 +99,7 @@ export async function POST(req: Request) {
       const adminRate = checkRateLimit(getRequestClientKey(req, 'admin-login'), 5, 15 * 60 * 1000)
       if (!adminRate.allowed) return tooMany('Muitas tentativas de login de administrador. Aguarda 15 minutos.', adminRate.retryAfter)
 
-      const passwordOk = await verifyAdminPassword(String(body.password || ''))
+      const passwordOk = await verifyAdminPassword(String(body.password || ''), adminAccount)
       if (!passwordOk) {
         await prisma.auditLog.create({
           data: {
@@ -220,7 +220,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: INVALID_CREDENTIALS }, { status: 401 })
     }
 
-    const role = adminLogin ? 'ADMIN' : existing.role
+    // Um admin retirado das variáveis de ambiente volta a utilizador normal.
+    const role = adminLogin ? 'ADMIN' : 'USER'
     const status = adminLogin || existing.isPremium || existing.status === 'PENDING' ? 'ACTIVE' : existing.status
     const accountType = adminLogin ? 'PREMIUM' : existing.accountType
     const isPremium = adminLogin || existing.isPremium

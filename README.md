@@ -25,8 +25,10 @@ Todas estão documentadas, com instruções, em [`.env.example`](.env.example). 
 | `DATABASE_URL` | Sim | Neon **com** pooling (`-pooler`), terminando em `?sslmode=require&pgbouncer=true&connect_timeout=15` |
 | `DIRECT_URL` | Sim | Neon **sem** pooling (ligação directa), usada pelas migrações |
 | `EXAM_SIGNING_SECRET` | Sim (produção) | Assina os simulados (mín. 32 caracteres: `openssl rand -hex 32`) |
-| `ADMIN_PHONE`, `ADMIN_USERNAME` | Sim | Identificam a conta de administrador |
-| `ADMIN_PASSWORD_HASH`, `ADMIN_PASSWORD_SALT` | Sim | Senha do admin (gerar com `scripts/generate-admin-password.ts`) |
+| `ADMIN_ACCOUNTS` | Sim (ou o bloco antigo) | Um ou mais admins, `telefone:utilizador:hash:salt` separados por vírgula (gerar cada entrada com `npx tsx scripts/generate-admin-password.ts 9XXXXXXXX utilizador`) |
+| `ADMIN_PHONE`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, `ADMIN_PASSWORD_SALT` | Configuração antiga | Um admin com senha única; continua a funcionar ao lado de `ADMIN_ACCOUNTS` |
+
+Retirar um admin de `ADMIN_ACCOUNTS` (e fazer redeploy) corta o acesso ao painel de imediato, mesmo com a sessão aberta.
 | `NEXT_PUBLIC_APP_URL` | Recomendada | URL pública (SEO, sitemap) |
 | `GEMINI_API_KEY` | Não | Dicas de estudo geradas por IA (sem ela usa dicas locais) |
 | `MININT_EXAM_DATE`, `MED_EXAM_DATE`, `MINSA_EXAM_DATE` | Não | Data oficial do concurso (`AAAA-MM-DD`). Sem data, não se mostra contagem decrescente |

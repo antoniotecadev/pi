@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { randomBytes } from 'crypto'
 import prisma from '@/lib/prisma'
+import { findAdminAccount } from '@/lib/admin-auth'
 
 export const SESSION_COOKIE = 'pi_session'
 export const SESSION_TTL_DAYS = 30
@@ -23,20 +24,7 @@ type SessionUserRow = {
   role: string
 }
 
-export function normalizeUsername(username: string): string | null {
-  const raw = username.trim().toLowerCase().replace(/\s+/g, '')
-  if (!/^[a-z0-9_]{3,20}$/.test(raw)) return null
-  return raw
-}
-
-export function normalizePhone(phone: string): string | null {
-  const digits = phone.replace(/\D/g, '')
-  let normalized = digits
-  if (normalized.startsWith('244')) normalized = normalized.slice(3)
-  if (normalized.startsWith('0')) normalized = normalized.slice(1)
-  if (!/^9\d{8}$/.test(normalized)) return null
-  return `244${normalized}`
-}
+export { normalizePhone, normalizeUsername } from '@/lib/identity'
 
 export async function createSession(userId: string) {
   const token = randomBytes(32).toString('hex')
@@ -100,6 +88,10 @@ export async function getSessionUser() {
 export async function getAdminSessionUser() {
   const user = await getSessionUser()
   if (!user || user.role !== 'ADMIN') return null
+  // O papel ADMIN fica gravado na base de dados. Confirmar também que a conta
+  // continua configurada: um admin retirado das variáveis de ambiente perde o
+  // acesso ao painel de imediato, mesmo com uma sessão ainda válida.
+  if (!findAdminAccount(user.phone, user.username)) return null
   return user
 }
 
@@ -115,20 +107,6 @@ export async function getActiveSessionUser() {
   const user = await getSessionUser()
   if (!user || user.status === 'BANNED' || user.status === 'INACTIVE') return null
   return user
-}
-
-export function isAdminLogin(phone: string, username?: string | null) {
-  const configuredPhones = [process.env.ADMIN_PHONE, process.env.ADMIN_PHONES]
-    .filter((value): value is string => Boolean(value))
-    .flatMap((value) => value.split(/[\s,;]+/))
-    .map((value) => value.trim())
-    .map((value) => normalizePhone(value) || value)
-    .filter(Boolean)
-
-  const adminUsername = String(process.env.ADMIN_USERNAME || '').trim().toLowerCase()
-  const normalizedUsername = username ? normalizeUsername(username) : null
-
-  return configuredPhones.includes(phone) && Boolean(adminUsername) && normalizedUsername === adminUsername
 }
 
 export async function destroySession() {
