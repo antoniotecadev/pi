@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/gif/pi.gif" alt="Preparação Inteligente" />
+</p>
+
 # Preparação Inteligente
 
 Plataforma web (mobile-first, PWA) de preparação para concursos públicos em Angola, com foco no concurso do **MININT**.
