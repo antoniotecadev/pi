@@ -1,10 +1,10 @@
-<p align="center">
-  <img src="public/gif/pi.gif" alt="Preparação Inteligente" />
-</p>
-
 # Preparação Inteligente
 
 Plataforma web (mobile-first, PWA) de preparação para concursos públicos em Angola, com foco no concurso do **MININT**.
+
+<p align="center">
+  <img src="public/gif/pi.gif" alt="Demonstração da Preparação Inteligente" />
+</p>
 
 Stack: Next.js 16 (App Router), React 19, Tailwind 4, Prisma 4 + PostgreSQL (Neon).
 
